@@ -62,9 +62,9 @@ export function LocationPermissionCard({
   // Permission denied
   if (locationState === "denied") {
     return (
-      <div className="bg-red-950/20 border-2 border-red-500/30 rounded-sm p-4">
+      <div className="bg-red-500/5 border-2 border-red-500/30 rounded-lg p-5">
         <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-sm bg-red-500/10 border border-red-500/30">
+          <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/30">
             <Lock className="h-5 w-5 text-red-400" />
           </div>
           <div className="flex-1">
@@ -77,11 +77,11 @@ export function LocationPermissionCard({
           </div>
         </div>
 
-        <div className="bg-zinc-900/50 rounded-sm p-3 mb-4 border border-zinc-700">
-          <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2 font-mono">
+        <div className="bg-zinc-900/50 rounded p-3 mb-4">
+          <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">
             To Enable Location:
           </div>
-          <ol className="text-xs text-zinc-400 space-y-1 list-decimal list-inside font-mono">
+          <ol className="text-xs text-zinc-400 space-y-1 list-decimal list-inside">
             <li>Click the lock icon in your browser's address bar</li>
             <li>Find "Location" permissions</li>
             <li>Select "Allow"</li>
@@ -90,12 +90,10 @@ export function LocationPermissionCard({
         </div>
 
         <div className="text-center">
-          <div className="text-xs text-zinc-500 mb-2 uppercase tracking-wider">
-            Or enter your location manually:
-          </div>
+        <div className="text-xs text-zinc-500 mb-2">Or enter your location manually:</div>
           <Button
             variant="outline"
-            className="w-full border-zinc-600 hover:border-cyan-500/50 text-zinc-300 hover:text-cyan-400 font-bold uppercase tracking-wider text-xs py-2 rounded-sm transition-colors"
+            className="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-zinc-600 rounded text-zinc-300 text-xs font-bold uppercase tracking-wider transition-colors"
           >
             Enter Location Manually
           </Button>
