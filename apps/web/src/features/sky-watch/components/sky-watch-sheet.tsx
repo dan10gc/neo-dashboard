@@ -1,4 +1,4 @@
-import { Telescope } from "lucide-react";
+import { AlertCircle, Telescope } from "lucide-react";
 
 import {
   Sheet,
@@ -147,7 +147,7 @@ export function SkyWatchSheet({
         className="w-full sm:max-w-2xl bg-zinc-900 border-l-2 border-zinc-700 overflow-y-auto"
       >
         {/* Header */}
-        <SheetHeader className="border-b-2 border-zinc-700 pb-4">
+        <SheetHeader className="border-b-2 border-zinc-700 pb-4 mb-6">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-cyan-500/10 border-2 border-cyan-500/30">
               <Telescope className="h-6 w-6 text-cyan-400" />
@@ -164,7 +164,7 @@ export function SkyWatchSheet({
         </SheetHeader>
 
         {/* Location Permission Card */}
-        <div className="mt-6">
+        <div className="mb-6">
           <LocationPermissionCard
             locationState={locationState}
             location={location || undefined}
@@ -175,16 +175,17 @@ export function SkyWatchSheet({
 
         {/* Content when NO location permission */}
         {!hasLocation && (
-          <div className="bg-zinc-950/50 border border-zinc-700 p-8 rounded-sm text-center">
-            <Telescope className="h-12 w-12 mx-auto mb-4 text-zinc-600" />
+          <div className="bg-zinc-900/50 border-2 border-zinc-800 rounded-lg p-8 text-center">
+            <AlertCircle className="h-12 w-12 mx-auto mb-4 text-zinc-600" />
             <h3 className="text-zinc-400 font-bold text-sm uppercase tracking-wider mb-2">
               Location Required
             </h3>
             <p className="text-zinc-500 text-xs max-w-xs mx-auto leading-relaxed">
-              Enable location above to see which asteroids are observable from your position
+              Enable location access above to see which asteroids are visible from your area tonight.
             </p>
           </div>
         )}
+        
 
         {/* Content when location IS granted */}
         {hasLocation && (
