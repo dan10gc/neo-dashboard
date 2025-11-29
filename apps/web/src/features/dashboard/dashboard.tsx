@@ -1,12 +1,18 @@
 import { animated, useSpring, useTrail } from "@react-spring/web";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Card } from "@/components/ui/card";
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
 import { useSpecialEventsSSE } from "@/hooks/useSpecialEventsSSE";
 import { trackEvent } from "@/lib/analytics";
 import type { SpecialEvent } from "@/types/special-events";
+
+import { SkyWatchCards } from "../sky-watch/components/sky-watch-cards";
+import { SkyWatchSheet } from "../sky-watch/components/sky-watch-sheet";
+import { useAsteroidVisibility } from "../sky-watch/hooks/useAsteroidVisibility";
+import { useMoonInfo } from "../sky-watch/hooks/useMoonInfo";
+import { useObserverLocation } from "../sky-watch/hooks/useObserverLocation";
 
 import { ApproachBarChart } from "./components/approach-bar-chart";
 import { AsteroidTable } from "./components/asteroid-table/asteroid-table";
@@ -32,8 +38,26 @@ interface DashboardProps {
 
 export const Dashboard = ({ data, isLoading }: DashboardProps) => {
   // connect to SSE stream for real-time updates
-
   const { status } = useSpecialEventsSSE();
+
+  // Sky Watch state
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const { location, locationState, requestLocation, clearLocation } = useObserverLocation();
+
+  // Current observation date (today)
+  const observationDate = new Date();
+
+  // Get moon info
+  const moonInfo = useMoonInfo(observationDate, location);
+
+  // Calculate asteroid visibility
+  const visibilitySummary = useAsteroidVisibility(
+    data?.asteroidTableData,
+    location,
+    observationDate,
+    moonInfo?.phase || "Unknown",
+    moonInfo?.condition || "UNKNOWN"
+  );
 
   // Track dashboard view on mount
   useEffect(() => {
@@ -72,9 +96,9 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
     },
   });
 
-  // Stagger animation for monitor sections (5 sections total)
+  // Stagger animation for monitor sections (6 sections total: sky watch + existing 5)
   // Skip animation for skeletons (instant), only animate real content
-  const trail = useTrail(5, {
+  const trail = useTrail(6, {
     from: { opacity: 0, transform: "translateY(20px)" },
     to: {
       opacity: 1,
@@ -135,24 +159,54 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           </animated.div>
         </div>
 
-        {/* Right Column - Surveillance Stats Sidebar */}
-        <animated.div className="lg:col-span-1" style={trail[2]}>
-          {isLoading ? (
-            <SurveillanceStatsSkeleton />
-          ) : (
-            <SurveillanceStats
-              totalAsteroids={data?.totalAsteroids || 0}
-              totalHazardous={data?.totalHazardous || 0}
-              largestAsteroidKm={data?.largestAsteroid || 0}
-              closestApproachAu={data?.closestApproach || 0}
-            />
-          )}
-        </animated.div>
+        {/* Right Column - Sky Watch FIRST, then Surveillance Stats */}
+        <div className="lg:col-span-1 space-y-6">
+          {/* Sky Watch Card */}
+          <animated.div style={trail[2]}>
+            {!isLoading && (
+              <SkyWatchCards
+                location={location}
+                visibilitySummary={visibilitySummary}
+                onLocationRequest={requestLocation}
+                onViewDetails={() => setSheetOpen(true)}
+              />
+            )}
+          </animated.div>
+
+          {/* Surveillance Stats */}
+          <animated.div style={trail[3]}>
+            {isLoading ? (
+              <SurveillanceStatsSkeleton />
+            ) : (
+              <SurveillanceStats
+                totalAsteroids={data?.totalAsteroids || 0}
+                totalHazardous={data?.totalHazardous || 0}
+                largestAsteroidKm={data?.largestAsteroid || 0}
+                closestApproachAu={data?.closestApproach || 0}
+              />
+            )}
+          </animated.div>
+        </div>
       </div>
+
+      {/* Sky Watch Sheet */}
+      {!isLoading && (
+        <SkyWatchSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          location={location}
+          locationState={locationState}
+          visibleAsteroids={visibilitySummary?.visibleAsteroids || []}
+          moonPhase={moonInfo?.phase || "Unknown"}
+          moonCondition={moonInfo?.condition || "UNKNOWN"}
+          onRequestLocation={requestLocation}
+          onClearLocation={clearLocation}
+        />
+      )}
 
       {/* Chart Sections */}
       <div className="space-y-8 mb-12">
-        <animated.div style={trail[3]}>
+        <animated.div style={trail[4]}>
           {isLoading ? (
             <ChartSkeleton
               title="Close Approaches Over Time"
@@ -166,7 +220,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           )}
         </animated.div>
 
-        <animated.div style={trail[3]}>
+        <animated.div style={trail[4]}>
           {isLoading ? (
             <ChartSkeleton
               title="Size vs Velocity Distribution"
@@ -182,7 +236,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
       </div>
 
       {/* Table Section */}
-      <animated.div style={trail[4]}>
+      <animated.div style={trail[5]}>
         {isLoading ? (
           <TableSkeleton />
         ) : (
