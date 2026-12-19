@@ -13,6 +13,7 @@ import { SkyWatchSheet } from "../sky-watch/components/sky-watch-sheet";
 import { useAsteroidVisibility } from "../sky-watch/hooks/useAsteroidVisibility";
 import { useMoonInfo } from "../sky-watch/hooks/useMoonInfo";
 import { useObserverLocation } from "../sky-watch/hooks/useObserverLocation";
+import { useSkyWatchEnabled } from "../sky-watch/hooks/useSkyWatchEnabled";
 
 import { ApproachBarChart } from "./components/approach-bar-chart";
 import { AsteroidTable } from "./components/asteroid-table/asteroid-table";
@@ -40,7 +41,8 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
   // connect to SSE stream for real-time updates
   const { status } = useSpecialEventsSSE();
 
-  // Sky Watch state
+  // Sky Watch state (behind the "sky-watch" feature flag)
+  const skyWatchEnabled = useSkyWatchEnabled();
   const [sheetOpen, setSheetOpen] = useState(false);
   const { location, locationState, requestLocation, clearLocation } = useObserverLocation();
 
@@ -162,16 +164,18 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
         {/* Right Column - Sky Watch FIRST, then Surveillance Stats */}
         <div className="lg:col-span-1 space-y-6">
           {/* Sky Watch Card */}
-          <animated.div style={trail[2]}>
-            {!isLoading && (
-              <SkyWatchCards
-                location={location}
-                visibilitySummary={visibilitySummary}
-                onLocationRequest={requestLocation}
-                onViewDetails={() => setSheetOpen(true)}
-              />
-            )}
-          </animated.div>
+          {skyWatchEnabled && (
+            <animated.div style={trail[2]}>
+              {!isLoading && (
+                <SkyWatchCards
+                  location={location}
+                  visibilitySummary={visibilitySummary}
+                  onLocationRequest={requestLocation}
+                  onViewDetails={() => setSheetOpen(true)}
+                />
+              )}
+            </animated.div>
+          )}
 
           {/* Surveillance Stats */}
           <animated.div style={trail[3]}>
@@ -190,7 +194,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
       </div>
 
       {/* Sky Watch Sheet */}
-      {!isLoading && (
+      {skyWatchEnabled && !isLoading && (
         <SkyWatchSheet
           open={sheetOpen}
           onOpenChange={setSheetOpen}
