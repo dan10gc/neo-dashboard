@@ -20,6 +20,14 @@ export function NextCloseApproach({ asteroidData }: NextCloseApproachProps) {
   // Data is already filtered, sorted, and limited to 5 items by the hook
   const approaches = asteroidData;
 
+  // A refetch can return fewer approaches than the selected position. Move the
+  // selection too, so it doesn't jump back if the list grows again.
+  const lastIndex = Math.max(approaches.length - 1, 0);
+  const currentIndex = Math.min(selectedIndex, lastIndex);
+  if (selectedIndex !== currentIndex) {
+    setSelectedIndex(currentIndex);
+  }
+
   if (approaches.length === 0) {
     return (
       <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
@@ -33,41 +41,25 @@ export function NextCloseApproach({ asteroidData }: NextCloseApproachProps) {
     );
   }
 
-  // A refetch can return fewer approaches than the selected position
-  const currentIndex = Math.min(selectedIndex, approaches.length - 1);
   const currentApproach = approaches[currentIndex];
   const isPast = currentApproach.epoch_date_close_approach < Date.now();
 
-  const handlePrevious = () => {
-    const newIndex =
-      currentIndex === 0 ? approaches.length - 1 : currentIndex - 1;
+  const goTo = (direction: "previous" | "next" | "jump", index: number) => {
     trackEvent("carousel_navigation", {
-      direction: "previous",
-      from_position: currentIndex,
-      to_position: newIndex,
-    });
-    setSelectedIndex(newIndex);
-  };
-
-  const handleNext = () => {
-    const newIndex =
-      currentIndex === approaches.length - 1 ? 0 : currentIndex + 1;
-    trackEvent("carousel_navigation", {
-      direction: "next",
-      from_position: currentIndex,
-      to_position: newIndex,
-    });
-    setSelectedIndex(newIndex);
-  };
-
-  const handleGoToIndex = (index: number) => {
-    trackEvent("carousel_navigation", {
-      direction: "jump",
+      direction,
       from_position: currentIndex,
       to_position: index,
     });
     setSelectedIndex(index);
   };
+
+  const handlePrevious = () =>
+    goTo("previous", currentIndex === 0 ? lastIndex : currentIndex - 1);
+
+  const handleNext = () =>
+    goTo("next", currentIndex === lastIndex ? 0 : currentIndex + 1);
+
+  const handleGoToIndex = (index: number) => goTo("jump", index);
 
   return (
     <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">

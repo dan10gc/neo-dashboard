@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MockEventSource } from "@/test/mocks/event-source";
 import type { SpecialEvent } from "@/types/special-events";
 
 import {
@@ -11,7 +12,6 @@ import {
   mockSpecialEventsBatch,
   mockSpecialEventUpdated,
 } from "../test/fixtures/specialEvents";
-import { MockEventSource } from "../test/mocks/event-source";
 import { useSpecialEventsSSE } from "./useSpecialEventsSSE";
 
 describe("useSpecialEventsSSE", () => {

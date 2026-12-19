@@ -42,4 +42,16 @@ describe("NextCloseApproach", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous approach" }));
     expect(screen.getByText("First")).toBeInTheDocument();
   });
+
+  it("stays on the same position when a shrunken list grows again", () => {
+    const { rerender } = render(
+      <NextCloseApproach asteroidData={[first, second, third]} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Go to approach 3" }));
+
+    rerender(<NextCloseApproach asteroidData={[first, second]} />);
+    rerender(<NextCloseApproach asteroidData={[first, second, third]} />);
+
+    expect(screen.getByText("Second")).toBeInTheDocument();
+  });
 });

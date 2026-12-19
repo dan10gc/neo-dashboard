@@ -136,6 +136,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
       {/* Special Event Banner - Slides in from top when available */}
       {topEvent && !isLoading && (
         <animated.div style={bannerAnimation} className="mb-6">
+          {/* The key resets the banner's dismissed and expanded state per event */}
           <SpecialEventBanner
             key={topEvent.id}
             event={topEvent}

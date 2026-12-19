@@ -1,8 +1,8 @@
 import { AlertCircle, AlertTriangle, Satellite } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import { RefreshErrorNotice } from "@/features/dashboard/components/refresh-error-notice";
 
-import { RefreshErrorNotice } from "../features/dashboard/components/refresh-error-notice";
 import { Dashboard } from "../features/dashboard/dashboard";
 import { useNeoDataQuery } from "../hooks/useNeoNasaQuery";
 
