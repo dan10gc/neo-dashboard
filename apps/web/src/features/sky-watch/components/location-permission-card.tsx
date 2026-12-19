@@ -30,30 +30,30 @@ export function LocationPermissionCard({
   // Permission granted - show current location
   if (locationState === "granted" && location) {
     return (
-      <div className="bg-zinc-950/50 border border-zinc-700 p-3 rounded-sm">
-        <div className="flex items-center justify-between mb-2">
-          <div className="text-xs text-zinc-500 uppercase tracking-wider">
-            Observer Location
-          </div>
-          <div className="flex items-center gap-1 text-green-400 text-[10px] font-mono">
-            <CheckCircle className="h-3 w-3" />
-            <span>ENABLED</span>
-          </div>
+      <div className="flex items-center gap-3 bg-zinc-900/50 p-4 rounded-lg border border-zinc-800">
+        <div className="p-2 rounded-lg bg-green-500/10 border border-green-500/30">
+          <MapPin className="h-5 w-5 text-green-400" />
         </div>
-        <div className="text-cyan-400 font-mono text-xs">
-          GRID: {formatCoordinates(location.latitude, location.longitude)}
-        </div>
-        <div className="text-zinc-600 text-[10px] font-mono mt-1">
-          ACCURACY: HIGH (GPS)
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <div className="text-xs text-zinc-500 uppercase tracking-wider">
+              Your Location
+            </div>
+            <CheckCircle className="h-3 w-3 text-green-400" />
+          </div>
+          <div className="text-xs text-zinc-300 font-mono">
+            {formatCoordinates(location.latitude, location.longitude)}
+          </div>
         </div>
         {onClearLocation && (
-          <Button
+          <button
+            type="button"
             onClick={onClearLocation}
-            variant="outline"
-            className="w-full mt-3 border-zinc-600 hover:border-red-500/50 text-zinc-400 hover:text-red-400 font-mono text-[10px] py-1.5 rounded-sm transition-colors uppercase tracking-wider"
+            aria-label="Clear location"
+            className="text-xs text-cyan-400 hover:text-cyan-300 uppercase tracking-wider font-bold px-3 py-1.5 rounded border border-cyan-500/30 hover:border-cyan-500/50 transition-colors"
           >
-            [CLEAR LOCATION]
-          </Button>
+            Clear
+          </button>
         )}
       </div>
     );

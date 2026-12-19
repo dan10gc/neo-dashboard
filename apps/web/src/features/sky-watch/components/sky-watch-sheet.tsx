@@ -1,4 +1,4 @@
-import { AlertCircle, Telescope } from "lucide-react";
+import { AlertCircle, Clock, Telescope } from "lucide-react";
 
 import {
   Sheet,
@@ -224,14 +224,15 @@ export function SkyWatchSheet({
             </div>
 
             {/* Asteroid List */}
-            <div className="mt-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="text-xs text-zinc-500 uppercase tracking-wider">
-                  Observable Objects
-                </div>
-                <div className="text-xs text-zinc-600 font-mono">
-                  [{visibleAsteroids.length}] TOTAL
-                </div>
+            <div className="space-y-4 mt-6">
+              <div className="flex items-center gap-2 pb-2 border-b-2 border-zinc-800">
+                <Clock className="h-4 w-4 text-cyan-400" />
+                <h3 className="text-zinc-300 text-sm font-bold uppercase tracking-wider">
+                  Observable Tonight
+                </h3>
+                <span className="ml-auto text-xs text-zinc-500 font-mono">
+                  {visibleAsteroids.length} OBJECTS
+                </span>
               </div>
 
               {visibleAsteroids.length === 0 ? (
