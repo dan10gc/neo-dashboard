@@ -52,8 +52,9 @@ export function calculateAsteroidVisibility(
     );
 
     // Calculate sun position to determine if it's dark
-    const sunPosition = astronomy.SunPosition(observationDate, observer);
-    const isDark = sunPosition.altitude < -12; // Astronomical twilight
+    const sunEquator = astronomy.Equator(astronomy.Body.Sun, observationDate, observer, true, true);
+    const sunHorizon = astronomy.Horizon(observationDate, observer, sunEquator.ra, sunEquator.dec);
+    const isDark = sunHorizon.altitude < -12; // Astronomical twilight
 
     // Estimate apparent magnitude using the formula:
     // m = H + 5*log10(d*r) where d = distance to Earth, r = distance to Sun

@@ -3,36 +3,8 @@ import { MapPin, Telescope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-// types for our component props
-
-interface ObserverLocation {
-  latitude: number;
-  longitude: number;
-}
-
-interface VisibleAsteroid {
-  id: string;
-  name: string;
-  magnitude: number;
-  isPotentiallyHazardous: boolean;
-}
-
-interface VisibilitySummary {
-  visibleCount: number;
-  peakViewingStart: string; // e.g. "9:30 PM"
-  peakViewingEnd: string; // e.g. "11:00 PM"
-  moonPhase: string; // e.g. "🌖 78%"
-  moonCondition: string; // e.g. "Moderate glare"
-  telescopeCount: number;
-  binocularsCounty: number;
-  bestAsteroid: VisibleAsteroid;
-  nextOpportunity: {
-    date: string; // e.g., "Tomorrow, Nov 29"
-    asteroidName: string;
-    time: string;
-    equipment: string;
-  };
-}
+import type { VisibilitySummary } from "../hooks/useAsteroidVisibility";
+import type { ObserverLocation } from "../hooks/useObserverLocation";
 
 interface SkyWatchCardsProps {
   location: ObserverLocation | null;
@@ -111,7 +83,15 @@ export const LocationNotSetCard = ({
   );
 };
 
-const VisibleObjects=({location, visibilitySummary, }: VisibilitySummary, onViewDetails: () => void) => {
+const VisibleObjects = ({
+  location,
+  visibilitySummary,
+  onViewDetails,
+}: {
+  location: ObserverLocation;
+  visibilitySummary: VisibilitySummary;
+  onViewDetails: () => void;
+}) => {
     if (!visibilitySummary) return null;
 
     const {
@@ -245,7 +225,15 @@ const VisibleObjects=({location, visibilitySummary, }: VisibilitySummary, onView
     );
 }
 
-const NoObjectsVisible = ({visibilitySummary, location, onViewDetails}) => {
+const NoObjectsVisible = ({
+  visibilitySummary,
+  location,
+  onViewDetails,
+}: {
+  visibilitySummary?: VisibilitySummary | null;
+  location: ObserverLocation;
+  onViewDetails: () => void;
+}) => {
     if (!visibilitySummary) return null;
 
   const { moonPhase, moonCondition, nextOpportunity } = visibilitySummary;

@@ -4,9 +4,8 @@ import type { AsteroidTableRow } from "@/lib/transformers/transformers";
 
 import { countByEquipment, getRequiredEquipment } from "../lib/equipment-matcher";
 import {
-  calculateMultipleAsteroidVisibility,
-  type AsteroidVisibility,
   type ObserverLocation,
+  calculateMultipleAsteroidVisibility,
 } from "../lib/visibility-calculator";
 
 export interface VisibleAsteroid {

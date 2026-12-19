@@ -11,9 +11,9 @@ export interface MoonInfo {
 }
 
 /**
- * Get moon phase name from illumination fraction
+ * Get moon phase name from the lunar phase angle (0-1)
  */
-function getMoonPhaseName(illumination: number, phase: number): string {
+function getMoonPhaseName(phase: number): string {
   // phase is a number from 0 to 1:
   // 0 = new moon
   // 0.25 = first quarter
@@ -85,7 +85,7 @@ export function useMoonInfo(
       const isAboveHorizon = position.altitude > 0;
 
       // Get phase name
-      const phaseName = getMoonPhaseName(illumination.fraction, illumination.phase);
+      const phaseName = getMoonPhaseName(illumination.phase);
 
       // Get observing condition
       const condition = getObservingCondition(illuminationPercent, isAboveHorizon);

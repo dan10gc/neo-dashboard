@@ -37,7 +37,6 @@ export const ObjectsVisible: Story = {
     location: {
       latitude: 34.0522,
       longitude: -118.2437,
-      city: "Santa Monica, CA",
     },
     visibilitySummary: {
       visibleCount: 3,
@@ -47,12 +46,19 @@ export const ObjectsVisible: Story = {
       moonCondition: "Moderate glare",
       telescopeCount: 2,
       binocularsCount: 1,
+      nakedEyeCount: 0,
       bestAsteroid: {
         id: "2024-ab1",
         name: "2024 AB1",
         magnitude: 11.2,
         isPotentiallyHazardous: true,
+        altitude: 45,
+        azimuth: 180,
+        distance: 0.05,
+        bestViewingTime: new Date("2024-11-28T23:00:00"),
+        equipment: "TELESCOPE",
       },
+      visibleAsteroids: [],
     },
     onLocationRequest: () => console.log("Location requested"),
     onViewDetails: () => console.log("View details clicked"),
@@ -74,12 +80,19 @@ export const ObjectsVisibleLatLonOnly: Story = {
       moonCondition: "Excellent conditions",
       telescopeCount: 3,
       binocularsCount: 2,
+      nakedEyeCount: 0,
       bestAsteroid: {
         id: "2024-cd2",
         name: "2024 CD2",
         magnitude: 9.8,
         isPotentiallyHazardous: false,
+        altitude: 45,
+        azimuth: 180,
+        distance: 0.05,
+        bestViewingTime: new Date("2024-11-28T23:00:00"),
+        equipment: "BINOCULARS",
       },
+      visibleAsteroids: [],
     },
     onLocationRequest: () => console.log("Location requested"),
     onViewDetails: () => console.log("View details clicked"),
@@ -92,7 +105,6 @@ export const NoObjectsVisible: Story = {
     location: {
       latitude: 40.7128,
       longitude: -74.006,
-      city: "New York, NY",
     },
     visibilitySummary: {
       visibleCount: 0,
@@ -102,6 +114,8 @@ export const NoObjectsVisible: Story = {
       moonCondition: "Poor",
       telescopeCount: 0,
       binocularsCount: 0,
+      nakedEyeCount: 0,
+      visibleAsteroids: [],
       nextOpportunity: {
         date: "Tomorrow, Nov 29",
         asteroidName: "2024 CD2",
@@ -120,7 +134,6 @@ export const NoObjectsNoOpportunity: Story = {
     location: {
       latitude: 51.5074,
       longitude: -0.1278,
-      city: "London, UK",
     },
     visibilitySummary: {
       visibleCount: 0,
@@ -130,6 +143,8 @@ export const NoObjectsNoOpportunity: Story = {
       moonCondition: "Very poor",
       telescopeCount: 0,
       binocularsCount: 0,
+      nakedEyeCount: 0,
+      visibleAsteroids: [],
       nextOpportunity: undefined,
     },
     onLocationRequest: () => console.log("Location requested"),

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,8 @@ export const MultipleVisible: Story = {
   render: () => (
     <SheetWrapper
       location={mockLocation}
+      locationState="granted"
+      onRequestLocation={() => console.log("Request location")}
       visibleAsteroids={mockVisibleAsteroids}
       moonPhase="Waxing Crescent"
       moonCondition="EXCELLENT"
@@ -95,6 +97,8 @@ export const SingleVisible: Story = {
   render: () => (
     <SheetWrapper
       location={mockLocation}
+      locationState="granted"
+      onRequestLocation={() => console.log("Request location")}
       visibleAsteroids={[mockVisibleAsteroids[0]]}
       moonPhase="New Moon"
       moonCondition="EXCELLENT"
@@ -110,6 +114,8 @@ export const NoVisible: Story = {
   render: () => (
     <SheetWrapper
       location={mockLocation}
+      locationState="granted"
+      onRequestLocation={() => console.log("Request location")}
       visibleAsteroids={[]}
       moonPhase="Full Moon"
       moonCondition="VERY POOR"
@@ -125,6 +131,8 @@ export const ModerateConditions: Story = {
   render: () => (
     <SheetWrapper
       location={mockLocation}
+      locationState="granted"
+      onRequestLocation={() => console.log("Request location")}
       visibleAsteroids={mockVisibleAsteroids}
       moonPhase="Waxing Gibbous"
       moonCondition="MODERATE"
@@ -140,6 +148,8 @@ export const PoorConditions: Story = {
   render: () => (
     <SheetWrapper
       location={mockLocation}
+      locationState="granted"
+      onRequestLocation={() => console.log("Request location")}
       visibleAsteroids={mockVisibleAsteroids.slice(0, 1)}
       moonPhase="Waning Gibbous"
       moonCondition="POOR"
@@ -168,6 +178,8 @@ export const ManyAsteroids: Story = {
     return (
       <SheetWrapper
         location={mockLocation}
+        locationState="granted"
+        onRequestLocation={() => console.log("Request location")}
         visibleAsteroids={manyAsteroids}
         moonPhase="First Quarter"
         moonCondition="GOOD"
