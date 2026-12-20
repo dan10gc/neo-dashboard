@@ -1,47 +1,25 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { QueryClient } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
-import { MockEventSource } from "@/test/mocks/event-source";
 import { server } from "@/test/mocks/server";
 
 import { DashboardRoute } from "./dashboard";
 
-const API_URL = "http://localhost:3001";
 const NASA_FEED_URL = "https://api.nasa.gov/neo/rest/v1/feed";
 
 describe("DashboardRoute", () => {
-  let queryClient: QueryClient;
-
-  beforeEach(() => {
-    vi.stubEnv("VITE_API_URL", API_URL);
-    vi.stubEnv("VITE_NASA_API_KEY", "TEST_API_KEY");
-    vi.stubGlobal("EventSource", MockEventSource);
-    server.use(
-      http.get(`${API_URL}/api/events/active`, () =>
-        HttpResponse.json({ activeEvents: [], total: 0 })
-      )
-    );
-    queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  });
+  setupDashboardTests();
 
   const renderRoute = () =>
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <DashboardRoute />
-        </MemoryRouter>
-      </QueryClientProvider>
+    renderWithQueryClient(
+      <MemoryRouter>
+        <DashboardRoute />
+      </MemoryRouter>
     );
 
   const failNasaRequests = () =>
@@ -49,18 +27,18 @@ describe("DashboardRoute", () => {
       http.get(NASA_FEED_URL, () => new HttpResponse(null, { status: 500 }))
     );
 
-  const refetchNeoData = () =>
+  const refetchNeoData = (queryClient: QueryClient) =>
     act(() => queryClient.refetchQueries({ queryKey: ["neoData"] }));
 
   it("keeps the dashboard on screen with a notice when a refetch fails", async () => {
-    renderRoute();
+    const { queryClient } = renderRoute();
     await screen.findByText("Object Designation");
     queryClient.setQueryData(["neoData"], (data: unknown) => data, {
       updatedAt: new Date(2026, 0, 15, 14, 32).getTime(),
     });
 
     failNasaRequests();
-    await refetchNeoData();
+    await refetchNeoData(queryClient);
 
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Couldn't refresh asteroid data. Showing data from 14:32"
@@ -70,10 +48,10 @@ describe("DashboardRoute", () => {
   });
 
   it("clears the notice when a retry succeeds", async () => {
-    renderRoute();
+    const { queryClient } = renderRoute();
     await screen.findByText("Object Designation");
     failNasaRequests();
-    await refetchNeoData();
+    await refetchNeoData(queryClient);
     const retryButton = await screen.findByRole("button", { name: "Retry" });
 
     let finishRequest = () => {};
