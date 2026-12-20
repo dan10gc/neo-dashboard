@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import type { VisibilitySummary } from "../hooks/useAsteroidVisibility";
 import type { ObserverLocation } from "../hooks/useObserverLocation";
 
+import { SkyWatchCardHeader } from "./sky-watch-card-header";
+
 interface SkyWatchCardsProps {
   location: ObserverLocation | null;
   visibilitySummary?: VisibilitySummary | null;
@@ -22,15 +24,7 @@ export const LocationNotSetCard = ({
 }) => {
   return (
     <div className="flex flex-col h-full">
-       {/* Header */}
-       <div className="mb-6 pb-4 border-b-2 border-zinc-700">
-          <div className="flex items-center gap-2">
-            <Telescope className="h-4 w-4 text-cyan-400" />
-            <h3 className="text-zinc-300 text-sm font-bold uppercase tracking-wider">
-              Observatory Visibility Scanner
-            </h3>
-          </div>
-        </div>
+      <SkyWatchCardHeader location={null} />
 
         {/* Content */}
         <div className="flex-1 flex flex-col justify-center space-y-6 py-4">
@@ -105,40 +99,9 @@ const VisibleObjects = ({
       bestAsteroid,
     } = visibilitySummary;
 
-    // Format coordinates
-    const formatCoords = (lat: number, lon: number) => {
-      const latDir = lat >= 0 ? "N" : "S";
-      const lonDir = lon >= 0 ? "E" : "W";
-      return `${Math.abs(lat).toFixed(4)}°${latDir}, ${Math.abs(lon).toFixed(4)}°${lonDir}`;
-    };
-
     return (
       <div className="flex flex-col h-full">
-        {/* Header */}
-        <div className="mb-6 pb-4 border-b-2 border-zinc-700">
-          <div className="flex items-center gap-2 mb-1">
-            <Telescope className="h-4 w-4 text-cyan-400" />
-            <h3 className="text-zinc-300 text-sm font-bold uppercase tracking-wider">
-              Observatory Visibility Scanner
-            </h3>
-          </div>
-
-          {/* Location Status - Updated to match sheet styling */}
-          <div className="mt-3 bg-zinc-900/50 border border-zinc-700 rounded-sm p-2">
-            <div className="flex items-center justify-between mb-1">
-              <div className="text-[10px] text-zinc-500 uppercase tracking-wider">
-                Observer Location
-              </div>
-              <div className="flex items-center gap-1 text-green-400 text-[10px] font-mono">
-                <span className="h-1.5 w-1.5 bg-green-400 rounded-full"></span>
-                <span>ENABLED</span>
-              </div>
-            </div>
-            <div className="text-cyan-400 font-mono text-[10px]">
-              GRID: {location ? formatCoords(location.latitude, location.longitude) : 'N/A'}
-            </div>
-          </div>
-        </div>
+        <SkyWatchCardHeader location={location} />
 
         {/* Main Content */}
         <div className="flex-1 space-y-4">
@@ -238,40 +201,9 @@ const NoObjectsVisible = ({
 
   const { moonPhase, moonCondition, nextOpportunity } = visibilitySummary;
 
-  // Format coordinates
-  const formatCoords = (lat: number, lon: number) => {
-    const latDir = lat >= 0 ? "N" : "S";
-    const lonDir = lon >= 0 ? "E" : "W";
-    return `${Math.abs(lat).toFixed(4)}°${latDir}, ${Math.abs(lon).toFixed(4)}°${lonDir}`;
-  };
-
   return (
     <div className="flex flex-col h-full">
-      {/* Header with Location */}
-      <div className="mb-6 pb-4 border-b-2 border-zinc-700">
-          <div className="flex items-center gap-2 mb-1">
-            <Telescope className="h-4 w-4 text-cyan-400" />
-            <h3 className="text-zinc-300 text-sm font-bold uppercase tracking-wider">
-              Observatory Visibility Scanner
-            </h3>
-          </div>
-
-          {/* Location Status - Updated to match sheet styling */}
-          <div className="mt-3 bg-zinc-900/50 border border-zinc-700 rounded-sm p-2">
-            <div className="flex items-center justify-between mb-1">
-              <div className="text-[10px] text-zinc-500 uppercase tracking-wider">
-                Observer Location
-              </div>
-              <div className="flex items-center gap-1 text-green-400 text-[10px] font-mono">
-                <span className="h-1.5 w-1.5 bg-green-400 rounded-full"></span>
-                <span>ENABLED</span>
-              </div>
-            </div>
-            <div className="text-cyan-400 font-mono text-[10px]">
-              GRID: {location ? formatCoords(location.latitude, location.longitude) : 'N/A'}
-            </div>
-          </div>
-        </div>
+      <SkyWatchCardHeader location={location} />
 
         {/* Content */}
         <div className="flex-1 flex flex-col justify-center space-y-6">

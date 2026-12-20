@@ -4,17 +4,12 @@ import { useEffect, useState } from "react";
 
 import { LazySection } from "@/components/lazy-section";
 import { Card } from "@/components/ui/card";
+import { SkyWatchSkeleton } from "@/features/sky-watch/components/sky-watch-skeleton";
+import { useSkyWatchEnabled } from "@/features/sky-watch/hooks/useSkyWatchEnabled";
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
 import { useSpecialEventsSSE } from "@/hooks/useSpecialEventsSSE";
 import { trackEvent } from "@/lib/analytics";
 import type { SpecialEvent } from "@/types/special-events";
-
-import { SkyWatchCards } from "../sky-watch/components/sky-watch-cards";
-import { SkyWatchSheet } from "../sky-watch/components/sky-watch-sheet";
-import { useAsteroidVisibility } from "../sky-watch/hooks/useAsteroidVisibility";
-import { useMoonInfo } from "../sky-watch/hooks/useMoonInfo";
-import { useObserverLocation } from "../sky-watch/hooks/useObserverLocation";
-import { useSkyWatchEnabled } from "../sky-watch/hooks/useSkyWatchEnabled";
 
 import { CloseApproachAssessment } from "./components/close-approach-assessment/close-approach-assessment";
 import { Header } from "./components/header";
@@ -32,6 +27,7 @@ import {
   ApproachBarChart,
   AsteroidTable,
   SizeVelocityScatter,
+  SkyWatchSection,
 } from "./lazy-sections";
 
 interface DashboardProps {
@@ -44,25 +40,8 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
   // connect to SSE stream for real-time updates
   const { status } = useSpecialEventsSSE();
 
-  // Sky Watch state (behind the "sky-watch" feature flag)
+  // Sky Watch is behind the "sky-watch" feature flag
   const skyWatchEnabled = useSkyWatchEnabled();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const { location, locationState, requestLocation, clearLocation } = useObserverLocation();
-
-  // Current observation date (today)
-  const observationDate = new Date();
-
-  // Get moon info
-  const moonInfo = useMoonInfo(observationDate, location);
-
-  // Calculate asteroid visibility
-  const visibilitySummary = useAsteroidVisibility(
-    data?.asteroidTableData,
-    location,
-    observationDate,
-    moonInfo?.phase || "Unknown",
-    moonInfo?.condition || "UNKNOWN"
-  );
 
   // Track dashboard view on mount
   useEffect(() => {
@@ -184,13 +163,12 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           {/* Sky Watch Card */}
           {skyWatchEnabled && (
             <animated.div style={trail[2]}>
-              {!isLoading && (
-                <SkyWatchCards
-                  location={location}
-                  visibilitySummary={visibilitySummary}
-                  onLocationRequest={requestLocation}
-                  onViewDetails={() => setSheetOpen(true)}
-                />
+              {isLoading ? (
+                <SkyWatchSkeleton />
+              ) : (
+                <LazySection name="sky-watch" skeleton={<SkyWatchSkeleton />}>
+                  <SkyWatchSection asteroids={data?.asteroidTableData} />
+                </LazySection>
               )}
             </animated.div>
           )}
@@ -210,21 +188,6 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           </animated.div>
         </div>
       </div>
-
-      {/* Sky Watch Sheet */}
-      {skyWatchEnabled && !isLoading && (
-        <SkyWatchSheet
-          open={sheetOpen}
-          onOpenChange={setSheetOpen}
-          location={location}
-          locationState={locationState}
-          visibleAsteroids={visibilitySummary?.visibleAsteroids || []}
-          moonPhase={moonInfo?.phase || "Unknown"}
-          moonCondition={moonInfo?.condition || "UNKNOWN"}
-          onRequestLocation={requestLocation}
-          onClearLocation={clearLocation}
-        />
-      )}
 
       {/* Chart Sections */}
       <div className="space-y-8 mb-12">

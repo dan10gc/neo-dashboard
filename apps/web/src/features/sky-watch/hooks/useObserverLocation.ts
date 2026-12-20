@@ -20,7 +20,7 @@ interface UseObserverLocationReturn {
 const LOCATION_STORAGE_KEY = "neo-dashboard-observer-location";
 
 // Load location from localStorage
-function loadLocationFromStorage(): ObserverLocation | null {
+export function loadLocationFromStorage(): ObserverLocation | null {
   try {
     const stored = localStorage.getItem(LOCATION_STORAGE_KEY);
     if (stored) {
