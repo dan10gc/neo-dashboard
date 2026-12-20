@@ -9,15 +9,14 @@ import type { SpecialEvent } from "@/types/special-events";
 import { worker } from "./mocks/browser";
 import { mockEventStream } from "./mocks/event-stream";
 
-const API_URL = "http://localhost:3001";
+export const API_URL = "http://localhost:3001";
 
-/** Sets what the API returns as the active special events. */
-export const mockActiveEvents = (activeEvents: SpecialEvent[]) =>
-  worker.use(
-    http.get(`${API_URL}/api/events/active`, () =>
-      HttpResponse.json({ activeEvents, total: activeEvents.length })
-    )
-  );
+let activeEvents: SpecialEvent[] = [];
+
+/** Sets the active special events, which the event stream and the API return. */
+export const mockActiveEvents = (events: SpecialEvent[]) => {
+  activeEvents = events;
+};
 
 /**
  * Gives each test the environment the dashboard needs: API settings, no active
@@ -29,8 +28,13 @@ export function setupDashboardTests() {
   beforeEach(() => {
     vi.stubEnv("VITE_API_URL", API_URL);
     vi.stubEnv("VITE_NASA_API_KEY", "TEST_API_KEY");
-    getStream = mockEventStream(API_URL);
     mockActiveEvents([]);
+    getStream = mockEventStream(API_URL, () => activeEvents);
+    worker.use(
+      http.get(`${API_URL}/api/events/active`, () =>
+        HttpResponse.json({ activeEvents, total: activeEvents.length })
+      )
+    );
   });
 
   afterEach(() => {

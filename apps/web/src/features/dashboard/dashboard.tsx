@@ -1,5 +1,5 @@
 import { animated, useSpring, useTrail } from "@react-spring/web";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { LazySection } from "@/components/lazy-section";
@@ -7,8 +7,12 @@ import { Card } from "@/components/ui/card";
 import { SkyWatchSkeleton } from "@/features/sky-watch/components/sky-watch-skeleton";
 import { useSkyWatchEnabled } from "@/features/sky-watch/hooks/useSkyWatchEnabled";
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
-import { useSpecialEventsSSE } from "@/hooks/useSpecialEventsSSE";
+import {
+  type ActiveEvents,
+  useSpecialEventsSSE,
+} from "@/hooks/useSpecialEventsSSE";
 import { trackEvent } from "@/lib/analytics";
+import { readStorage, writeStorage } from "@/lib/storage";
 import type { SpecialEvent } from "@/types/special-events";
 
 import { CloseApproachAssessment } from "./components/close-approach-assessment/close-approach-assessment";
@@ -45,34 +49,29 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
 
   // Track dashboard view on mount
   useEffect(() => {
-    const isFirstVisit = !localStorage.getItem("has_visited_dashboard");
-    if (isFirstVisit) {
-      localStorage.setItem("has_visited_dashboard", "true");
+    const visited = readStorage("has_visited_dashboard");
+    if (visited === null) {
+      writeStorage("has_visited_dashboard", "true");
     }
 
-    trackEvent("dashboard_viewed", {
-      is_first_visit: isFirstVisit,
-    });
+    // Without storage there's no way to tell whether this is the first visit
+    trackEvent(
+      "dashboard_viewed",
+      visited === undefined ? {} : { is_first_visit: visited === null }
+    );
   }, []);
 
   // Events dismissed since the dashboard mounted
   const [dismissedEventIds, setDismissedEventIds] = useState<string[]>([]);
 
-  // Query special events from React Query cache (populated by SSE)
+  // Read special events from the React Query cache
   const { data: specialEventsData } = useQuery<
-    { activeEvents: SpecialEvent[]; total: number },
+    ActiveEvents,
     Error,
     { topEvent: SpecialEvent | undefined; activeEvents: SpecialEvent[] }
   >({
     queryKey: ["special-events"],
-    queryFn: async () => {
-      // Fallback: fetch from API if cache is empty
-      const apiUrl = import.meta.env.VITE_API_URL;
-      const response = await fetch(`${apiUrl}/api/events/active`);
-      if (!response.ok) throw new Error("Failed to fetch events");
-      return response.json(); // Returns { activeEvents: SpecialEvent[], total: number }
-    },
-    staleTime: Infinity, // SSE keeps it fresh
+    queryFn: skipToken, // useSpecialEventsSSE fills the cache
     gcTime: 10 * 60 * 1000, // 10 minutes
     select: (data) => {
       const activeEvents = data.activeEvents;

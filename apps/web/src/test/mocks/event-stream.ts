@@ -19,13 +19,23 @@ type StreamClient = Parameters<
 /**
  * Serves the special events stream through MSW. Returns a function that gets
  * the server's side of the latest connection.
+ *
+ * The real server sends the active events as soon as a client connects, which
+ * `getInitialBatch` provides. Without it the stream opens but stays silent, as
+ * it does when the server can't read its database.
  */
-export function mockEventStream(apiUrl: string) {
+export function mockEventStream(
+  apiUrl: string,
+  getInitialBatch?: () => SpecialEvent[]
+) {
   let client: StreamClient | undefined;
 
   worker.use(
     sse<SpecialEventStream>(`${apiUrl}/api/events/stream`, (stream) => {
       client = stream.client;
+      if (getInitialBatch) {
+        client.send({ event: "event:batch", data: getInitialBatch() });
+      }
     })
   );
 
