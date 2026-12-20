@@ -30,6 +30,7 @@ npm run build:server     # Server only
 npm run test             # Run tests across all apps
 npm run test:coverage    # Generate coverage report
 cd apps/web && npm run test:ui  # Vitest UI
+npx playwright install chromium # Once per machine: web tests run in Chromium
 
 # Linting
 npm run lint
@@ -123,7 +124,9 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
 
 4. **Testing Strategy**:
    - **100% coverage** on business-critical transformers (`src/lib/transformers/`)
-   - Mock Service Worker (MSW) for API mocking (handlers in `src/test/mocks/`)
+   - Web tests run in headless Chromium through Vitest browser mode, not jsdom
+   - Mock Service Worker (MSW) for API mocking, including SSE (handlers in `src/test/mocks/`)
+   - To test a failed chunk, fail its request with MSW: a `vi.mock` factory that throws doesn't work in browser mode
    - Test fixtures in `src/test/fixtures/` with realistic NASA data
    - Run tests with `npm test` or `npm run test:ui` for Vitest UI
    - Storybook integration for component testing (temporarily disabled)

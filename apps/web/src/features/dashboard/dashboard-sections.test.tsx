@@ -33,14 +33,19 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// Wait out everything that re-renders the dashboard after it mounts: the chunks,
+// the stream connecting, the events request and the animations
+const settle = async () => {
+  await act(() => vi.dynamicImportSettled());
+  await act(() => vi.waitFor(() => screen.getByText("LIVE")));
+  await act(() => vi.advanceTimersByTimeAsync(5_000));
+};
+
 describe("Dashboard charts and table", () => {
-  // Wait out the chunks loading, the stream connecting, the events request and
-  // the animations
   const renderSettledDashboard = async () => {
     vi.useFakeTimers();
     renderDashboard();
-    await act(() => vi.dynamicImportSettled());
-    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    await settle();
     expect(screen.getByText("Asteroid table")).toBeInTheDocument();
     sectionRenders.count = 0;
   };
@@ -86,9 +91,7 @@ describe("Dashboard Sky Watch card", () => {
         },
       ],
     } as TransformedNeoData);
-    await act(() => vi.dynamicImportSettled());
-    // Let the stream connect first, as that re-renders the dashboard
-    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    await settle();
     expect(screen.getByText("No Observable Objects")).toBeInTheDocument();
 
     // 8pm
