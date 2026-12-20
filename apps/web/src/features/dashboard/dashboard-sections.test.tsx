@@ -1,15 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
-import { MockEventSource } from "@/test/mocks/event-source";
-import { server } from "@/test/mocks/server";
+import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
 
 import { Dashboard } from "./dashboard";
-
-const API_URL = "http://localhost:3001";
 
 // Stand-ins for the heavy sections, which count how often they render
 const sectionRenders = vi.hoisted(() => ({ count: 0 }));
@@ -26,28 +21,16 @@ vi.mock("./lazy-sections", async (importOriginal) => {
   };
 });
 
-const renderDashboard = (data?: TransformedNeoData) =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <Dashboard data={data} isLoading={false} error={null} />
-    </QueryClientProvider>
-  );
+setupDashboardTests();
 
-beforeEach(() => {
-  vi.stubEnv("VITE_API_URL", API_URL);
-  vi.stubGlobal("EventSource", MockEventSource);
-  server.use(
-    http.get(`${API_URL}/api/events/active`, () =>
-      HttpResponse.json({ activeEvents: [], total: 0 })
-    )
+const renderDashboard = (data?: TransformedNeoData) =>
+  renderWithQueryClient(
+    <Dashboard data={data} isLoading={false} error={null} />
   );
-});
 
 afterEach(() => {
   localStorage.clear();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
 });
 
 describe("Dashboard charts and table", () => {
