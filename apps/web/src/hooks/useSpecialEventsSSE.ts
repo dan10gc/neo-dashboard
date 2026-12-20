@@ -5,14 +5,12 @@ import type { SpecialEvent } from "@/types/special-events";
 
 interface ConnectionStatus {
   isConnected: boolean;
-  lastHeartbeat: number | null;
   reconnectAttempts: number;
 }
 export const useSpecialEventsSSE = () => {
   // Implementation for connecting to the SSE endpoint for special events
   const [status, setStatus] = useState<ConnectionStatus>({
     isConnected: false,
-    lastHeartbeat: null,
     reconnectAttempts: 0,
   });
 
@@ -119,17 +117,8 @@ export const useSpecialEventsSSE = () => {
       );
     });
 
-    // update heartbeat timestamp (for connection monitoring)
-    const heartbeatInterval = setInterval(() => {
-      setStatus((prev) => ({
-        ...prev,
-        lastHeartbeat: Date.now(),
-      }));
-    }, 30000); // every 30 seconds
-
     return () => {
       eventSource.close();
-      clearInterval(heartbeatInterval);
       // console.log("🔌 SSE connection closed.");
     };
     //   queryClient.invalidateQueries({ queryKey

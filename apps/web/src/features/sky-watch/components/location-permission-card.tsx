@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle, Lock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import type { LocationState } from "../hooks/useObserverLocation";
+import { formatCoordinates } from "../lib/format-coordinates";
 
 export interface LocationPermissionCardProps {
   locationState: LocationState;
@@ -12,13 +13,6 @@ export interface LocationPermissionCardProps {
     latitude: number;
     longitude: number;
   };
-}
-
-// Helper to format coordinates in military grid style
-function formatCoordinates(lat: number, lon: number): string {
-  const latDir = lat >= 0 ? "N" : "S";
-  const lonDir = lon >= 0 ? "E" : "W";
-  return `${Math.abs(lat).toFixed(4)}°${latDir}, ${Math.abs(lon).toFixed(4)}°${lonDir}`;
 }
 
 export function LocationPermissionCard({
