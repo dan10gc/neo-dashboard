@@ -2,9 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
-import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
-
-import { Dashboard } from "./dashboard";
+import { renderDashboard, setupDashboardTests } from "@/test/dashboard";
 
 // Stand-ins for the heavy sections, which count how often they render
 const sectionRenders = vi.hoisted(() => ({ count: 0 }));
@@ -22,11 +20,6 @@ vi.mock("./lazy-sections", async (importOriginal) => {
 });
 
 setupDashboardTests();
-
-const renderDashboard = (data?: TransformedNeoData) =>
-  renderWithQueryClient(
-    <Dashboard data={data} isLoading={false} error={null} />
-  );
 
 afterEach(() => {
   localStorage.clear();

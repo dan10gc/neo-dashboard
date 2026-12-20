@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   API_URL,
   mockActiveEvents,
-  renderWithQueryClient,
+  renderDashboard,
   setupDashboardTests,
 } from "@/test/dashboard";
 import {
@@ -16,14 +16,9 @@ import { worker } from "@/test/mocks/browser";
 import { mockEventStream } from "@/test/mocks/event-stream";
 import type { SpecialEvent } from "@/types/special-events";
 
-import { Dashboard } from "./dashboard";
-
-const activeEventsRequested = vi.fn();
-
-const renderDashboard = () =>
-  renderWithQueryClient(
-    <Dashboard data={undefined} isLoading={false} error={null} />
-  );
+// Handles requests for the active events. It counts them, and leaves the response
+// to the default handler unless a test gives it one.
+const activeEventsHandler = vi.fn();
 
 // `findByText` doesn't work with fake timers. Each attempt has its own `act`,
 // because React only renders state updates when `act` ends.
@@ -33,6 +28,12 @@ const findByText = (text: string) =>
     return screen.getByText(text);
   });
 
+// Fake timers don't hold back the network, so give messages real time to arrive
+// when nothing on screen shows that they have
+const realSetTimeout = window.setTimeout.bind(window);
+const waitForNetwork = () =>
+  act(() => new Promise((done) => realSetTimeout(done, 100)));
+
 const waitForFallback = () => act(() => vi.advanceTimersByTimeAsync(5_000));
 
 describe("Dashboard special events", () => {
@@ -40,15 +41,14 @@ describe("Dashboard special events", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    // Counts the requests and leaves the response to the next handler
     worker.use(
-      http.get(`${API_URL}/api/events/active`, () => activeEventsRequested())
+      http.get(`${API_URL}/api/events/active`, () => activeEventsHandler())
     );
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    activeEventsRequested.mockReset();
+    activeEventsHandler.mockReset();
   });
 
   it("come from the stream alone on a normal load", async () => {
@@ -58,7 +58,7 @@ describe("Dashboard special events", () => {
 
     await act(() => vi.advanceTimersByTimeAsync(60_000));
 
-    expect(activeEventsRequested).not.toHaveBeenCalled();
+    expect(activeEventsHandler).not.toHaveBeenCalled();
   });
 
   it("load from the API when the stream is unavailable", async () => {
@@ -76,12 +76,49 @@ describe("Dashboard special events", () => {
     mockActiveEvents([criticalEvent]);
     renderDashboard();
     await findByText("LIVE");
-    expect(activeEventsRequested).not.toHaveBeenCalled();
+    expect(activeEventsHandler).not.toHaveBeenCalled();
 
     await waitForFallback();
 
     await findByText(criticalEvent.name);
   });
+
+  it.each([
+    {
+      stream: "is refused for good",
+      // Unlike a network error, an HTTP error makes the browser stop reconnecting
+      mockStream: () =>
+        worker.use(
+          http.get(
+            `${API_URL}/api/events/stream`,
+            () => new HttpResponse(null, { status: 503 })
+          )
+        ),
+    },
+    {
+      stream: "connects but sends nothing",
+      mockStream: () => mockEventStream(API_URL),
+    },
+  ])(
+    "load once the API recovers when the stream $stream",
+    async ({ mockStream }) => {
+      mockStream();
+      mockActiveEvents([criticalEvent]);
+      activeEventsHandler.mockImplementation(
+        () => new HttpResponse(null, { status: 500 })
+      );
+      renderDashboard();
+      await waitForFallback();
+      await vi.waitFor(() => expect(activeEventsHandler).toHaveBeenCalled());
+
+      await waitForNetwork();
+
+      activeEventsHandler.mockReset();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+      await findByText(criticalEvent.name);
+    }
+  );
 
   describe("when the API is slower than the stream", () => {
     // Asks the API for the events, and returns a function that answers with them
@@ -91,7 +128,7 @@ describe("Dashboard special events", () => {
       const released = new Promise<void>((resolve) => {
         release = resolve;
       });
-      activeEventsRequested.mockImplementationOnce(async () => {
+      activeEventsHandler.mockImplementationOnce(async () => {
         await released;
         return HttpResponse.json({
           activeEvents: events,
@@ -102,14 +139,13 @@ describe("Dashboard special events", () => {
       await findByText("LIVE");
       await waitForFallback();
       await vi.waitFor(() =>
-        expect(activeEventsRequested).toHaveBeenCalledOnce()
+        expect(activeEventsHandler).toHaveBeenCalledOnce()
       );
 
       const respond = async () => {
         vi.useRealTimers();
         release();
-        // Long enough for the response to arrive and render
-        await act(() => new Promise((done) => setTimeout(done, 100)));
+        await waitForNetwork();
       };
       return { stream: getStream(), respond };
     };
@@ -139,6 +175,30 @@ describe("Dashboard special events", () => {
         screen.getByRole("button", { name: "Dismiss notification" })
       );
       expect(screen.getByText(highPriorityEvent.name)).toBeInTheDocument();
+    });
+
+    it("ask again after an update", async () => {
+      const { stream, respond } = await startSlowFallback([criticalEvent]);
+      const updated = { ...criticalEvent, name: "Oumuamua (updated)" };
+      stream.send({ event: "event:update", data: updated });
+      await waitForNetwork();
+      mockActiveEvents([updated]);
+
+      await respond();
+
+      expect(screen.getByText(updated.name)).toBeInTheDocument();
+    });
+
+    it("ask again after a deletion", async () => {
+      const { stream, respond } = await startSlowFallback([criticalEvent]);
+      stream.send({ event: "event:delete", data: { id: criticalEvent.id } });
+      await waitForNetwork();
+      mockActiveEvents([highPriorityEvent]);
+
+      await respond();
+
+      expect(screen.getByText(highPriorityEvent.name)).toBeInTheDocument();
+      expect(screen.queryByText(criticalEvent.name)).not.toBeInTheDocument();
     });
   });
 });

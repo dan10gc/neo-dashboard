@@ -20,3 +20,11 @@ export function writeStorage(key: string, value: string): void {
     console.error(`Failed to save "${key}" to localStorage:`, error);
   }
 }
+
+export function removeStorage(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch (error) {
+    console.error(`Failed to remove "${key}" from localStorage:`, error);
+  }
+}

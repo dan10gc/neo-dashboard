@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import type { SpecialEvent } from "@/types/special-events";
@@ -16,12 +16,72 @@ export interface ActiveEvents {
 // How long to wait for the stream's initial batch before asking the API
 const BATCH_TIMEOUT_MS = 5_000;
 
-const fetchActiveEvents = async (): Promise<ActiveEvents> => {
+const FIRST_RETRY_MS = 5_000;
+const MAX_RETRY_MS = 60_000;
+
+const FALLBACK_KEY = ["special-events-fallback"];
+
+const fetchActiveEvents = async ({
+  signal,
+}: {
+  signal: AbortSignal;
+}): Promise<ActiveEvents> => {
   const response = await fetch(
-    `${import.meta.env.VITE_API_URL}/api/events/active`
+    `${import.meta.env.VITE_API_URL}/api/events/active`,
+    { signal }
   );
   if (!response.ok) throw new Error("Failed to fetch events");
   return response.json();
+};
+
+/**
+ * Loads the active events from the API into the query cache, for when the
+ * stream doesn't deliver its initial batch. Retries until it succeeds or is
+ * cancelled, because a refused or silent stream may never signal again.
+ */
+const createEventsFallback = (queryClient: QueryClient) => {
+  let started = false;
+  let cancelled = false;
+  let liveChanges = 0;
+  let retryDelay = FIRST_RETRY_MS;
+  let retryTimeout: ReturnType<typeof setTimeout> | undefined;
+
+  const load = async (): Promise<void> => {
+    const changesBefore = liveChanges;
+    try {
+      const events = await queryClient.fetchQuery({
+        queryKey: FALLBACK_KEY,
+        queryFn: fetchActiveEvents,
+        gcTime: 0,
+      });
+      if (cancelled) return;
+      // The response may predate a change that arrived meanwhile: ask again
+      if (liveChanges !== changesBefore) return load();
+      queryClient.setQueryData(["special-events"], events);
+    } catch {
+      if (cancelled) return;
+      retryTimeout = setTimeout(load, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS);
+    }
+  };
+
+  return {
+    /** Does nothing if it has already started or been cancelled. */
+    start: () => {
+      if (started || cancelled) return;
+      started = true;
+      void load();
+    },
+    /** Call when the stream changes an event, so an older response is dropped. */
+    noteLiveChange: () => {
+      liveChanges += 1;
+    },
+    cancel: () => {
+      cancelled = true;
+      clearTimeout(retryTimeout);
+      void queryClient.cancelQueries({ queryKey: FALLBACK_KEY });
+    },
+  };
 };
 
 /**
@@ -41,37 +101,8 @@ export const useSpecialEventsSSE = () => {
     const apiUrl = import.meta.env.VITE_API_URL;
     const eventSource = new EventSource(`${apiUrl}/api/events/stream`);
 
-    // Until the stream's batch or the API has provided the active events
-    let fallbackNeeded = true;
-    let fallbackLoading = false;
-    let liveChanges = 0;
-
-    const loadFallback = async () => {
-      if (fallbackLoading) return;
-      fallbackLoading = true;
-      try {
-        while (fallbackNeeded) {
-          const changesBefore = liveChanges;
-          const events = await queryClient.fetchQuery({
-            queryKey: ["special-events-fallback"],
-            queryFn: fetchActiveEvents,
-            gcTime: 0,
-          });
-          // The response may predate a change that arrived meanwhile: ask again
-          if (liveChanges !== changesBefore) continue;
-          if (fallbackNeeded) {
-            queryClient.setQueryData(["special-events"], events);
-            fallbackNeeded = false;
-          }
-        }
-      } catch {
-        // The next connection error tries again
-      } finally {
-        fallbackLoading = false;
-      }
-    };
-
-    const batchTimeout = setTimeout(loadFallback, BATCH_TIMEOUT_MS);
+    const fallback = createEventsFallback(queryClient);
+    const batchTimeout = setTimeout(fallback.start, BATCH_TIMEOUT_MS);
 
     //connection opened
     eventSource.onopen = () => {
@@ -91,7 +122,7 @@ export const useSpecialEventsSSE = () => {
         isConnected: false,
         reconnectAttempts: prev.reconnectAttempts + 1,
       }));
-      void loadFallback();
+      fallback.start();
     };
 
     //listed for connected event
@@ -102,7 +133,7 @@ export const useSpecialEventsSSE = () => {
     // listen for initial batch of events
     eventSource.addEventListener("event:batch", (event: MessageEvent) => {
       const events = JSON.parse(event.data);
-      fallbackNeeded = false;
+      fallback.cancel();
       // console.log(
       //   `📥 Initial batch of ${events.length} special events received via SSE.`
       // );
@@ -117,7 +148,7 @@ export const useSpecialEventsSSE = () => {
     // listen for new events
     eventSource.addEventListener("event:new", (event: MessageEvent) => {
       const newEvent = JSON.parse(event.data);
-      liveChanges += 1;
+      fallback.noteLiveChange();
       // console.log("🆕 New special event received via SSE:", newEvent);
 
       //   // Show browser notification if supported
@@ -141,7 +172,7 @@ export const useSpecialEventsSSE = () => {
     // listen for event updates
     eventSource.addEventListener("event:update", (event: MessageEvent) => {
       const updatedEvent = JSON.parse(event.data);
-      liveChanges += 1;
+      fallback.noteLiveChange();
       // console.log("✏️ Special event update received via SSE:", updatedEvent);
 
       // update cache
@@ -161,7 +192,7 @@ export const useSpecialEventsSSE = () => {
     // listen for event deletions
     eventSource.addEventListener("event:delete", (event: MessageEvent) => {
       const deletedData = JSON.parse(event.data);
-      liveChanges += 1;
+      fallback.noteLiveChange();
       // console.log("🗑️ Special event deletion received via SSE:", deletedData);
 
       // remove from cache
@@ -176,7 +207,7 @@ export const useSpecialEventsSSE = () => {
     });
 
     return () => {
-      fallbackNeeded = false;
+      fallback.cancel();
       clearTimeout(batchTimeout);
       eventSource.close();
       // console.log("🔌 SSE connection closed.");

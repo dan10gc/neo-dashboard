@@ -4,6 +4,8 @@ import { http, HttpResponse } from "msw";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 
+import { Dashboard } from "@/features/dashboard/dashboard";
+import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
 import type { SpecialEvent } from "@/types/special-events";
 
 import { worker } from "./mocks/browser";
@@ -56,3 +58,9 @@ export function renderWithQueryClient(ui: ReactElement) {
     ),
   };
 }
+
+/** Renders the dashboard as it is once the asteroid data has loaded. */
+export const renderDashboard = (data?: TransformedNeoData) =>
+  renderWithQueryClient(
+    <Dashboard data={data} isLoading={false} error={null} />
+  );

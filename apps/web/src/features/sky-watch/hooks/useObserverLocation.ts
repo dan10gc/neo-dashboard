@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { readStorage, removeStorage, writeStorage } from "@/lib/storage";
+
 // Types
 export interface ObserverLocation {
   latitude: number;
@@ -21,27 +23,22 @@ const LOCATION_STORAGE_KEY = "neo-dashboard-observer-location";
 
 // Load location from localStorage
 export function loadLocationFromStorage(): ObserverLocation | null {
+  const stored = readStorage(LOCATION_STORAGE_KEY);
+  if (!stored) return null;
   try {
-    const stored = localStorage.getItem(LOCATION_STORAGE_KEY);
-    if (stored) {
-      return JSON.parse(stored);
-    }
+    return JSON.parse(stored);
   } catch (error) {
-    console.error("Failed to load location from localStorage:", error);
+    console.error("Failed to parse the saved location:", error);
+    return null;
   }
-  return null;
 }
 
 // Save location to localStorage
 function saveLocationToStorage(location: ObserverLocation | null): void {
-  try {
-    if (location) {
-      localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(location));
-    } else {
-      localStorage.removeItem(LOCATION_STORAGE_KEY);
-    }
-  } catch (error) {
-    console.error("Failed to save location to localStorage:", error);
+  if (location) {
+    writeStorage(LOCATION_STORAGE_KEY, JSON.stringify(location));
+  } else {
+    removeStorage(LOCATION_STORAGE_KEY);
   }
 }
 
