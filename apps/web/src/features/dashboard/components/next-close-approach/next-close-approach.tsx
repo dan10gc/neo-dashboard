@@ -42,7 +42,6 @@ export function NextCloseApproach({ asteroidData }: NextCloseApproachProps) {
   }
 
   const currentApproach = approaches[currentIndex];
-  const isPast = currentApproach.epoch_date_close_approach < Date.now();
 
   const goTo = (direction: "previous" | "next" | "jump", index: number) => {
     trackEvent("carousel_navigation", {
@@ -78,7 +77,7 @@ export function NextCloseApproach({ asteroidData }: NextCloseApproachProps) {
 
         {/* Countdown Section */}
         <ApproachCounter
-          isPast={isPast}
+          key={currentApproach.epoch_date_close_approach}
           epochDate={currentApproach.epoch_date_close_approach}
         />
       </>

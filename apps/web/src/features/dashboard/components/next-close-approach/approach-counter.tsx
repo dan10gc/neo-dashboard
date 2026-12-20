@@ -1,49 +1,36 @@
 import { useEffect, useState } from "react";
 
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
 interface ApproachCounterProps {
   epochDate: number;
-  isPast: boolean;
 }
 
-export const ApproachCounter = ({
-  isPast,
-  epochDate,
-}: ApproachCounterProps) => {
-  const [countdown, setCountdown] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+const formatCountdown = (remaining: number) => {
+  const days = Math.floor(remaining / DAY);
+  const hours = Math.floor((remaining % DAY) / HOUR);
+  const minutes = Math.floor((remaining % HOUR) / MINUTE);
+  const seconds = Math.floor((remaining % MINUTE) / SECOND);
+  return `${days}d ${hours}h ${minutes}m ${seconds}s`;
+};
+
+/** Give it a `key` per approach: the clock stops once the approach has passed. */
+export const ApproachCounter = ({ epochDate }: ApproachCounterProps) => {
+  const [now, setNow] = useState(() => Date.now());
+  const isPast = epochDate <= now;
 
   useEffect(() => {
     if (isPast) {
       return;
     }
 
-    const updateCountdown = () => {
-      const now = Date.now();
-      const diff = epochDate - now;
-
-      if (diff > 0) {
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor(
-          (diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
-        );
-        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-        setCountdown({ days, hours, minutes, seconds });
-      } else {
-        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-      }
-    };
-
-    updateCountdown()
-
-    const interval = setInterval(updateCountdown, 1000);
+    const interval = setInterval(() => setNow(Date.now()), SECOND);
 
     return () => clearInterval(interval);
-  }, [epochDate, isPast]);
+  }, [isPast]);
 
   return (
     <div
@@ -60,8 +47,7 @@ export const ApproachCounter = ({
         </div>
       ) : (
         <div className="text-center text-2xl font-bold text-green-400 font-mono">
-          {countdown.days}d {countdown.hours}h {countdown.minutes}m{" "}
-          {countdown.seconds}s
+          {formatCountdown(epochDate - now)}
         </div>
       )}
     </div>
