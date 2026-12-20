@@ -1,14 +1,19 @@
 import { AlertCircle, AlertTriangle, Satellite } from "lucide-react";
+import { useEffect } from "react";
 
 import { Card } from "@/components/ui/card";
 import { RefreshErrorNotice } from "@/features/dashboard/components/refresh-error-notice";
 
 import { Dashboard } from "../features/dashboard/dashboard";
+import { preloadDashboardSections } from "../features/dashboard/lazy-sections";
 import { useNeoDataQuery } from "../hooks/useNeoNasaQuery";
 
 export function DashboardRoute() {
   const { data, dataUpdatedAt, isLoading, isFetching, error, refetch } =
     useNeoDataQuery();
+
+  // Download the chart and table code while the NASA request is in flight
+  useEffect(preloadDashboardSections, []);
 
   // Error state, only when there is no earlier data to show
   if (error && !data) {

@@ -2,6 +2,7 @@ import { animated, useSpring, useTrail } from "@react-spring/web";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { LazySection } from "@/components/lazy-section";
 import { Card } from "@/components/ui/card";
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
 import { useSpecialEventsSSE } from "@/hooks/useSpecialEventsSSE";
@@ -15,12 +16,9 @@ import { useMoonInfo } from "../sky-watch/hooks/useMoonInfo";
 import { useObserverLocation } from "../sky-watch/hooks/useObserverLocation";
 import { useSkyWatchEnabled } from "../sky-watch/hooks/useSkyWatchEnabled";
 
-import { ApproachBarChart } from "./components/approach-bar-chart";
-import { AsteroidTable } from "./components/asteroid-table/asteroid-table";
 import { CloseApproachAssessment } from "./components/close-approach-assessment/close-approach-assessment";
 import { Header } from "./components/header";
 import { NextCloseApproach } from "./components/next-close-approach/next-close-approach";
-import { SizeVelocityScatter } from "./components/size-velocity-scatter";
 import {
   ChartSkeleton,
   CloseApproachAssessmentSkeleton,
@@ -30,6 +28,11 @@ import {
 } from "./components/skeletons";
 import { SpecialEventBanner } from "./components/special-event-banner/special-event-banner";
 import { SurveillanceStats } from "./components/surveillance-stats/surveillance-stats";
+import {
+  ApproachBarChart,
+  AsteroidTable,
+  SizeVelocityScatter,
+} from "./lazy-sections";
 
 interface DashboardProps {
   data: TransformedNeoData | undefined;
@@ -227,29 +230,31 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
       <div className="space-y-8 mb-12">
         <animated.div style={trail[4]}>
           {isLoading ? (
-            <ChartSkeleton
-              title="Close Approaches Over Time"
-              showStats={true}
-              statCount={2}
-            />
+            <ChartSkeleton variant="bar" />
           ) : (
-            <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
-              <ApproachBarChart data={data?.asteroidCountsByDate} />
-            </Card>
+            <LazySection
+              name="approach-bar-chart"
+              skeleton={<ChartSkeleton variant="bar" />}
+            >
+              <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+                <ApproachBarChart data={data?.asteroidCountsByDate} />
+              </Card>
+            </LazySection>
           )}
         </animated.div>
 
         <animated.div style={trail[4]}>
           {isLoading ? (
-            <ChartSkeleton
-              title="Size vs Velocity Distribution"
-              showStats={true}
-              statCount={2}
-            />
+            <ChartSkeleton variant="scatter" />
           ) : (
-            <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
-              <SizeVelocityScatter data={data?.sizeVelocityData} />
-            </Card>
+            <LazySection
+              name="size-velocity-scatter"
+              skeleton={<ChartSkeleton variant="scatter" />}
+            >
+              <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+                <SizeVelocityScatter data={data?.sizeVelocityData} />
+              </Card>
+            </LazySection>
           )}
         </animated.div>
       </div>
@@ -259,9 +264,11 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
         {isLoading ? (
           <TableSkeleton />
         ) : (
-          <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
-            <AsteroidTable data={data?.asteroidTableData || []} />
-          </Card>
+          <LazySection name="asteroid-table" skeleton={<TableSkeleton />}>
+            <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+              <AsteroidTable data={data?.asteroidTableData || []} />
+            </Card>
+          </LazySection>
         )}
       </animated.div>
     </>

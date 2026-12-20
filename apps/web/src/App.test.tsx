@@ -1,0 +1,36 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import App from "./App";
+
+vi.mock("./routes/dashboard", () => ({
+  DashboardRoute: () => <p>Dashboard content</p>,
+}));
+vi.mock("./routes/close-approach-info", () => {
+  throw new Error("Failed to fetch dynamically imported module");
+});
+
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+it("recovers from a failed info page chunk when navigating away", async () => {
+  render(
+    <MemoryRouter initialEntries={["/close-approach-info"]}>
+      <App />
+    </MemoryRouter>
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "This section couldn't load"
+  );
+
+  fireEvent.click(screen.getByRole("link", { name: "Back to Dashboard" }));
+
+  expect(await screen.findByText("Dashboard content")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});

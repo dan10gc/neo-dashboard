@@ -7,6 +7,8 @@ import { Card } from "./ui/card";
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
+  /** Part of the page this guards, included in the error report */
+  section?: string;
 }
 
 interface State {
@@ -24,7 +26,10 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    posthog.captureException(error, { errorInfo });
+    posthog.captureException(error, {
+      errorInfo,
+      section: this.props.section,
+    });
   }
 
   public render() {
