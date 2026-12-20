@@ -1,15 +1,37 @@
+import { lazy } from "react";
 import { Route, Routes } from "react-router";
 
-import { CloseApproachInfo } from "./routes/close-approach-info";
+import { ErrorBoundary } from "./components/error-boundary";
+import { SectionError } from "./components/section-error";
 import { DashboardRoute } from "./routes/dashboard";
 import { Root } from "./routes/root";
+
+const CloseApproachInfo = lazy(() =>
+  import("./routes/close-approach-info").then((m) => ({
+    default: m.CloseApproachInfo,
+  }))
+);
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<Root />}>
         <Route index element={<DashboardRoute />} />
-        <Route path="close-approach-info" element={<CloseApproachInfo />} />
+        <Route
+          path="close-approach-info"
+          element={
+            <ErrorBoundary
+              section="close-approach-info"
+              fallback={
+                <div className="min-h-screen p-6">
+                  <SectionError />
+                </div>
+              }
+            >
+              <CloseApproachInfo />
+            </ErrorBoundary>
+          }
+        />
       </Route>
     </Routes>
   );

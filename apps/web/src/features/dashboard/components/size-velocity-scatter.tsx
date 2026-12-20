@@ -22,10 +22,9 @@ interface TooltipPayload {
   name: string;
   value: number;
   payload: SizeVelocityDataPoint;
-  stroke?: string;
 }
 
-interface CustomTooltipProps {
+interface SizeVelocityTooltipProps {
   active?: boolean;
   payload?: TooltipPayload[];
 }
@@ -50,6 +49,101 @@ function AnimatedNumber({
     </animated.span>
   );
 }
+
+export const SizeVelocityTooltip = ({ active, payload }: SizeVelocityTooltipProps) => {
+  if (active && payload && payload.length) {
+    // Remove duplicates and group by unique asteroids
+    const uniqueAsteroids = payload.reduce((acc, p) => {
+      const key = p.payload.name;
+      if (!acc.find((item) => item.payload.name === key)) {
+        acc.push(p);
+      }
+      return acc;
+    }, [] as TooltipPayload[]);
+
+    // If multiple unique asteroids, show all of them
+    if (uniqueAsteroids.length > 1) {
+      return (
+        <div className="bg-zinc-950 border-2 border-zinc-700 rounded-sm p-3 font-mono text-xs max-w-xs">
+          <p className="text-zinc-400 text-[10px] mb-2 uppercase tracking-wider">
+            Multiple Objects ({uniqueAsteroids.length})
+          </p>
+          <div className="space-y-3">
+            {uniqueAsteroids.map((p, idx: number) => {
+              const data = p.payload;
+              const isHazardous = data.hazardous;
+              return (
+                <div
+                  key={idx}
+                  className="pb-3 border-b border-zinc-800 last:border-b-0 last:pb-0"
+                >
+                  <p className="text-zinc-100 font-bold mb-1 uppercase tracking-wider text-[10px]">
+                    {data.name}
+                  </p>
+                  <div className="space-y-0.5 text-[10px]">
+                    <p className="text-cyan-400">
+                      <span className="text-zinc-500">Diameter:</span>{" "}
+                      {data.diameter.toLocaleString()} m
+                    </p>
+                    <p className="text-cyan-400">
+                      <span className="text-zinc-500">Velocity:</span>{" "}
+                      {data.velocity.toLocaleString()} km/s
+                    </p>
+                    <p className="text-purple-400">
+                      <span className="text-zinc-500">Abs. Magnitude:</span>{" "}
+                      {data.absoluteMagnitude.toFixed(1)} H
+                    </p>
+                  </div>
+                  <div
+                    className={`mt-1 pt-1 border-t border-zinc-800 font-bold text-[10px] ${
+                      isHazardous ? "text-yellow-400" : "text-green-400"
+                    }`}
+                  >
+                    {isHazardous ? "⚠ POTENTIALLY HAZARDOUS" : "✓ NON-HAZARDOUS"}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    // Single asteroid
+    const asteroidData = payload[0].payload;
+    const isHazardous = asteroidData.hazardous;
+
+    return (
+      <div className="bg-zinc-950 border-2 border-zinc-700 rounded-sm p-3 font-mono text-xs">
+        <p className="text-zinc-100 font-bold mb-2 uppercase tracking-wider">
+          {asteroidData.name}
+        </p>
+        <div className="space-y-1">
+          <p className="text-cyan-400">
+            <span className="text-zinc-500">Diameter:</span>{" "}
+            {asteroidData.diameter.toLocaleString()} m
+          </p>
+          <p className="text-cyan-400">
+            <span className="text-zinc-500">Velocity:</span>{" "}
+            {asteroidData.velocity.toLocaleString()} km/s
+          </p>
+          <p className="text-purple-400">
+            <span className="text-zinc-500">Abs. Magnitude:</span>{" "}
+            {asteroidData.absoluteMagnitude.toFixed(1)} H
+          </p>
+        </div>
+        <div
+          className={`mt-2 pt-2 border-t border-zinc-700 font-bold ${
+            isHazardous ? "text-yellow-400" : "text-green-400"
+          }`}
+        >
+          {isHazardous ? "⚠ POTENTIALLY HAZARDOUS" : "✓ NON-HAZARDOUS"}
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
 
 interface SizeVelocityScatterProps {
   data?: SizeVelocityDataPoint[];
@@ -110,102 +204,6 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
       });
       hasTrackedHover.current = true;
     }
-  };
-
-  const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
-    if (active && payload && payload.length) {
-      // Remove duplicates and group by unique asteroids
-      const uniqueAsteroids = payload.reduce((acc, p) => {
-        const key = p.payload.name;
-        if (!acc.find((item) => item.payload.name === key)) {
-          acc.push(p);
-        }
-        return acc;
-      }, [] as TooltipPayload[]);
-
-      // If multiple unique asteroids, show all of them
-      if (uniqueAsteroids.length > 1) {
-        return (
-          <div className="bg-zinc-950 border-2 border-zinc-700 rounded-sm p-3 font-mono text-xs max-w-xs">
-            <p className="text-zinc-400 text-[10px] mb-2 uppercase tracking-wider">
-              Multiple Objects ({uniqueAsteroids.length})
-            </p>
-            <div className="space-y-3">
-              {uniqueAsteroids.map((p, idx: number) => {
-                const data = p.payload;
-                const isHazardous = p.stroke === "#eab308";
-                return (
-                  <div
-                    key={idx}
-                    className="pb-3 border-b border-zinc-800 last:border-b-0 last:pb-0"
-                  >
-                    <p className="text-zinc-100 font-bold mb-1 uppercase tracking-wider text-[10px]">
-                      {data.name}
-                    </p>
-                    <div className="space-y-0.5 text-[10px]">
-                      <p className="text-cyan-400">
-                        <span className="text-zinc-500">Diameter:</span>{" "}
-                        {data.diameter.toLocaleString()} m
-                      </p>
-                      <p className="text-cyan-400">
-                        <span className="text-zinc-500">Velocity:</span>{" "}
-                        {data.velocity.toLocaleString()} km/s
-                      </p>
-                      <p className="text-purple-400">
-                        <span className="text-zinc-500">Abs. Magnitude:</span>{" "}
-                        {data.absoluteMagnitude.toFixed(1)} H
-                      </p>
-                    </div>
-                    <div
-                      className={`mt-1 pt-1 border-t border-zinc-800 font-bold text-[10px] ${
-                        isHazardous ? "text-yellow-400" : "text-green-400"
-                      }`}
-                    >
-                      {isHazardous ? "⚠ POTENTIALLY HAZARDOUS" : "✓ NON-HAZARDOUS"}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      }
-
-      // Single asteroid
-      const asteroidData = payload[0].payload;
-      const strokeColor = payload[0].stroke;
-      const isHazardous = strokeColor === "#eab308";
-
-      return (
-        <div className="bg-zinc-950 border-2 border-zinc-700 rounded-sm p-3 font-mono text-xs">
-          <p className="text-zinc-100 font-bold mb-2 uppercase tracking-wider">
-            {asteroidData.name}
-          </p>
-          <div className="space-y-1">
-            <p className="text-cyan-400">
-              <span className="text-zinc-500">Diameter:</span>{" "}
-              {asteroidData.diameter.toLocaleString()} m
-            </p>
-            <p className="text-cyan-400">
-              <span className="text-zinc-500">Velocity:</span>{" "}
-              {asteroidData.velocity.toLocaleString()} km/s
-            </p>
-            <p className="text-purple-400">
-              <span className="text-zinc-500">Abs. Magnitude:</span>{" "}
-              {asteroidData.absoluteMagnitude.toFixed(1)} H
-            </p>
-          </div>
-          <div
-            className={`mt-2 pt-2 border-t border-zinc-700 font-bold ${
-              isHazardous ? "text-yellow-400" : "text-green-400"
-            }`}
-          >
-            {isHazardous ? "⚠ POTENTIALLY HAZARDOUS" : "✓ NON-HAZARDOUS"}
-          </div>
-        </div>
-      );
-    }
-    return null;
   };
 
   return (
@@ -317,7 +315,7 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
             />
             <ZAxis range={[60, 500]} />
             <Tooltip
-              content={<CustomTooltip />}
+              content={<SizeVelocityTooltip />}
               cursor={{ strokeDasharray: "3 3", stroke: "#52525b" }}
             />
             <Scatter
