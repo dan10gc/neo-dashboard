@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SizeVelocityScatter } from "./size-velocity-scatter";
+import { SizeVelocityScatter, SizeVelocityTooltip } from "./size-velocity-scatter";
 
 // Mock analytics
 vi.mock("@/lib/analytics", () => ({
@@ -221,6 +221,51 @@ describe("SizeVelocityScatter", () => {
           interaction_type: "hover",
         });
       }
+    });
+  });
+
+  describe("Tooltip", () => {
+    const toPayload = (point: SizeVelocityDataPoint) => ({
+      name: "Diameter",
+      value: point.diameter,
+      payload: point,
+    });
+
+    it.each([
+      { hazardous: true, label: "⚠ POTENTIALLY HAZARDOUS" },
+      { hazardous: false, label: "✓ NON-HAZARDOUS" },
+    ])(
+      "labels a single asteroid with hazardous=$hazardous",
+      ({ hazardous, label }) => {
+        render(
+          <SizeVelocityTooltip
+            active
+            payload={[toPayload(createMockDataPoint({ hazardous }))]}
+          />
+        );
+
+        expect(screen.getByText(/HAZARDOUS/)).toHaveTextContent(label);
+      }
+    );
+
+    it("labels each asteroid when several overlap", () => {
+      render(
+        <SizeVelocityTooltip
+          active
+          payload={[
+            toPayload(createMockDataPoint({ name: "Risky", hazardous: true })),
+            toPayload(createMockDataPoint({ name: "Safe", hazardous: false })),
+          ]}
+        />
+      );
+
+      expect(screen.getByText("Multiple Objects (2)")).toBeInTheDocument();
+      expect(screen.getByText("Risky").parentElement).toHaveTextContent(
+        "⚠ POTENTIALLY HAZARDOUS"
+      );
+      expect(screen.getByText("Safe").parentElement).toHaveTextContent(
+        "✓ NON-HAZARDOUS"
+      );
     });
   });
 
