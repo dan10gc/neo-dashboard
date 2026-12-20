@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
-import { server } from "@/test/mocks/server";
+import { worker } from "@/test/mocks/browser";
 
 import { DashboardRoute } from "./dashboard";
 
@@ -23,7 +23,7 @@ describe("DashboardRoute", () => {
     );
 
   const failNasaRequests = () =>
-    server.use(
+    worker.use(
       http.get(NASA_FEED_URL, () => new HttpResponse(null, { status: 500 }))
     );
 
@@ -58,7 +58,7 @@ describe("DashboardRoute", () => {
     const requestFinished = new Promise<void>((resolve) => {
       finishRequest = resolve;
     });
-    server.use(
+    worker.use(
       http.get(NASA_FEED_URL, async () => {
         await requestFinished;
         return HttpResponse.json(mockNeoResponse);

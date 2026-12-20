@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -20,7 +20,7 @@ const highPriorityEvent = mockSpecialEvent2;
 const laterCriticalEvent = mockSpecialEvent3;
 
 describe("Dashboard special event banner", () => {
-  const { getEventSource } = setupDashboardTests();
+  const { getStream } = setupDashboardTests();
 
   const renderDashboard = (activeEvents: SpecialEvent[]) => {
     mockActiveEvents(activeEvents);
@@ -54,7 +54,7 @@ describe("Dashboard special event banner", () => {
       await screen.findByText(criticalEvent.name);
       dismissBanner();
 
-      act(() => getEventSource().simulateEvent("event:new", laterEvent));
+      getStream().send({ event: "event:new", data: laterEvent });
 
       expect(await screen.findByText(laterEvent.name)).toBeInTheDocument();
       expect(screen.queryByText(criticalEvent.name)).not.toBeInTheDocument();
@@ -66,16 +66,14 @@ describe("Dashboard special event banner", () => {
     await screen.findByText(criticalEvent.name);
     dismissBanner();
 
-    act(() => {
-      getEventSource().simulateEvent("event:update", {
-        ...criticalEvent,
-        name: "Oumuamua (updated)",
-      });
-      // Renamed too, so the test can tell when the updates have rendered
-      getEventSource().simulateEvent("event:update", {
-        ...highPriorityEvent,
-        name: "NEOWISE (updated)",
-      });
+    getStream().send({
+      event: "event:update",
+      data: { ...criticalEvent, name: "Oumuamua (updated)" },
+    });
+    // Renamed too, so the test can tell when the updates have rendered
+    getStream().send({
+      event: "event:update",
+      data: { ...highPriorityEvent, name: "NEOWISE (updated)" },
     });
 
     expect(await screen.findByText("NEOWISE (updated)")).toBeInTheDocument();

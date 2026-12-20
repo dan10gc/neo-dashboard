@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MockEventSource } from "@/test/mocks/event-source";
+import { mockEventStream } from "@/test/mocks/event-stream";
+import { worker } from "@/test/mocks/browser";
 import type { SpecialEvent } from "@/types/special-events";
 
 import {
@@ -14,9 +16,11 @@ import {
 } from "../test/fixtures/specialEvents";
 import { useSpecialEventsSSE } from "./useSpecialEventsSSE";
 
+const API_URL = "http://localhost:3001";
+
 describe("useSpecialEventsSSE", () => {
   let queryClient: QueryClient;
-  let mockEventSource: MockEventSource;
+  let getStream: ReturnType<typeof mockEventStream>;
 
   beforeEach(() => {
     // Create a new QueryClient for each test
@@ -28,22 +32,13 @@ describe("useSpecialEventsSSE", () => {
       },
     });
 
-    // Mock EventSource globally
-    mockEventSource = new MockEventSource("http://localhost:3001/api/events/stream");
-
-    // Use a constructor function for the mock
-    global.EventSource = class {
-      constructor() {
-        return mockEventSource;
-      }
-    } as unknown as typeof EventSource;
-
-    // Mock environment variable
-    vi.stubEnv("VITE_API_URL", "http://localhost:3001");
+    getStream = mockEventStream(API_URL);
+    vi.stubEnv("VITE_API_URL", API_URL);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -69,9 +64,7 @@ describe("useSpecialEventsSSE", () => {
     });
 
     // Simulate receiving initial batch
-    act(() => {
-      mockEventSource.simulateEvent("event:batch", mockSpecialEventsBatch);
-    });
+    getStream().send({ event: "event:batch", data: mockSpecialEventsBatch });
 
     // Check that query cache was updated
     await waitFor(() => {
@@ -101,9 +94,7 @@ describe("useSpecialEventsSSE", () => {
     });
 
     // Simulate receiving new event
-    act(() => {
-      mockEventSource.simulateEvent("event:new", mockSpecialEvent3);
-    });
+    getStream().send({ event: "event:new", data: mockSpecialEvent3 });
 
     // Check that new event was prepended
     await waitFor(() => {
@@ -134,9 +125,7 @@ describe("useSpecialEventsSSE", () => {
     });
 
     // Simulate event update
-    act(() => {
-      mockEventSource.simulateEvent("event:update", mockSpecialEventUpdated);
-    });
+    getStream().send({ event: "event:update", data: mockSpecialEventUpdated });
 
     // Check that event was updated
     await waitFor(() => {
@@ -168,9 +157,7 @@ describe("useSpecialEventsSSE", () => {
     });
 
     // Simulate event deletion
-    act(() => {
-      mockEventSource.simulateEvent("event:delete", { id: "evt-002" });
-    });
+    getStream().send({ event: "event:delete", data: { id: "evt-002" } });
 
     // Check that event was removed
     await waitFor(() => {
@@ -187,45 +174,53 @@ describe("useSpecialEventsSSE", () => {
     });
   });
 
-  it("should handle connection error and increment reconnect attempts", async () => {
+  it("should count failed attempts until the stream reconnects", async () => {
     const { result } = renderHook(() => useSpecialEventsSSE(), { wrapper });
-
     await waitFor(() => {
       expect(result.current.status.isConnected).toBe(true);
     });
 
-    // Simulate error
-    act(() => {
-      mockEventSource.simulateError();
-    });
+    // Drop the connection, then refuse the first attempt to reconnect
+    worker.use(
+      http.get(`${API_URL}/api/events/stream`, () => HttpResponse.error(), {
+        once: true,
+      })
+    );
+    getStream().send({ retry: 100 });
+    getStream().close();
 
     await waitFor(() => {
-      expect(result.current.status.isConnected).toBe(false);
-      expect(result.current.status.reconnectAttempts).toBe(1);
+      expect(result.current.status).toEqual({
+        isConnected: false,
+        reconnectAttempts: 1,
+      });
     });
-
-    // Simulate another error
-    act(() => {
-      mockEventSource.simulateError();
-    });
-
     await waitFor(() => {
       expect(result.current.status.reconnectAttempts).toBe(2);
     });
+    await waitFor(() => {
+      expect(result.current.status).toEqual({
+        isConnected: true,
+        reconnectAttempts: 0,
+      });
+    });
   });
 
-  it("should close connection on unmount", async () => {
-    const { unmount } = renderHook(() => useSpecialEventsSSE(), { wrapper });
-
+  it("should stop receiving events after unmount", async () => {
+    const { result, unmount } = renderHook(() => useSpecialEventsSSE(), {
+      wrapper,
+    });
     await waitFor(() => {
-      expect(mockEventSource.readyState).toBe(1); // OPEN
+      expect(result.current.status.isConnected).toBe(true);
     });
 
-    const closeSpy = vi.spyOn(mockEventSource, "close");
-
     unmount();
+    // MSW logs an error when it writes to a closed connection
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getStream().send({ event: "event:new", data: mockSpecialEvent1 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
-    expect(closeSpy).toHaveBeenCalled();
+    expect(queryClient.getQueryData(["special-events"])).toBeUndefined();
   });
 
   it("should handle 'connected' event", async () => {
@@ -236,9 +231,7 @@ describe("useSpecialEventsSSE", () => {
     });
 
     // Simulate connected event (should not cause any errors)
-    act(() => {
-      mockEventSource.simulateEvent("connected", {});
-    });
+    getStream().send({ event: "connected", data: {} });
 
     // Connection should still be active
     expect(result.current.status.isConnected).toBe(true);
@@ -254,9 +247,7 @@ describe("useSpecialEventsSSE", () => {
     // Don't set initial data - cache is empty
 
     // Simulate receiving new event
-    act(() => {
-      mockEventSource.simulateEvent("event:new", mockSpecialEvent1);
-    });
+    getStream().send({ event: "event:new", data: mockSpecialEvent1 });
 
     // Check that event was added to empty cache
     await waitFor(() => {
@@ -279,9 +270,7 @@ describe("useSpecialEventsSSE", () => {
     });
 
     // Simulate event update with no cache
-    act(() => {
-      mockEventSource.simulateEvent("event:update", mockSpecialEventUpdated);
-    });
+    getStream().send({ event: "event:update", data: mockSpecialEventUpdated });
 
     // Should return empty state
     await waitFor(() => {
@@ -303,9 +292,7 @@ describe("useSpecialEventsSSE", () => {
     });
 
     // Simulate event deletion with no cache
-    act(() => {
-      mockEventSource.simulateEvent("event:delete", { id: "evt-999" });
-    });
+    getStream().send({ event: "event:delete", data: { id: "evt-999" } });
 
     // Should return empty state
     await waitFor(() => {

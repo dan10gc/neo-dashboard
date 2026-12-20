@@ -1,28 +1,20 @@
 import { screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import posthog from "posthog-js";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
+import { worker } from "@/test/mocks/browser";
 
 import { DashboardRoute } from "./dashboard";
-
-// Throws when the export is read, so the module can be imported up front below
-vi.mock("@/features/dashboard/components/size-velocity-scatter", () => ({
-  get SizeVelocityScatter() {
-    throw new Error("Failed to fetch dynamically imported module");
-  },
-}));
-
-// The route imports each chunk twice: early, then on render. While Vitest is
-// still setting up a mock, a second import gets the real module instead.
-beforeAll(async () => {
-  await import("@/features/dashboard/components/size-velocity-scatter");
-});
 
 setupDashboardTests();
 
 beforeEach(() => {
+  worker.use(
+    http.get("*/size-velocity-scatter.tsx", () => HttpResponse.error())
+  );
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

@@ -1,17 +1,20 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { worker } from "@/test/mocks/browser";
 
 import App from "./App";
 
 vi.mock("./routes/dashboard", () => ({
   DashboardRoute: () => <p>Dashboard content</p>,
 }));
-vi.mock("./routes/close-approach-info", () => {
-  throw new Error("Failed to fetch dynamically imported module");
-});
 
 beforeEach(() => {
+  worker.use(
+    http.get("*/close-approach-info.tsx", () => HttpResponse.error())
+  );
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 

@@ -1,6 +1,7 @@
 import path from "path";
 
 import react from "@vitejs/plugin-react";
+import { playwright } from "@vitest/browser-playwright";
 import { configDefaults, defineConfig } from "vitest/config";
 // import { fileURLToPath } from 'node:url';
 // import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
@@ -11,14 +12,19 @@ import { configDefaults, defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    conditions: ['node', 'default'],
     alias: {
       "@": path.resolve(__dirname, "./src")
     }
   },
   test: {
     globals: true,
-    environment: "jsdom",
+    browser: {
+      enabled: true,
+      headless: true,
+      provider: playwright(),
+      instances: [{ browser: "chromium" }],
+      screenshotFailures: false,
+    },
     setupFiles: "./src/test/setup.ts",
     include: ['src/**/*.{test,spec}.{js,ts,jsx,tsx}'],
     exclude: [...configDefaults.exclude, '.storybook', 'storybook-static'],

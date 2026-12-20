@@ -26,6 +26,9 @@ jobs:
       - name: Lint check
         run: npm run lint
 
+      - name: Install Chromium for the web tests
+        run: npx playwright install --with-deps --only-shell chromium
+
       - name: Run tests with coverage
         run: npm run test:coverage
 

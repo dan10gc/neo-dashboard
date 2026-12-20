@@ -6,14 +6,14 @@ import { afterEach, beforeEach, vi } from "vitest";
 
 import type { SpecialEvent } from "@/types/special-events";
 
-import { MockEventSource } from "./mocks/event-source";
-import { server } from "./mocks/server";
+import { worker } from "./mocks/browser";
+import { mockEventStream } from "./mocks/event-stream";
 
 const API_URL = "http://localhost:3001";
 
 /** Sets what the API returns as the active special events. */
 export const mockActiveEvents = (activeEvents: SpecialEvent[]) =>
-  server.use(
+  worker.use(
     http.get(`${API_URL}/api/events/active`, () =>
       HttpResponse.json({ activeEvents, total: activeEvents.length })
     )
@@ -21,38 +21,23 @@ export const mockActiveEvents = (activeEvents: SpecialEvent[]) =>
 
 /**
  * Gives each test the environment the dashboard needs: API settings, no active
- * events and a mock event stream. Returns access to the open stream.
+ * events and a mock event stream. Use `getStream` to send messages through it.
  */
 export function setupDashboardTests() {
-  let eventSource: MockEventSource | undefined;
+  let getStream: ReturnType<typeof mockEventStream>;
 
   beforeEach(() => {
     vi.stubEnv("VITE_API_URL", API_URL);
     vi.stubEnv("VITE_NASA_API_KEY", "TEST_API_KEY");
-    vi.stubGlobal(
-      "EventSource",
-      class {
-        constructor(url: string) {
-          eventSource = new MockEventSource(url);
-          return eventSource;
-        }
-      }
-    );
+    getStream = mockEventStream(API_URL);
     mockActiveEvents([]);
   });
 
   afterEach(() => {
-    eventSource = undefined;
-    vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
 
-  return {
-    getEventSource: () => {
-      if (!eventSource) throw new Error("No event stream has been opened");
-      return eventSource;
-    },
-  };
+  return { getStream: () => getStream() };
 }
 
 /** Renders with a new query client that doesn't retry, and returns both. */

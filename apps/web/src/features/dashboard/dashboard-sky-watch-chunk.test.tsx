@@ -1,17 +1,14 @@
 import { act, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
+import { worker } from "@/test/mocks/browser";
 
 import { Dashboard } from "./dashboard";
 import { preloadDashboardSections } from "./lazy-sections";
 
-// The chunk always fails here, as it does after a deploy deletes it
-const chunk = vi.hoisted(() => ({ requested: false }));
-vi.mock("@/features/sky-watch/components/sky-watch-section", () => {
-  chunk.requested = true;
-  throw new Error("Failed to fetch dynamically imported module");
-});
+const chunkRequested = vi.fn();
 
 const renderDashboard = async () => {
   renderWithQueryClient(
@@ -26,7 +23,18 @@ const renderDashboard = async () => {
 describe("Dashboard Sky Watch chunk", () => {
   setupDashboardTests();
 
+  // The chunk always fails here, as it does after a deploy deletes it
+  beforeEach(() => {
+    worker.use(
+      http.get("*/sky-watch-section.tsx", () => {
+        chunkRequested();
+        return HttpResponse.error();
+      })
+    );
+  });
+
   afterEach(() => {
+    chunkRequested.mockClear();
     vi.restoreAllMocks();
   });
 
@@ -35,7 +43,7 @@ describe("Dashboard Sky Watch chunk", () => {
     preloadDashboardSections();
     await renderDashboard();
 
-    expect(chunk.requested).toBe(false);
+    expect(chunkRequested).not.toHaveBeenCalled();
   });
 
   it("leaves the rest of the dashboard working when it fails to load", async () => {
@@ -46,6 +54,7 @@ describe("Dashboard Sky Watch chunk", () => {
     expect(
       await screen.findByText("This section couldn't load")
     ).toBeInTheDocument();
+    expect(chunkRequested).toHaveBeenCalled();
     expect(screen.getByText("Next Close Approaches")).toBeInTheDocument();
   });
 });

@@ -94,10 +94,10 @@ describe("useNeoDataQuery", () => {
 
   it("should handle errors gracefully", async () => {
     // Override MSW handler to return error
-    const { server } = await import("@/test/mocks/server");
+    const { worker } = await import("@/test/mocks/browser");
     const { http, HttpResponse } = await import("msw");
 
-    server.use(
+    worker.use(
       http.get("https://api.nasa.gov/neo/rest/v1/feed", () => {
         return new HttpResponse(null, { status: 500 });
       })
