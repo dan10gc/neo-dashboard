@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 
 import type { AsteroidTableRow } from "@/lib/transformers/transformers";
 
@@ -9,6 +9,8 @@ import { useObserverLocation } from "../hooks/useObserverLocation";
 import { SkyWatchCards } from "./sky-watch-cards";
 import { SkyWatchSheet } from "./sky-watch-sheet";
 
+const REFRESH_INTERVAL = 60 * 1000;
+
 interface SkyWatchSectionProps {
   asteroids: AsteroidTableRow[] | undefined;
 }
@@ -18,6 +20,13 @@ export function SkyWatchSection({ asteroids }: SkyWatchSectionProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const { location, locationState, requestLocation, clearLocation } =
     useObserverLocation();
+
+  // Visibility depends on whether it is dark right now, so keep it up to date
+  const [, refresh] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    const interval = setInterval(refresh, REFRESH_INTERVAL);
+    return () => clearInterval(interval);
+  }, []);
 
   // Must be a new date on every render while the visibility calculation
   // changes the date it is given (#83)

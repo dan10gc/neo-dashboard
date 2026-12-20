@@ -4,13 +4,12 @@ import { useEffect, useState } from "react";
 
 import { LazySection } from "@/components/lazy-section";
 import { Card } from "@/components/ui/card";
+import { SkyWatchSkeleton } from "@/features/sky-watch/components/sky-watch-skeleton";
+import { useSkyWatchEnabled } from "@/features/sky-watch/hooks/useSkyWatchEnabled";
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
 import { useSpecialEventsSSE } from "@/hooks/useSpecialEventsSSE";
 import { trackEvent } from "@/lib/analytics";
 import type { SpecialEvent } from "@/types/special-events";
-
-import { SkyWatchSkeleton } from "../sky-watch/components/sky-watch-skeleton";
-import { useSkyWatchEnabled } from "../sky-watch/hooks/useSkyWatchEnabled";
 
 import { CloseApproachAssessment } from "./components/close-approach-assessment/close-approach-assessment";
 import { Header } from "./components/header";

@@ -7,12 +7,13 @@ import { MockEventSource } from "@/test/mocks/event-source";
 import { server } from "@/test/mocks/server";
 
 import { Dashboard } from "./dashboard";
+import { preloadDashboardSections } from "./lazy-sections";
 
 const API_URL = "http://localhost:3001";
 
 // The chunk always fails here, as it does after a deploy deletes it
 const chunk = vi.hoisted(() => ({ requested: false }));
-vi.mock("../sky-watch/components/sky-watch-section", () => {
+vi.mock("@/features/sky-watch/components/sky-watch-section", () => {
   chunk.requested = true;
   throw new Error("Failed to fetch dynamically imported module");
 });
@@ -26,8 +27,7 @@ const renderDashboard = async () => {
   expect(
     await screen.findByText("Next Close Approaches")
   ).toBeInTheDocument();
-  // Let any dynamic import settle
-  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  await act(() => vi.dynamicImportSettled());
 };
 
 describe("Dashboard Sky Watch chunk", () => {
@@ -49,6 +49,7 @@ describe("Dashboard Sky Watch chunk", () => {
 
   it("is not requested when the flag is off", async () => {
     vi.stubEnv("VITE_FEATURE_SKY_WATCH", "false");
+    preloadDashboardSections();
     await renderDashboard();
 
     expect(chunk.requested).toBe(false);

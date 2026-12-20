@@ -17,7 +17,7 @@ export function SkyWatchSkeleton() {
   return (
     <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
       <div className="flex flex-col h-full">
-        <SkyWatchCardHeader location={location ?? undefined} />
+        <SkyWatchCardHeader location={location} />
         {location ? <NoObjectsBody /> : <NoLocationBody />}
       </div>
     </Card>

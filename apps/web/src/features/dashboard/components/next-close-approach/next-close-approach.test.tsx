@@ -87,7 +87,10 @@ describe("NextCloseApproach", () => {
 
     it("counts down to the next approach after the first one has passed", () => {
       render(<NextCloseApproach asteroidData={[soon, later]} />);
-      act(() => vi.advanceTimersByTime(10_000));
+      act(() => vi.advanceTimersByTime(3_000));
+      expect(screen.getByText("Approach Occurred")).toBeInTheDocument();
+      // The clock has stopped, so the next countdown must not reuse its time
+      act(() => vi.advanceTimersByTime(7_000));
 
       fireEvent.click(screen.getByRole("button", { name: "Next approach" }));
       expect(screen.getByText("2d 4h 5m 0s")).toBeInTheDocument();

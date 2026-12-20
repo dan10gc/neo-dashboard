@@ -17,7 +17,7 @@ export const AsteroidTable = lazy(() =>
 );
 // Not preloaded: most users have the feature flag off and never need it
 export const SkyWatchSection = lazy(() =>
-  import("../sky-watch/components/sky-watch-section").then((m) => ({
+  import("@/features/sky-watch/components/sky-watch-section").then((m) => ({
     default: m.SkyWatchSection,
   }))
 );

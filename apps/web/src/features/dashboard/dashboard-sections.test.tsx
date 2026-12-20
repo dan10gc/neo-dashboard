@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
 import { MockEventSource } from "@/test/mocks/event-source";
 import { server } from "@/test/mocks/server";
 
@@ -25,10 +26,10 @@ vi.mock("./lazy-sections", async (importOriginal) => {
   };
 });
 
-const renderDashboard = () =>
+const renderDashboard = (data?: TransformedNeoData) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Dashboard data={undefined} isLoading={false} error={null} />
+      <Dashboard data={data} isLoading={false} error={null} />
     </QueryClientProvider>
   );
 
@@ -43,6 +44,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -78,5 +80,38 @@ describe("Dashboard charts and table", () => {
       screen.getByRole("dialog", { name: "Sky Watch" })
     ).toBeInTheDocument();
     expect(sectionRenders.count).toBe(0);
+  });
+});
+
+describe("Dashboard Sky Watch card", () => {
+  it("finds visible objects once it gets dark, without other updates", async () => {
+    const newYork = { latitude: 40.7128, longitude: -74.006 };
+    localStorage.setItem(
+      "neo-dashboard-observer-location",
+      JSON.stringify(newYork)
+    );
+    vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
+    // 4pm in New York
+    vi.useFakeTimers({ now: new Date("2026-01-15T21:00:00Z") });
+    renderDashboard({
+      asteroidTableData: [
+        {
+          id: "1",
+          name: "(2026 AA)",
+          miss_distance_au: 0.001,
+          close_approach_date: "2026-01-16",
+        },
+      ],
+    } as TransformedNeoData);
+    await act(() => vi.dynamicImportSettled());
+    // Let the stream connect first, as that re-renders the dashboard
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(screen.getByText("No Observable Objects")).toBeInTheDocument();
+
+    // 8pm
+    vi.setSystemTime(new Date("2026-01-16T01:00:00Z"));
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+    expect(screen.getByText("Objects Observable Tonight")).toBeInTheDocument();
   });
 });

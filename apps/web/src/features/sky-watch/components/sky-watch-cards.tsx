@@ -24,7 +24,7 @@ export const LocationNotSetCard = ({
 }) => {
   return (
     <div className="flex flex-col h-full">
-      <SkyWatchCardHeader />
+      <SkyWatchCardHeader location={null} />
 
         {/* Content */}
         <div className="flex-1 flex flex-col justify-center space-y-6 py-4">

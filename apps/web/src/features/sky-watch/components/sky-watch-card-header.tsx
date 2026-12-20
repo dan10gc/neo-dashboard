@@ -5,7 +5,7 @@ import { formatCoordinates } from "../lib/format-coordinates";
 
 interface SkyWatchCardHeaderProps {
   /** Shown under the title once it is set */
-  location?: ObserverLocation;
+  location: ObserverLocation | null;
 }
 
 export function SkyWatchCardHeader({ location }: SkyWatchCardHeaderProps) {
