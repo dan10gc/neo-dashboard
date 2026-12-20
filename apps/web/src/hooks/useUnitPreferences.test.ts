@@ -34,6 +34,19 @@ describe("useUnitPreferences", () => {
     vi.clearAllMocks();
   });
 
+  describe("Unknown saved units", () => {
+    // "toString" exists on every object, so a plain key lookup would accept it
+    it.each(["furlong", "toString"])("should replace %s with the defaults", (saved) => {
+      localStorageMock.setItem("diameterUnit", saved);
+      localStorageMock.setItem("distanceUnit", saved);
+
+      const { result } = renderHook(() => useUnitPreferences());
+
+      expect(result.current.diameterUnit).toBe("km");
+      expect(result.current.distanceUnit).toBe("AU");
+    });
+  });
+
   describe("Initial State", () => {
     it("should use default units when localStorage is empty", () => {
       const { result } = renderHook(() => useUnitPreferences());

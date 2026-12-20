@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   mockActiveEvents,
-  renderWithQueryClient,
+  renderDashboard,
   setupDashboardTests,
 } from "@/test/dashboard";
 import {
@@ -13,8 +13,6 @@ import {
 } from "@/test/fixtures/specialEvents";
 import type { SpecialEvent } from "@/types/special-events";
 
-import { Dashboard } from "./dashboard";
-
 const criticalEvent = mockSpecialEvent1;
 const highPriorityEvent = mockSpecialEvent2;
 const laterCriticalEvent = mockSpecialEvent3;
@@ -22,11 +20,9 @@ const laterCriticalEvent = mockSpecialEvent3;
 describe("Dashboard special event banner", () => {
   const { getStream } = setupDashboardTests();
 
-  const renderDashboard = (activeEvents: SpecialEvent[]) => {
+  const renderWithEvents = (activeEvents: SpecialEvent[]) => {
     mockActiveEvents(activeEvents);
-    return renderWithQueryClient(
-      <Dashboard data={undefined} isLoading={false} error={null} />
-    );
+    renderDashboard();
   };
 
   const dismissBanner = () =>
@@ -35,7 +31,7 @@ describe("Dashboard special event banner", () => {
     );
 
   it("shows the next active event after the top one is dismissed", async () => {
-    renderDashboard([criticalEvent, highPriorityEvent]);
+    renderWithEvents([criticalEvent, highPriorityEvent]);
     expect(await screen.findByText(criticalEvent.name)).toBeInTheDocument();
 
     dismissBanner();
@@ -50,7 +46,7 @@ describe("Dashboard special event banner", () => {
   ])(
     "shows a later event with $priority priority after a dismissal",
     async ({ laterEvent }) => {
-      renderDashboard([criticalEvent]);
+      renderWithEvents([criticalEvent]);
       await screen.findByText(criticalEvent.name);
       dismissBanner();
 
@@ -62,7 +58,7 @@ describe("Dashboard special event banner", () => {
   );
 
   it("keeps a dismissed event hidden when it is updated", async () => {
-    renderDashboard([criticalEvent, highPriorityEvent]);
+    renderWithEvents([criticalEvent, highPriorityEvent]);
     await screen.findByText(criticalEvent.name);
     dismissBanner();
 

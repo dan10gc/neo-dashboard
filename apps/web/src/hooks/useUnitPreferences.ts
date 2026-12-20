@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react';
 
+import { readStorage, writeStorage } from '@/lib/storage';
 import type { DiameterUnit, DistanceUnit } from '@/lib/units';
+
+// The units each toggle cycles through. The first one is the default.
+const DIAMETER_UNITS: DiameterUnit[] = ['km', 'mi', 'm'];
+const DISTANCE_UNITS: DistanceUnit[] = ['AU', 'LD', 'km'];
+
+const loadUnit = <T extends string>(key: string, units: T[]): T => {
+  const saved = readStorage(key);
+  return units.find((unit) => unit === saved) ?? units[0];
+};
+
+const nextUnit = <T extends string>(current: T, units: T[]): T =>
+  units[(units.indexOf(current) + 1) % units.length];
 
 /**
  * Hook to manage user preferences for unit display
@@ -8,36 +21,30 @@ import type { DiameterUnit, DistanceUnit } from '@/lib/units';
  */
 export const useUnitPreferences = () => {
   // Load from localStorage or use defaults
-  const [diameterUnit, setDiameterUnit] = useState<DiameterUnit>(() => {
-    const saved = localStorage.getItem('diameterUnit');
-    return (saved as DiameterUnit) || 'km';
-  });
+  const [diameterUnit, setDiameterUnit] = useState<DiameterUnit>(() =>
+    loadUnit('diameterUnit', DIAMETER_UNITS)
+  );
 
-  const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>(() => {
-    const saved = localStorage.getItem('distanceUnit');
-    return (saved as DistanceUnit) || 'AU';
-  });
+  const [distanceUnit, setDistanceUnit] = useState<DistanceUnit>(() =>
+    loadUnit('distanceUnit', DISTANCE_UNITS)
+  );
 
   // Persist to localStorage whenever unit changes
   useEffect(() => {
-    localStorage.setItem('diameterUnit', diameterUnit);
+    writeStorage('diameterUnit', diameterUnit);
   }, [diameterUnit]);
 
   useEffect(() => {
-    localStorage.setItem('distanceUnit', distanceUnit);
+    writeStorage('distanceUnit', distanceUnit);
   }, [distanceUnit]);
 
   // Toggle functions to cycle through units
   const toggleDiameterUnit = () => {
-    const units: DiameterUnit[] = ['km', 'mi', 'm'];
-    const currentIndex = units.indexOf(diameterUnit);
-    setDiameterUnit(units[(currentIndex + 1) % units.length]);
+    setDiameterUnit(nextUnit(diameterUnit, DIAMETER_UNITS));
   };
 
   const toggleDistanceUnit = () => {
-    const units: DistanceUnit[] = ['AU', 'LD', 'km'];
-    const currentIndex = units.indexOf(distanceUnit);
-    setDistanceUnit(units[(currentIndex + 1) % units.length]);
+    setDistanceUnit(nextUnit(distanceUnit, DISTANCE_UNITS));
   };
 
   return {
