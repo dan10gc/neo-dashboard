@@ -72,6 +72,10 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
       is_first_visit: isFirstVisit,
     });
   }, []);
+
+  // Events dismissed since the dashboard mounted
+  const [dismissedEventIds, setDismissedEventIds] = useState<string[]>([]);
+
   // Query special events from React Query cache (populated by SSE)
   const { data: specialEventsData } = useQuery<
     { activeEvents: SpecialEvent[]; total: number },
@@ -90,13 +94,17 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
     gcTime: 10 * 60 * 1000, // 10 minutes
     select: (data) => {
       const activeEvents = data.activeEvents;
-      const topEvent = [...activeEvents].sort((a, b) => {
-        const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
-        return priorityOrder[a.priority] - priorityOrder[b.priority];
-      })[0];
+      const topEvent = activeEvents
+        .filter((event) => !dismissedEventIds.includes(event.id))
+        .sort((a, b) => {
+          const priorityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+          return priorityOrder[a.priority] - priorityOrder[b.priority];
+        })[0];
       return { topEvent, activeEvents };
     },
   });
+
+  const topEvent = specialEventsData?.topEvent;
 
   // Stagger animation for monitor sections (6 sections total: sky watch + existing 5)
   // Skip animation for skeletons (instant), only animate real content
@@ -115,10 +123,10 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
     from: { transform: "translateY(-100%)", opacity: 0 },
     to: {
       transform:
-        specialEventsData?.topEvent && !isLoading
+        topEvent && !isLoading
           ? "translateY(0%)"
           : "translateY(-100%)",
-      opacity: specialEventsData?.topEvent && !isLoading ? 1 : 0,
+      opacity: topEvent && !isLoading ? 1 : 0,
     },
     config: { tension: 220, friction: 30 },
   });
@@ -126,9 +134,16 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
   return (
     <>
       {/* Special Event Banner - Slides in from top when available */}
-      {specialEventsData?.topEvent && !isLoading && (
+      {topEvent && !isLoading && (
         <animated.div style={bannerAnimation} className="mb-6">
-          <SpecialEventBanner event={specialEventsData.topEvent} />
+          {/* The key resets the banner's dismissed and expanded state per event */}
+          <SpecialEventBanner
+            key={topEvent.id}
+            event={topEvent}
+            onDismiss={() =>
+              setDismissedEventIds((ids) => [...ids, topEvent.id])
+            }
+          />
         </animated.div>
       )}
 

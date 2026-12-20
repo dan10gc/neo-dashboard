@@ -1,15 +1,17 @@
 import { AlertCircle, AlertTriangle, Satellite } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import { RefreshErrorNotice } from "@/features/dashboard/components/refresh-error-notice";
 
 import { Dashboard } from "../features/dashboard/dashboard";
 import { useNeoDataQuery } from "../hooks/useNeoNasaQuery";
 
 export function DashboardRoute() {
-  const { data, isLoading, error, refetch } = useNeoDataQuery();
+  const { data, dataUpdatedAt, isLoading, isFetching, error, refetch } =
+    useNeoDataQuery();
 
-  // Error state
-  if (error) {
+  // Error state, only when there is no earlier data to show
+  if (error && !data) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-50 p-6 flex items-center justify-center font-mono">
         <Card className="bg-zinc-800/50 border-2 border-red-800/50 p-8 max-w-lg rounded-sm">
@@ -92,6 +94,16 @@ export function DashboardRoute() {
     <div className="min-h-screen bg-zinc-950 text-zinc-50">
       {/* Main Dashboard Container */}
       <div className="container mx-auto px-6 py-8">
+        {/* Always rendered so screen readers announce the notice when it appears */}
+        <div role="status">
+          {error && (
+            <RefreshErrorNotice
+              dataUpdatedAt={dataUpdatedAt}
+              isRetrying={isFetching}
+              onRetry={() => refetch()}
+            />
+          )}
+        </div>
         <Dashboard data={data} error={error} isLoading={isLoading} />
       </div>
     </div>
