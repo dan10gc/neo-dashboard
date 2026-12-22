@@ -238,6 +238,10 @@ Issues are tracked in GitHub Issues for `dan10gc/neo-dashboard`, managed with th
 
 Uses the five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
 
+### Pull requests
+
+PRs that change something visible in the web app need before/after screenshots. Read `docs/agents/pull-requests.md` before opening or updating a PR.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root (created when first needed). See `docs/agents/domain.md`.
