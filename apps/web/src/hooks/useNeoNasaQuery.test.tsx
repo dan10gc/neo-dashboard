@@ -236,7 +236,7 @@ describe("useNeoDataQuery", () => {
     expect(result.current.data?.closeApproachAssessment).toMatchObject({
       level: { score: 3, name: "Close" },
       totalTracked: 5,
-      totalHazardous: 3,
+      totalPhas: 3,
       closestPha: { name: "(2019 OK)" },
     });
   });

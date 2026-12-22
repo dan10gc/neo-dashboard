@@ -7,28 +7,41 @@ export const SKY_WATCH_FLAG = "sky-watch";
 /** How long to wait for the flag before treating it as off */
 const FLAG_TIMEOUT_MS = 1_000;
 
+// Kept between visits to the dashboard, so only the first one waits
+let waitIsOver = false;
+
+/** For tests, which share one page */
+export const resetSkyWatchFlagWait = () => {
+  waitIsOver = false;
+};
+
 /**
  * Whether Sky Watch should be shown, or undefined while that isn't known yet.
  *
  * Off by default: it only shows when the PostHog flag is on for this user. If
  * the flag takes longer than a second, for example because PostHog is blocked,
- * it counts as off until it arrives.
+ * it stays off until the next visit, so the layout doesn't change once shown.
  *
  * Set `VITE_FEATURE_SKY_WATCH=true` (e.g. in `.env.local`) to force it on
  * locally without touching PostHog.
  */
 export function useSkyWatchEnabled(): boolean | undefined {
   const flagEnabled = useFeatureFlagEnabled(SKY_WATCH_FLAG);
+  const isUnknown = flagEnabled === undefined;
 
-  const [timedOut, setTimedOut] = useState(false);
+  const [assumedOff, setAssumedOff] = useState(isUnknown && waitIsOver);
   useEffect(() => {
-    const timeout = setTimeout(() => setTimedOut(true), FLAG_TIMEOUT_MS);
+    if (!isUnknown) return;
+    const timeout = setTimeout(() => {
+      waitIsOver = true;
+      setAssumedOff(true);
+    }, FLAG_TIMEOUT_MS);
     return () => clearTimeout(timeout);
-  }, []);
+  }, [isUnknown]);
 
   if (import.meta.env.VITE_FEATURE_SKY_WATCH === "true") {
     return true;
   }
 
-  return flagEnabled ?? (timedOut ? false : undefined);
+  return assumedOff ? false : flagEnabled;
 }

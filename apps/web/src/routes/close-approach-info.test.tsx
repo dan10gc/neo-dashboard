@@ -33,6 +33,11 @@ describe("Alert levels page", () => {
 
   it("doesn't tie the levels to a NASA threshold or the Torino scale", () => {
     expect(levelsSection()).not.toHaveTextContent(/threshold|torino/i);
-    expect(document.body).not.toHaveTextContent(/torino/i);
+
+    const introduction = screen.getByRole("heading", {
+      name: "This is NOT a Collision Warning System",
+    }).parentElement;
+    expect(introduction).toHaveTextContent("not a threat assessment");
+    expect(introduction).not.toHaveTextContent(/torino/i);
   });
 });

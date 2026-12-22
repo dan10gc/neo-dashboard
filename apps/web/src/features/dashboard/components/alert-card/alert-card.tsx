@@ -1,14 +1,19 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { Card } from "@/components/ui/card";
 import { trackEvent } from "@/lib/analytics";
 import { formatUtcDate } from "@/lib/dates";
-import type { CloseApproachAssessment, ClosePass } from "@/lib/transformers";
+import { levelStyle } from "@/lib/level-style";
+import {
+  ALERT_LEVELS,
+  type CloseApproachAssessment,
+  type ClosePass,
+} from "@/lib/transformers";
 import { formatSize } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
-const MAX_SCORE = 5;
+const MAX_SCORE = ALERT_LEVELS.length;
 
 interface AlertCardProps {
   assessment: CloseApproachAssessment;
@@ -22,7 +27,7 @@ export function AlertCard({ assessment }: AlertCardProps) {
     trackEvent("close_approach_learn_more_clicked", {
       alert_level: level.name,
       alert_score: level.score,
-      total_hazardous: assessment.totalHazardous,
+      total_hazardous: assessment.totalPhas,
       source: "close_approach_assessment_card",
     });
 
@@ -30,7 +35,7 @@ export function AlertCard({ assessment }: AlertCardProps) {
     <Card
       role="region"
       aria-label="Close approach alert"
-      style={{ "--level": `var(--level-${level.score})` } as CSSProperties}
+      style={levelStyle(level.score)}
       className="border-(--level)/35 bg-[color-mix(in_srgb,var(--level)_9%,var(--card))] p-6"
     >
       <div className="flex items-center gap-5 sm:gap-7">
@@ -63,7 +68,7 @@ export function AlertCard({ assessment }: AlertCardProps) {
       <dl className="mt-auto grid grid-cols-2 gap-x-4 gap-y-5 border-t border-(--level)/25 pt-5 sm:grid-cols-4">
         <Stat label="Tracked">{assessment.totalTracked}</Stat>
         <Stat label={<span className="normal-case">PHAs</span>}>
-          <span className="text-pha">{assessment.totalHazardous}</span>
+          {assessment.totalPhas}
         </Stat>
         <Stat label="Closest object" unit="LD">
           {closestObject?.lunarDistances.toFixed(1)}

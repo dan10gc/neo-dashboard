@@ -1,6 +1,5 @@
 import { ArrowLeft, BookOpen, ExternalLink, Shield } from "lucide-react";
 import { usePostHog } from "posthog-js/react";
-import type { CSSProperties } from "react";
 import { Link } from "react-router";
 
 import {
@@ -9,6 +8,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { levelStyle } from "@/lib/level-style";
 import { ALERT_LEVELS, type AlertLevel } from "@/lib/transformers";
 
 const LEVEL_DETAILS: Record<
@@ -114,7 +114,7 @@ export function CloseApproachInfo() {
                   <li
                     key={score}
                     aria-label={`Level ${score}: ${name}`}
-                    style={{ "--level": `var(--level-${score})` } as CSSProperties}
+                    style={levelStyle(score)}
                     className="bg-(--level)/5 border border-(--level)/50 p-6 rounded-md"
                   >
                     <div className="flex items-center gap-3 mb-3">

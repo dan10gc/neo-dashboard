@@ -38,7 +38,7 @@ const weekAtLevel = (
   assessment: {
     level: ALERT_LEVELS.find((level) => level.score === score)!,
     totalTracked: 40,
-    totalHazardous: 3,
+    totalPhas: 3,
     closestPha: {
       name: "(2019 YZ3)",
       diameter: 334,
@@ -60,7 +60,7 @@ export const NoPhas: Story = {
   args: {
     assessment: {
       ...weekAtLevel(1, 0).assessment,
-      totalHazardous: 0,
+      totalPhas: 0,
       closestPha: undefined,
     },
   },
@@ -71,7 +71,7 @@ export const NoObjects: Story = {
     assessment: {
       ...weekAtLevel(1, 0).assessment,
       totalTracked: 0,
-      totalHazardous: 0,
+      totalPhas: 0,
       closestPha: undefined,
       closestObject: undefined,
       fastestKmPerSecond: undefined,

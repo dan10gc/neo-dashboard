@@ -82,12 +82,12 @@ describe("assessCloseApproaches", () => {
   });
 
   it("is level 1 with no PHA when no object is one, however close they pass", () => {
-    const { level, closestPha, closestObject, totalHazardous } =
+    const { level, closestPha, closestObject, totalPhas } =
       assessCloseApproaches(feed([{ name: "Near", au: "0.001" }]));
 
     expect(level).toMatchObject({ score: 1, name: "Routine" });
     expect(closestPha).toBeUndefined();
-    expect(totalHazardous).toBe(0);
+    expect(totalPhas).toBe(0);
     expect(closestObject?.name).toBe("Near");
   });
 
@@ -95,7 +95,7 @@ describe("assessCloseApproaches", () => {
     expect(assessCloseApproaches(feed())).toMatchObject({
       level: { score: 1 },
       totalTracked: 0,
-      totalHazardous: 0,
+      totalPhas: 0,
       closestPha: undefined,
       closestObject: undefined,
       fastestKmPerSecond: undefined,
@@ -117,7 +117,7 @@ describe("assessCloseApproaches", () => {
     expect(assessCloseApproaches(mockNeoWeekResponse)).toEqual({
       level: expect.objectContaining({ score: 2, name: "Tracked" }),
       totalTracked: 40,
-      totalHazardous: 3,
+      totalPhas: 3,
       closestPha: {
         name: "(2019 YZ3)",
         diameter: 334,

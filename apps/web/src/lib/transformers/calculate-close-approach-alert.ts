@@ -17,8 +17,6 @@ export const ALERT_LEVELS = [
 
 export type AlertLevel = (typeof ALERT_LEVELS)[number];
 
-const ROUTINE = ALERT_LEVELS[4];
-
 /** One object's pass, as the alert card names it */
 export interface ClosePass {
   name: string;
@@ -33,7 +31,7 @@ export interface ClosePass {
 export interface CloseApproachAssessment {
   level: AlertLevel;
   totalTracked: number;
-  totalHazardous: number;
+  totalPhas: number;
   /** The PHA that set the level. Without one, the level is 1 */
   closestPha: ClosePass | undefined;
   /** The closest of all objects, PHA or not */
@@ -71,13 +69,13 @@ export const assessCloseApproaches = (
     .sort((a, b) => a.au - b.au);
 
   const closestPha = passes.find((pass) => pass.isPha);
-  const level =
-    closestPha && ALERT_LEVELS.find(({ maxAu }) => closestPha.au <= maxAu);
+  const closestPhaAu = closestPha?.au ?? Infinity;
 
   return {
-    level: level ?? ROUTINE,
+    // Never undefined, as the last level has no limit
+    level: ALERT_LEVELS.find(({ maxAu }) => closestPhaAu <= maxAu)!,
     totalTracked: objects.length,
-    totalHazardous: objects.filter(
+    totalPhas: objects.filter(
       (neo) => neo.is_potentially_hazardous_asteroid
     ).length,
     closestPha: closestPha?.summary,

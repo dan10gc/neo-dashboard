@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
 
 import { Dashboard } from "@/features/dashboard/dashboard";
+import { resetSkyWatchFlagWait } from "@/features/sky-watch/hooks/useSkyWatchEnabled";
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
 import type { SpecialEvent } from "@/types/special-events";
 
@@ -31,6 +32,7 @@ export function setupDashboardTests() {
     vi.stubEnv("VITE_API_URL", API_URL);
     vi.stubEnv("VITE_NASA_API_KEY", "TEST_API_KEY");
     mockActiveEvents([]);
+    resetSkyWatchFlagWait();
     getStream = mockEventStream(API_URL, () => activeEvents);
     worker.use(
       http.get(`${API_URL}/api/events/active`, () =>
