@@ -1,3 +1,7 @@
+type DateOptions = Omit<Intl.DateTimeFormatOptions, "timeZone">;
+
+const SHORT_DATE: DateOptions = { month: "short", day: "numeric" };
+
 /** Format with the year, e.g. "Dec 19, 2026" */
 export const DATE_WITH_YEAR = {
   month: "short",
@@ -14,10 +18,7 @@ export const DATE_WITH_YEAR = {
  */
 export const formatUtcDate = (
   date: string | number,
-  options: Omit<Intl.DateTimeFormatOptions, "timeZone"> = {
-    month: "short",
-    day: "numeric",
-  }
+  options: DateOptions = SHORT_DATE
 ) =>
   new Date(date).toLocaleDateString(undefined, { ...options, timeZone: "UTC" });
 
@@ -28,15 +29,11 @@ export const formatUtcDate = (
 export const formatUtcDateRange = (
   start: string,
   end: string,
-  options: Omit<Intl.DateTimeFormatOptions, "timeZone"> = {
-    month: "short",
-    day: "numeric",
-  }
+  options: DateOptions = SHORT_DATE
 ) => {
-  // `formatRange` always adds the years when they differ
-  const crossesYears = start.slice(0, 4) !== end.slice(0, 4);
-  if (crossesYears && !options.year) {
-    return `${formatUtcDate(start, options)} – ${formatUtcDate(end, options)}`;
+  // `formatRange` would write both years, which is too long for the header
+  if (start.slice(0, 4) !== end.slice(0, 4)) {
+    return `${formatUtcDate(start)} – ${formatUtcDate(end, options)}`;
   }
 
   return new Intl.DateTimeFormat(undefined, {

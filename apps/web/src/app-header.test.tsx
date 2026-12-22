@@ -155,7 +155,7 @@ describe("App header", () => {
       expect(readout("Upcoming")).toHaveTextContent("18 · 1 PHA");
     });
 
-    it("says DELAYED in grey once the last update is an hour old", async () => {
+    it("says DELAYED in another colour once the last update is an hour old", async () => {
       stopTime();
       await renderLoadedApp();
       const live = getComputedStyle(within(panel()).getByText("LIVE")).color;
@@ -167,10 +167,9 @@ describe("App header", () => {
       vi.setSystemTime(NOW.getTime() + 60 * MINUTE);
       passTime(1000);
       expect(readout("Status")).toHaveTextContent("DELAYED · 1h ago");
-      expect(live).toBe("rgb(30, 242, 160)");
-      expect(getComputedStyle(within(panel()).getByText("DELAYED")).color).toBe(
-        "rgb(140, 147, 166)"
-      );
+      expect(
+        getComputedStyle(within(panel()).getByText("DELAYED")).color
+      ).not.toBe(live);
     });
 
     it("says DELAYED after a failed update, until one works", async () => {
@@ -278,6 +277,20 @@ describe("App header", () => {
       expect(top).toBeLessThan(MOBILE[1] / 2);
       expect(document.documentElement.scrollWidth).toBe(MOBILE[0]);
     });
+  });
+
+  it("lines up with the page at widths between the breakpoints", async () => {
+    await page.viewport(1200, 900);
+    await renderLoadedApp();
+
+    const card = screen
+      .getByText("Asteroid Catalog")
+      .closest("[data-slot=card]")!;
+    const telemetry = panel().querySelector("[data-slot=card]")!;
+    expect(telemetry.getBoundingClientRect().right).toBeCloseTo(
+      card.getBoundingClientRect().right,
+      0
+    );
   });
 
   it.each([

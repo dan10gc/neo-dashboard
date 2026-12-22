@@ -105,7 +105,7 @@ export function DashboardRoute() {
         updateFailed={error !== null}
       />
       {/* Main Dashboard Container */}
-      <div className="container mx-auto px-6 py-6 lg:py-8">
+      <div className="px-6 py-6 lg:py-8">
         {/* Always rendered so screen readers announce the notice when it appears */}
         <div role="status">
           {error && (

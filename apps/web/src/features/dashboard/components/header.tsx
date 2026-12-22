@@ -95,7 +95,7 @@ export const Header = ({ data, dataUpdatedAt, updateFailed }: HeaderProps) => {
               : "max-lg:hidden"
           )}
         >
-          <Card className="gap-1 px-5 py-4">
+          <Card className="gap-1 px-4 py-4 lg:px-5">
             <p aria-hidden className="eyebrow">
               {"// Telemetry"}
             </p>
@@ -150,7 +150,7 @@ const Readout = ({
   label: string;
   children: ReactNode;
 }) => (
-  <div className="flex items-center justify-between gap-4 py-2">
+  <div className="flex items-center justify-between gap-2 py-2">
     <dt className="eyebrow shrink-0 text-[11px]">{label}</dt>
     <dd className="text-right font-mono text-[13px] leading-5 font-semibold uppercase">
       {children}
