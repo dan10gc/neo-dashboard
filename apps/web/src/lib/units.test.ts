@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDiameter,
   formatDistance,
+  formatSize,
   getDistanceUnitLabel,
 } from "./units";
 
@@ -88,6 +89,17 @@ describe("units", () => {
         expect(formatDiameter(1000000, "mi")).toBe("621,371.0 mi");
         expect(formatDiameter(1000000, "m")).toBe("1,000,000,000 m");
       });
+    });
+  });
+
+  describe("formatSize", () => {
+    it.each([
+      [28, "28 m"],
+      [999, "999 m"],
+      [1000, "1.0 km"],
+      [70710, "70.7 km"],
+    ])("should format %d meters as %s", (meters, formatted) => {
+      expect(formatSize(meters)).toBe(formatted);
     });
   });
 

@@ -13,19 +13,18 @@ import {
 } from "@/hooks/useSpecialEventsSSE";
 import { trackEvent } from "@/lib/analytics";
 import { readStorage, writeStorage } from "@/lib/storage";
+import { cn } from "@/lib/utils";
 import type { SpecialEvent } from "@/types/special-events";
 
-import { CloseApproachAssessment } from "./components/close-approach-assessment/close-approach-assessment";
+import { AlertCard } from "./components/alert-card/alert-card";
 import { NextCloseApproach } from "./components/next-close-approach/next-close-approach";
 import {
+  AlertCardSkeleton,
   ChartSkeleton,
-  CloseApproachAssessmentSkeleton,
   NextApproachSkeleton,
-  SurveillanceStatsSkeleton,
   TableSkeleton,
 } from "./components/skeletons";
 import { SpecialEventBanner } from "./components/special-event-banner/special-event-banner";
-import { SurveillanceStats } from "./components/surveillance-stats/surveillance-stats";
 import {
   ApproachBarChart,
   AsteroidTable,
@@ -86,9 +85,9 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
 
   const topEvent = specialEventsData?.topEvent;
 
-  // Stagger animation for monitor sections (6 sections total: sky watch + existing 5)
+  // Stagger animation for the sections
   // Skip animation for skeletons (instant), only animate real content
-  const trail = useTrail(6, {
+  const trail = useTrail(5, {
     from: { opacity: 0, transform: "translateY(20px)" },
     to: {
       opacity: 1,
@@ -127,62 +126,49 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
         </animated.div>
       )}
 
-      {/* ACTIVE LAYOUT: Compact Threat + Next Approach + Sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
-        {/* Left Column - Threat & Next Approach */}
-        <div className="lg:col-span-2 space-y-6">
-          <animated.div style={trail[0]}>
-            {isLoading ? (
-              <CloseApproachAssessmentSkeleton />
-            ) : (
-              data?.threatAssessment && (
-                <CloseApproachAssessment assessment={data.threatAssessment} />
-              )
-            )}
-          </animated.div>
-          <animated.div style={trail[1]}>
-            {isLoading ? (
-              <NextApproachSkeleton />
-            ) : (
-              <NextCloseApproach asteroidData={data?.nextApproaches || []} />
-            )}
-          </animated.div>
-        </div>
+      <h2 className="section-title mb-5 sm:text-lg">This week near Earth</h2>
 
-        {/* Right Column - Sky Watch FIRST, then Surveillance Stats */}
-        <div className="lg:col-span-1 space-y-6">
-          {/* Sky Watch Card */}
-          {skyWatchEnabled && (
-            <animated.div style={trail[2]}>
-              {isLoading ? (
-                <SkyWatchSkeleton />
-              ) : (
-                <LazySection name="sky-watch" skeleton={<SkyWatchSkeleton />}>
-                  <SkyWatchSection asteroids={data?.asteroidTableData} />
-                </LazySection>
-              )}
-            </animated.div>
+      {/* The alert card, with Sky Watch beside it when that is on */}
+      <div
+        className={cn(
+          "grid gap-6 mb-6",
+          skyWatchEnabled && "lg:grid-cols-[1.6fr_1fr]"
+        )}
+      >
+        {/* Each cell is a grid too, so both cards fill the row's height */}
+        <animated.div style={trail[0]} className="grid min-w-0">
+          {isLoading || skyWatchEnabled === undefined ? (
+            <AlertCardSkeleton />
+          ) : (
+            data?.closeApproachAssessment && (
+              <AlertCard assessment={data.closeApproachAssessment} />
+            )
           )}
-
-          {/* Surveillance Stats */}
-          <animated.div style={trail[3]}>
+        </animated.div>
+        {skyWatchEnabled && (
+          <animated.div style={trail[1]} className="grid min-w-0">
             {isLoading ? (
-              <SurveillanceStatsSkeleton />
+              <SkyWatchSkeleton />
             ) : (
-              <SurveillanceStats
-                totalAsteroids={data?.totalAsteroids || 0}
-                totalHazardous={data?.totalHazardous || 0}
-                largestAsteroidKm={data?.largestAsteroid || 0}
-                closestApproachAu={data?.closestApproach || 0}
-              />
+              <LazySection name="sky-watch" skeleton={<SkyWatchSkeleton />}>
+                <SkyWatchSection asteroids={data?.asteroidTableData} />
+              </LazySection>
             )}
           </animated.div>
-        </div>
+        )}
       </div>
+
+      <animated.div style={trail[2]} className="mb-12">
+        {isLoading ? (
+          <NextApproachSkeleton />
+        ) : (
+          <NextCloseApproach asteroidData={data?.nextApproaches || []} />
+        )}
+      </animated.div>
 
       {/* Chart Sections */}
       <div className="space-y-8 mb-12">
-        <animated.div style={trail[4]}>
+        <animated.div style={trail[3]}>
           {isLoading ? (
             <ChartSkeleton variant="bar" />
           ) : (
@@ -197,7 +183,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           )}
         </animated.div>
 
-        <animated.div style={trail[4]}>
+        <animated.div style={trail[3]}>
           {isLoading ? (
             <ChartSkeleton variant="scatter" />
           ) : (
@@ -214,7 +200,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
       </div>
 
       {/* Table Section */}
-      <animated.div style={trail[5]}>
+      <animated.div style={trail[4]}>
         {isLoading ? (
           <TableSkeleton />
         ) : (

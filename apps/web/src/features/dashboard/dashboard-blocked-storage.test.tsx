@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import posthog from "posthog-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,21 +17,11 @@ describe("Dashboard with storage blocked", () => {
     vi.restoreAllMocks();
   });
 
-  it("loads and lets the user change units", () => {
+  it("loads", () => {
     renderDashboard();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Toggle diameter unit from km" })
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Toggle distance unit from AU" })
-    );
-
     expect(
-      screen.getByRole("button", { name: "Toggle diameter unit from mi" })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Toggle distance unit from LD" })
+      screen.getByRole("heading", { name: "This week near Earth" })
     ).toBeInTheDocument();
   });
 

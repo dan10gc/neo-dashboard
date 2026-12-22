@@ -7,6 +7,8 @@
 
 import posthog from 'posthog-js';
 
+import type { AlertLevel } from './transformers';
+
 // ============================================================================
 // Event Types & Properties
 // ============================================================================
@@ -89,8 +91,8 @@ export type AnalyticsEvents = {
 
   // Existing event
   close_approach_learn_more_clicked: {
-    alert_level: string;
-    alert_score: number;
+    alert_level: AlertLevel["name"];
+    alert_score: AlertLevel["score"];
     total_hazardous: number;
     source: string;
   };

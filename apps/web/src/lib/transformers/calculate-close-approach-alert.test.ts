@@ -1,304 +1,136 @@
 import { describe, expect, it } from "vitest";
-import type { NeoFeedResponse } from "@/types/neo";
-import {
-  getLargestPhaAsteroid,
-  getClosestPhaApproach,
-  calculateThreatAssessment,
-  PROXIMITY_THRESHOLDS,
-} from "./calculate-close-approach-alert";
+
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
+import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
+import type { NearEarthObject, NeoFeedResponse } from "@/types/neo";
 
-describe("calculate-close-approach-alert", () => {
-  describe("getLargestPhaAsteroid", () => {
-    it("should return the largest PHA diameter in kilometers", () => {
-      const largest = getLargestPhaAsteroid(mockNeoResponse);
+import { assessCloseApproaches } from "./calculate-close-approach-alert";
 
-      // From fixture: The largest PHA is (2010 PK9) with max diameter 0.3229612552 km
-      expect(largest).toBeCloseTo(0.3229612552, 5);
-    });
+const [template] = mockNeoResponse.near_earth_objects["2024-01-01"];
 
-    it("should return 0 when no PHAs exist", () => {
-      const noPhaData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {
-          "2024-01-01": [
-            {
-              ...mockNeoResponse.near_earth_objects["2024-01-01"][0],
-              is_potentially_hazardous_asteroid: false,
-            },
-          ],
+interface TestObject {
+  name?: string;
+  pha?: boolean;
+  au?: string;
+  kmPerSecond?: string;
+}
+
+const neo = ({
+  name = "(2026 AA)",
+  pha = false,
+  au = "0.2",
+  kmPerSecond = "10",
+}: TestObject): NearEarthObject => {
+  const [approach] = template.close_approach_data;
+  return {
+    ...template,
+    name,
+    is_potentially_hazardous_asteroid: pha,
+    close_approach_data: [
+      {
+        ...approach,
+        miss_distance: { ...approach.miss_distance, astronomical: au },
+        relative_velocity: {
+          ...approach.relative_velocity,
+          kilometers_per_second: kmPerSecond,
         },
-      };
+      },
+    ],
+  };
+};
 
-      const largest = getLargestPhaAsteroid(noPhaData);
-      expect(largest).toBe(0);
-    });
+/** A feed with each group of objects on its own day */
+const feed = (...days: TestObject[][]): NeoFeedResponse => ({
+  ...mockNeoResponse,
+  near_earth_objects: Object.fromEntries(
+    days.map((objects, day) => [`2026-12-2${day}`, objects.map(neo)])
+  ),
+});
 
-    it("should handle empty NEO data", () => {
-      const emptyData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {},
-        element_count: 0,
-      };
+describe("assessCloseApproaches", () => {
+  it.each([
+    { au: "0.1000001", score: 1, name: "Routine" },
+    { au: "0.1", score: 2, name: "Tracked" },
+    { au: "0.0500001", score: 2, name: "Tracked" },
+    { au: "0.05", score: 3, name: "Close" },
+    { au: "0.0100001", score: 3, name: "Close" },
+    { au: "0.01", score: 4, name: "Very close" },
+    { au: "0.00258", score: 4, name: "Very close" },
+    { au: "0.00257", score: 5, name: "Inside the Moon's orbit" },
+    { au: "0.0001", score: 5, name: "Inside the Moon's orbit" },
+  ])("is level $score $name for a PHA at $au AU", ({ au, score, name }) => {
+    const { level } = assessCloseApproaches(feed([{ pha: true, au }]));
 
-      const largest = getLargestPhaAsteroid(emptyData);
-      expect(largest).toBe(0);
-    });
+    expect(level).toMatchObject({ score, name });
+  });
 
-    it("should compare all PHAs across multiple dates", () => {
-      // Mock data already has multiple dates with PHAs
-      const largest = getLargestPhaAsteroid(mockNeoResponse);
+  it("takes the level from the closest PHA on any day, not from closer objects", () => {
+    const { level, closestPha, closestObject } = assessCloseApproaches(
+      feed(
+        [{ name: "Far PHA", pha: true, au: "0.3" }],
+        [
+          { name: "Closest PHA", pha: true, au: "0.04" },
+          { name: "Closer object", au: "0.001" },
+        ],
+        [{ name: "Another PHA", pha: true, au: "0.09" }]
+      )
+    );
 
-      // Should find the largest across all dates
-      expect(largest).toBeGreaterThan(0);
+    expect(level.score).toBe(3);
+    expect(closestPha?.name).toBe("Closest PHA");
+    expect(closestObject?.name).toBe("Closer object");
+  });
+
+  it("is level 1 with no PHA when no object is one, however close they pass", () => {
+    const { level, closestPha, closestObject, totalPhas } =
+      assessCloseApproaches(feed([{ name: "Near", au: "0.001" }]));
+
+    expect(level).toMatchObject({ score: 1, name: "Routine" });
+    expect(closestPha).toBeUndefined();
+    expect(totalPhas).toBe(0);
+    expect(closestObject?.name).toBe("Near");
+  });
+
+  it("is level 1 with no objects at all", () => {
+    expect(assessCloseApproaches(feed())).toMatchObject({
+      level: { score: 1 },
+      totalTracked: 0,
+      totalPhas: 0,
+      closestPha: undefined,
+      closestObject: undefined,
+      fastestKmPerSecond: undefined,
     });
   });
 
-  describe("getClosestPhaApproach", () => {
-    it("should return the closest PHA approach distance in AU and km", () => {
-      const closest = getClosestPhaApproach(mockNeoResponse);
+  it("takes the fastest speed from any object", () => {
+    const { fastestKmPerSecond } = assessCloseApproaches(
+      feed(
+        [{ pha: true, kmPerSecond: "9.5" }],
+        [{ kmPerSecond: "28.17" }, { kmPerSecond: "10.2" }]
+      )
+    );
 
-      expect(closest).not.toBeNull();
-      expect(closest?.au).toBeGreaterThan(0);
-      expect(closest?.km).toBeGreaterThan(0);
-    });
-
-    it("should return null when no PHAs exist", () => {
-      const noPhaData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {
-          "2024-01-01": [
-            {
-              ...mockNeoResponse.near_earth_objects["2024-01-01"][0],
-              is_potentially_hazardous_asteroid: false,
-            },
-          ],
-        },
-      };
-
-      const closest = getClosestPhaApproach(noPhaData);
-      expect(closest).toBeNull();
-    });
-
-    it("should handle empty NEO data", () => {
-      const emptyData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {},
-        element_count: 0,
-      };
-
-      const closest = getClosestPhaApproach(emptyData);
-      expect(closest).toBeNull();
-    });
-
-    it("should only consider PHAs, not all asteroids", () => {
-      const result = getClosestPhaApproach(mockNeoResponse);
-
-      // The closest PHA should not be the non-PHA asteroid (433 Eros)
-      // which has distance 0.3149291212 AU
-      expect(result).not.toBeNull();
-    });
-
-    it("should ignore invalid distance values", () => {
-      const invalidData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {
-          "2024-01-01": [
-            {
-              ...mockNeoResponse.near_earth_objects["2024-01-01"][1],
-              close_approach_data: [
-                {
-                  ...mockNeoResponse.near_earth_objects["2024-01-01"][1]
-                    .close_approach_data[0],
-                  miss_distance: {
-                    astronomical: "invalid",
-                    lunar: "0",
-                    kilometers: "0",
-                    miles: "0",
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      };
-
-      const closest = getClosestPhaApproach(invalidData);
-      expect(closest).toBeNull();
-    });
+    expect(fastestKmPerSecond).toBe(28.17);
   });
 
-  describe("calculateThreatAssessment", () => {
-    it("should calculate threat assessment with PHAs", () => {
-      const assessment = calculateThreatAssessment(mockNeoResponse);
-
-      expect(assessment).toMatchObject({
-        totalScore: expect.any(Number),
-        closeApproachLevel: expect.any(String),
-        conditionLevel: expect.any(Number),
-        factors: expect.any(Array),
-        totalAsteroids: expect.any(Number),
-        totalHazardous: expect.any(Number),
-        hazardPercentage: expect.any(Number),
-      });
-
-      expect(assessment.totalScore).toBeGreaterThanOrEqual(0);
-      expect(assessment.totalScore).toBeLessThanOrEqual(5);
-      expect(assessment.factors).toHaveLength(1);
-      expect(assessment.factors[0].name).toBe("Proximity");
-    });
-
-    it("should return ROUTINE assessment when no PHAs exist", () => {
-      const noPhaData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {
-          "2024-01-01": [
-            {
-              ...mockNeoResponse.near_earth_objects["2024-01-01"][0],
-              is_potentially_hazardous_asteroid: false,
-            },
-          ],
-        },
-      };
-
-      const assessment = calculateThreatAssessment(noPhaData);
-
-      expect(assessment.totalScore).toBe(0);
-      expect(assessment.closeApproachLevel).toBe("ROUTINE");
-      expect(assessment.conditionLevel).toBe(0);
-      expect(assessment.totalHazardous).toBe(0);
-      expect(assessment.hazardPercentage).toBe(0);
-      expect(assessment.factors[0].displayValue).toBe("No PHAs");
-    });
-
-    it("should handle empty NEO data", () => {
-      const emptyData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {},
-        element_count: 0,
-      };
-
-      const assessment = calculateThreatAssessment(emptyData);
-
-      expect(assessment.totalScore).toBe(0);
-      expect(assessment.closeApproachLevel).toBe("ROUTINE");
-      expect(assessment.totalAsteroids).toBe(0);
-      expect(assessment.totalHazardous).toBe(0);
-      expect(assessment.hazardPercentage).toBe(0);
-    });
-
-    it("should calculate correct hazard percentage", () => {
-      const assessment = calculateThreatAssessment(mockNeoResponse);
-
-      // mockNeoResponse has 5 total asteroids, 3 are PHAs
-      const expectedPercentage = (3 / 5) * 100;
-      expect(assessment.hazardPercentage).toBeCloseTo(expectedPercentage, 2);
-    });
-
-    it("should assign correct alert level based on proximity thresholds", () => {
-      // Test data with very close PHA (< 0.002 AU)
-      const veryCloseData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {
-          "2024-01-01": [
-            {
-              ...mockNeoResponse.near_earth_objects["2024-01-01"][1],
-              close_approach_data: [
-                {
-                  ...mockNeoResponse.near_earth_objects["2024-01-01"][1]
-                    .close_approach_data[0],
-                  miss_distance: {
-                    astronomical: "0.0015",
-                    lunar: "0.58",
-                    kilometers: "224395",
-                    miles: "139431",
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      };
-
-      const assessment = calculateThreatAssessment(veryCloseData);
-      expect(assessment.closeApproachLevel).toBe("NOTEWORTHY");
-      expect(assessment.totalScore).toBe(5);
-    });
-
-    it("should include proximity factor with correct format", () => {
-      const assessment = calculateThreatAssessment(mockNeoResponse);
-
-      const proximityFactor = assessment.factors.find(
-        (f) => f.name === "Proximity"
-      );
-      expect(proximityFactor).toBeDefined();
-      expect(proximityFactor?.weight).toBe(1.0);
-      expect(proximityFactor?.displayValue).toMatch(/AU.*km/);
-      expect(proximityFactor?.description).toContain("Astronomical Units");
-    });
-
-    it("should handle edge case of exactly 0.05 AU (NASA threshold)", () => {
-      const thresholdData: NeoFeedResponse = {
-        ...mockNeoResponse,
-        near_earth_objects: {
-          "2024-01-01": [
-            {
-              ...mockNeoResponse.near_earth_objects["2024-01-01"][1],
-              close_approach_data: [
-                {
-                  ...mockNeoResponse.near_earth_objects["2024-01-01"][1]
-                    .close_approach_data[0],
-                  miss_distance: {
-                    astronomical: "0.05",
-                    lunar: "19.46",
-                    kilometers: "7479894",
-                    miles: "4647668",
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      };
-
-      const assessment = calculateThreatAssessment(thresholdData);
-      expect(assessment.closeApproachLevel).toBe("NOTABLE");
-      expect(assessment.totalScore).toBe(3);
-    });
-  });
-
-  describe("PROXIMITY_THRESHOLDS", () => {
-    it("should have correct threshold structure", () => {
-      expect(PROXIMITY_THRESHOLDS).toHaveLength(5);
-
-      PROXIMITY_THRESHOLDS.forEach((threshold) => {
-        expect(threshold).toHaveProperty("maxAU");
-        expect(threshold).toHaveProperty("level");
-        expect(threshold).toHaveProperty("score");
-        expect(threshold).toHaveProperty("description");
-      });
-    });
-
-    it("should have thresholds in ascending order by maxAU", () => {
-      for (let i = 0; i < PROXIMITY_THRESHOLDS.length - 1; i++) {
-        expect(PROXIMITY_THRESHOLDS[i].maxAU).toBeLessThan(
-          PROXIMITY_THRESHOLDS[i + 1].maxAU
-        );
-      }
-    });
-
-    it("should have scores in descending order (higher score for closer approaches)", () => {
-      for (let i = 0; i < PROXIMITY_THRESHOLDS.length - 1; i++) {
-        expect(PROXIMITY_THRESHOLDS[i].score).toBeGreaterThanOrEqual(
-          PROXIMITY_THRESHOLDS[i + 1].score
-        );
-      }
-    });
-
-    it("should have Infinity as final catch-all threshold", () => {
-      const lastThreshold =
-        PROXIMITY_THRESHOLDS[PROXIMITY_THRESHOLDS.length - 1];
-      expect(lastThreshold.maxAU).toBe(Infinity);
+  it("describes a real week of 40 objects", () => {
+    expect(assessCloseApproaches(mockNeoWeekResponse)).toEqual({
+      level: expect.objectContaining({ score: 2, name: "Tracked" }),
+      totalTracked: 40,
+      totalPhas: 3,
+      closestPha: {
+        name: "(2019 YZ3)",
+        diameter: 334,
+        lunarDistances: 22.8487852319,
+        date: "2026-12-25",
+      },
+      closestObject: {
+        name: "(2020 AZ1)",
+        diameter: 28,
+        lunarDistances: 22.2993464609,
+        date: "2026-12-22",
+      },
+      fastestKmPerSecond: 28.1701932558,
     });
   });
 });

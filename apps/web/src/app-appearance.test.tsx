@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import { DESKTOP, MOBILE, renderApp } from "@/test/app";
+import { DESKTOP, renderApp } from "@/test/app";
 import { findLowContrastText } from "@/test/contrast";
 import {
   mockActiveEvents,
@@ -97,18 +97,5 @@ describe("App appearance", () => {
 
       expect(findLowContrastText()).toEqual([]);
     });
-  });
-
-  it("puts the stats beside the alert card on desktop and below it on mobile", async () => {
-    const top = (text: string) =>
-      screen.getByText(text).getBoundingClientRect().top;
-
-    await page.viewport(...DESKTOP);
-    await renderLoadedDashboard();
-    expect(top("Quick Surveillance Stats")).toBeLessThan(top("Close Approaches"));
-
-    await act(() => page.viewport(...MOBILE));
-    expect(top("Quick Surveillance Stats")).toBeGreaterThan(top("Close Approaches"));
-    expect(document.documentElement.scrollWidth).toBe(MOBILE[0]);
   });
 });

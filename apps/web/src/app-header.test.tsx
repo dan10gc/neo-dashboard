@@ -266,11 +266,15 @@ describe("App header", () => {
     it("leaves the alert card in view on first load", async () => {
       await renderLoadedApp();
 
-      const { top } = screen
-        .getByText("Close Approach Alert")
-        .getBoundingClientRect();
+      // The placeholder shows until the Sky Watch flag is known
+      const card = await screen.findByRole(
+        "region",
+        { name: "Close approach alert" },
+        { timeout: 5_000 }
+      );
+      const { top, bottom } = card.getBoundingClientRect();
       expect(top).toBeGreaterThan(0);
-      expect(top).toBeLessThan(MOBILE[1] / 2);
+      expect(bottom).toBeLessThan(MOBILE[1]);
       expect(document.documentElement.scrollWidth).toBe(MOBILE[0]);
     });
   });

@@ -33,6 +33,10 @@ export const formatDiameter = (km: number, unit: DiameterUnit): string => {
   return `${value.toFixed(decimals)} ${label}`;
 };
 
+/** Format a size in meters, or in kilometers from 1,000 m */
+export const formatSize = (meters: number): string =>
+  formatDiameter(meters / KM_TO_METERS, meters >= KM_TO_METERS ? 'km' : 'm');
+
 /**
  * Format distance value in the specified unit
  * @param au - Distance in astronomical units

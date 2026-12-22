@@ -41,10 +41,7 @@ describe("useNeoDataQuery", () => {
 
     // Verify the data is transformed correctly
     expect(result.current.data).toBeDefined();
-    expect(result.current.data?.totalAsteroids).toBe(5); // Based on mockNeoResponse element_count
-    expect(result.current.data?.totalHazardous).toBeGreaterThan(0);
-    expect(result.current.data?.largestAsteroid).toBeGreaterThan(0);
-    expect(result.current.data?.closestApproach).toBeGreaterThan(0);
+    expect(result.current.data?.asteroidTableData).toHaveLength(5); // Based on mockNeoResponse element_count
   });
 
   it("should include transformed data structures", async () => {
@@ -67,8 +64,6 @@ describe("useNeoDataQuery", () => {
 
     expect(data?.nextApproaches).toBeDefined();
     expect(Array.isArray(data?.nextApproaches)).toBe(true);
-
-    expect(data?.threatAssessment).toBeDefined();
   });
 
   it("should include the tracking window", async () => {
@@ -143,26 +138,6 @@ describe("useNeoDataQuery", () => {
 
     expect(result.current.data).toBe(firstData);
     expect(result.current.isFetching).toBe(false);
-  });
-
-  it("should calculate statistics correctly from mock data", async () => {
-    const { result } = renderHook(() => useNeoDataQuery(), { wrapper });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    const data = result.current.data;
-
-    // Based on mockNeoResponse fixture
-    expect(data?.totalAsteroids).toBe(5);
-
-    // Should have hazardous asteroids (2010 PK9, 2015 RC, 2019 OK)
-    expect(data?.totalHazardous).toBeGreaterThan(0);
-
-    // Largest asteroid should be from the data
-    expect(data?.largestAsteroid).toBeGreaterThan(0);
-
-    // Closest approach should be a positive number
-    expect(data?.closestApproach).toBeGreaterThan(0);
   });
 
   it("should provide asteroid table data with correct structure", async () => {
@@ -252,20 +227,17 @@ describe("useNeoDataQuery", () => {
     expect(firstEntry).toHaveProperty("is_potentially_hazardous_asteroid");
   });
 
-  it("should calculate threat assessment", async () => {
+  it("should provide the assessment for the alert card", async () => {
     const { result } = renderHook(() => useNeoDataQuery(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    const threatAssessment = result.current.data?.threatAssessment;
-
-    expect(threatAssessment).toBeDefined();
-    expect(threatAssessment).toHaveProperty("totalScore");
-    expect(threatAssessment).toHaveProperty("closeApproachLevel");
-    expect(threatAssessment).toHaveProperty("conditionLevel");
-    expect(threatAssessment).toHaveProperty("factors");
-    expect(threatAssessment).toHaveProperty("totalAsteroids");
-    expect(threatAssessment).toHaveProperty("totalHazardous");
-    expect(threatAssessment).toHaveProperty("hazardPercentage");
+    // The closest PHA in the fixture is (2019 OK) at 0.0199 AU
+    expect(result.current.data?.closeApproachAssessment).toMatchObject({
+      level: { score: 3, name: "Close" },
+      totalTracked: 5,
+      totalPhas: 3,
+      closestPha: { name: "(2019 OK)" },
+    });
   });
 });
