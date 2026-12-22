@@ -24,8 +24,8 @@ export function SkyWatchCardHeader({ location }: SkyWatchCardHeaderProps) {
             <div className="eyebrow text-[10px]">
               Observer Location
             </div>
-            <div className="flex items-center gap-1 text-live text-[10px] font-mono">
-              <span className="h-1.5 w-1.5 bg-live rounded-full"></span>
+            <div className="flex items-center gap-1 text-foreground text-[10px] font-mono">
+              <span className="h-1.5 w-1.5 bg-bracket rounded-full"></span>
               <span>ENABLED</span>
             </div>
           </div>

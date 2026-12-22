@@ -97,7 +97,6 @@ export class ErrorBoundary extends Component<Props, State> {
               <Button
                 variant="destructive"
                 onClick={() => window.location.reload()}
-                className="font-mono text-xs font-semibold uppercase tracking-wider"
               >
                 <RotateCw className="h-4 w-4" />
                 Restart System
@@ -105,7 +104,6 @@ export class ErrorBoundary extends Component<Props, State> {
               <Button
                 variant="outline"
                 onClick={() => window.history.back()}
-                className="font-mono text-xs font-semibold uppercase tracking-wider"
               >
                 Go Back
               </Button>

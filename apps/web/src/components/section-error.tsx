@@ -18,7 +18,6 @@ export function SectionError() {
         <Button
           variant="outline"
           onClick={() => window.location.reload()}
-          className="font-mono text-xs font-semibold uppercase tracking-wider"
         >
           <RotateCw className="h-4 w-4" />
           Reload

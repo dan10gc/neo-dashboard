@@ -88,7 +88,7 @@ export function SurveillanceStats({
             <div className="text-4xl font-bold text-pha font-mono">
               <AnimatedNumber value={totalHazardous} />
             </div>
-            <div className="mt-2 text-xs text-subtle">
+            <div className="mt-2 font-mono text-xs text-subtle">
               (<AnimatedDecimal value={(totalHazardous / totalAsteroids) * 100} />% of total)
             </div>
           </div>
@@ -112,7 +112,7 @@ export function SurveillanceStats({
             <div className="text-3xl font-bold text-foreground font-mono">
               {formatDiameter(largestAsteroidKm, diameterUnit)}
             </div>
-            <div className="mt-1 text-xs text-subtle">
+            <div className="mt-1 font-mono text-xs text-subtle">
               max diameter
             </div>
           </div>
@@ -136,7 +136,7 @@ export function SurveillanceStats({
             <div className="text-3xl font-bold text-foreground font-mono">
               {formatDistance(closestApproachAu, distanceUnit)}
             </div>
-            <div className="mt-1 text-xs text-subtle">
+            <div className="mt-1 font-mono text-xs text-subtle">
               {getDistanceUnitLabel(distanceUnit)}
             </div>
           </div>
@@ -145,7 +145,7 @@ export function SurveillanceStats({
         {/* System Status Footer */}
         <div className="mt-6 pt-4 border-t border-border">
           <div className="bg-background/50 px-4 py-3 rounded-sm border border-border text-center">
-            <div className="flex items-center justify-center gap-2 text-live font-mono text-sm font-bold">
+            <div className="flex items-center justify-center gap-2 text-foreground font-mono text-sm font-bold">
               <span className="animate-pulse">●</span>
               <span>ALL SYSTEMS NOMINAL</span>
             </div>

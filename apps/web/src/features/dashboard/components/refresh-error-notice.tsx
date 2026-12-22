@@ -48,7 +48,6 @@ export const RefreshErrorNotice = ({
         variant="outline"
         onClick={onRetry}
         disabled={isRetrying}
-        className="font-mono text-xs font-semibold uppercase tracking-wider"
       >
         Retry
       </Button>

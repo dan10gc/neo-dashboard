@@ -25,15 +25,15 @@ export function LocationPermissionCard({
   if (locationState === "granted" && location) {
     return (
       <div className="flex items-center gap-3 bg-background/50 p-4 rounded-md border border-border">
-        <div className="p-2 rounded-lg bg-live/10 border border-live/30">
-          <MapPin className="h-5 w-5 text-live" />
+        <div className="p-2 rounded-lg bg-bracket/10 border border-bracket/30">
+          <MapPin className="h-5 w-5 text-bracket" />
         </div>
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
             <div className="eyebrow">
               Your Location
             </div>
-            <CheckCircle className="h-3 w-3 text-live" />
+            <CheckCircle className="h-3 w-3 text-bracket" />
           </div>
           <div className="text-xs text-foreground font-mono">
             {formatCoordinates(location.latitude, location.longitude)}
@@ -87,7 +87,6 @@ export function LocationPermissionCard({
         <div className="text-xs text-subtle mb-2">Or enter your location manually:</div>
           <Button
             variant="outline"
-            className="font-mono text-xs font-semibold uppercase tracking-wider"
           >
             Enter Location Manually
           </Button>
@@ -115,7 +114,7 @@ export function LocationPermissionCard({
               <Button
                 onClick={onRequestPermission}
                 variant="outline"
-                className="w-full font-mono text-xs font-semibold uppercase tracking-wider"
+                className="w-full"
               >
                 Try Again
               </Button>
@@ -138,7 +137,7 @@ export function LocationPermissionCard({
             <h4 className="font-mono text-foreground font-bold text-sm uppercase tracking-wider mb-1">
               Requesting Location...
             </h4>
-            <p className="text-muted-foreground text-xs font-mono">
+            <p className="text-muted-foreground text-xs">
               Please allow location access in your browser
             </p>
           </div>
@@ -211,7 +210,7 @@ export function LocationPermissionCard({
         {onRequestPermission && (
           <Button
             onClick={onRequestPermission}
-            className="w-full font-mono text-xs font-semibold uppercase tracking-wider"
+            className="w-full"
           >
             <MapPin className="h-4 w-4 inline mr-2" />
             Allow Location Access
@@ -219,7 +218,7 @@ export function LocationPermissionCard({
         )}
         <Button
           variant="outline"
-          className="w-full font-mono text-xs font-semibold uppercase tracking-wider"
+          className="w-full"
         >
           Enter Manually
         </Button>

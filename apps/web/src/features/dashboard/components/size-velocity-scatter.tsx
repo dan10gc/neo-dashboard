@@ -229,9 +229,9 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
           <div className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground font-mono break-words">
             <AnimatedNumber value={largestAsteroid.diameter} />
           </div>
-          <div className="text-xs text-subtle mt-1">meters diameter</div>
+          <div className="font-mono text-xs text-subtle mt-1">meters diameter</div>
           <div
-            className="text-xs text-subtle mt-2 truncate"
+            className="font-mono text-xs text-subtle mt-2 truncate"
             title={largestAsteroid.name}
           >
             {largestAsteroid.name}
@@ -249,9 +249,9 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
           <div className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground font-mono break-words">
             <AnimatedNumber value={fastestAsteroid.velocity} />
           </div>
-          <div className="text-xs text-subtle mt-1">km/s velocity</div>
+          <div className="font-mono text-xs text-subtle mt-1">km/s velocity</div>
           <div
-            className="text-xs text-subtle mt-2 truncate"
+            className="font-mono text-xs text-subtle mt-2 truncate"
             title={fastestAsteroid.name}
           >
             {fastestAsteroid.name}

@@ -45,7 +45,6 @@ export function DashboardRoute() {
             <Button
               variant="destructive"
               onClick={() => refetch()}
-              className="font-mono text-xs font-semibold uppercase tracking-wider"
             >
               Retry Connection
             </Button>
@@ -82,7 +81,6 @@ export function DashboardRoute() {
             <Button
               variant="outline"
               onClick={() => refetch()}
-              className="font-mono text-xs font-semibold uppercase tracking-wider"
             >
               <Satellite className="h-4 w-4" />
               Rescan System

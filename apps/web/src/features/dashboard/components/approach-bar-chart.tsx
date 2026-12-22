@@ -104,7 +104,7 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
           <div className="text-3xl font-bold text-foreground font-mono">
             <AnimatedDecimal value={avgPerDay} decimals={1} />
           </div>
-          <div className="text-xs text-subtle mt-1">
+          <div className="font-mono text-xs text-subtle mt-1">
             across {data.length} day{data.length !== 1 ? "s" : ""}
           </div>
         </div>
@@ -114,7 +114,7 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
       <div className="bg-background/50 border border-border p-3 rounded-sm mb-6">
         <div className="flex items-start gap-2">
           <div className="text-foreground text-xs font-mono">
-            <span className="font-mono font-bold uppercase tracking-wider">
+            <span className="font-bold uppercase tracking-wider">
               Peak Activity:
             </span>{" "}
             {formatUtcDate(peakDay.date)} with {peakDay.total} approaches

@@ -23,7 +23,7 @@ function SheetWrapper(props: Omit<React.ComponentProps<typeof SkyWatchSheet>, "o
 
   return (
     <div className="bg-background min-h-screen p-8">
-      <Button onClick={() => setOpen(true)} className="bg-bracket hover:bg-bracket">
+      <Button onClick={() => setOpen(true)} className="bg-bracket">
         Open Sky Watch Sheet
       </Button>
       <SkyWatchSheet {...props} open={open} onOpenChange={setOpen} />

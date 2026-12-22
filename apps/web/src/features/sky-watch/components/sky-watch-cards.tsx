@@ -43,7 +43,7 @@ export const LocationNotSetCard = ({
                 Location Required
               </p>
             </div>
-            <p className="eyebrow">
+            <p className="text-muted-foreground text-xs">
               Enable positioning for visibility tracking
             </p>
           </div>
@@ -52,14 +52,14 @@ export const LocationNotSetCard = ({
           <div className="space-y-2">
             <Button
               onClick={onViewDetails}
-              className="w-full font-mono text-xs font-semibold uppercase tracking-wider"
+              className="w-full"
             >
               See What's Visible
             </Button>
             <Button
               onClick={onLocationRequest}
               variant="outline"
-              className="w-full font-mono text-xs font-semibold uppercase tracking-wider"
+              className="w-full"
             >
               <MapPin className="h-3 w-3 mr-2" />
               Enable Location
@@ -68,7 +68,7 @@ export const LocationNotSetCard = ({
 
           {/* Info */}
           <div className="text-center">
-            <p className="eyebrow text-[10px]">
+            <p className="text-subtle text-xs">
               Real-time observable object tracking
             </p>
           </div>
@@ -161,7 +161,7 @@ const VisibleObjects = ({
           {/* CTA */}
           <Button
             onClick={onViewDetails}
-            className="w-full font-mono text-xs font-semibold uppercase tracking-wider"
+            className="w-full"
           >
             View Observable Objects
           </Button>
@@ -224,7 +224,7 @@ const NoObjectsVisible = ({
                 Next Opportunity
               </div>
               <div className="space-y-1">
-                <div className="text-muted-foreground font-bold text-sm">
+                <div className="font-mono text-foreground font-bold text-sm">
                   {nextOpportunity.date.toUpperCase()}
                 </div>
                 <div className="text-muted-foreground font-mono text-xs">
@@ -240,7 +240,7 @@ const NoObjectsVisible = ({
           {/* CTA */}
           <Button
             onClick={onViewDetails}
-            className="w-full font-mono text-xs font-semibold uppercase tracking-wider"
+            className="w-full"
           >
             View 7-Day Forecast
           </Button>

@@ -226,7 +226,7 @@ export function SpecialEventBanner({
                   </animated.span>
                 )}
                 {!isExpanded && (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {isPast
                       ? "Past Event"
                       : isToday

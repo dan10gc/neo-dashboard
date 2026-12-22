@@ -237,7 +237,7 @@ export function SkyWatchSheet({
                     <div className="font-mono text-subtle text-xs mb-2 uppercase tracking-wider">
                       Analysis
                     </div>
-                    <ul className="text-subtle text-[10px] space-y-1 font-mono">
+                    <ul className="text-subtle text-[10px] space-y-1">
                       <li>• Moon: {moonPhase} (glare interference)</li>
                       <li>• All asteroids below magnitude threshold (&lt;15 mag)</li>
                       <li>• Optimal viewing requires darker conditions</li>
@@ -249,7 +249,7 @@ export function SkyWatchSheet({
                     <div className="font-mono text-subtle text-xs mb-2 uppercase tracking-wider">
                       Next Opportunity
                     </div>
-                    <div className="text-subtle text-[10px] font-mono">
+                    <div className="text-subtle text-[10px]">
                       Check back during new moon phase for best visibility
                     </div>
                   </div>
@@ -369,7 +369,7 @@ export function SkyWatchSheet({
             {/* Footer Info with Magnitude Scale */}
             <div className="mt-6 pt-4 border-t border-border">
               <div className="bg-background/50 border border-border p-3 rounded-sm mb-4">
-                <div className="text-[10px] text-subtle font-mono">
+                <div className="text-[10px] text-subtle">
                   ⓘ MAGNITUDE SCALE: Lower values = brighter objects. Naked eye limit ~6.0 mag.
                   Telescope required for objects &gt;10 mag.
                 </div>
