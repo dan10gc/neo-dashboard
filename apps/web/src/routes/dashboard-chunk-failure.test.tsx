@@ -23,13 +23,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("shows a local fallback when one chunk fails and keeps the other sections", async () => {
-  const captureException = vi.spyOn(posthog, "captureException");
+const renderRoute = () =>
   renderWithQueryClient(
     <MemoryRouter>
       <DashboardRoute />
     </MemoryRouter>
   );
+
+it("shows a local fallback when one chunk fails and keeps the other sections", async () => {
+  const captureException = vi.spyOn(posthog, "captureException");
+  renderRoute();
 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "This section couldn't load"
@@ -39,10 +42,16 @@ it("shows a local fallback when one chunk fails and keeps the other sections", a
   ).toBeInTheDocument();
   expect(await screen.findByText("Asteroid Catalog")).toBeInTheDocument();
   expect(screen.getAllByRole("alert")).toHaveLength(1);
-  expect(findLowContrastText()).toEqual([]);
   expect(captureException).toHaveBeenCalledOnce();
   expect(captureException).toHaveBeenCalledWith(
     expect.any(Error),
     expect.objectContaining({ section: "size-velocity-scatter" })
   );
+});
+
+it("shows the fallback with a text contrast of at least 4.5:1", async () => {
+  renderRoute();
+  await screen.findByRole("alert");
+
+  expect(findLowContrastText()).toEqual([]);
 });

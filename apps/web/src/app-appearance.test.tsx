@@ -13,7 +13,7 @@ import {
   setupDashboardTests,
 } from "@/test/dashboard";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
-import { mockSpecialEvent1 } from "@/test/fixtures/specialEvents";
+import { mockSpecialEvent1, mockSpecialEvent3 } from "@/test/fixtures/specialEvents";
 import { worker } from "@/test/mocks/browser";
 import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
 
@@ -67,6 +67,15 @@ describe("App appearance", () => {
 
       fireEvent.click(screen.getByText("See What's Visible"));
       await screen.findByText("Observable Asteroids Tonight");
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it("on the banner for a potentially hazardous event", async () => {
+      mockActiveEvents([mockSpecialEvent3]);
+      await renderLoadedDashboard();
+      fireEvent.click(await screen.findByLabelText("Expand details"));
+      expect(screen.getByText("Potentially hazardous")).toBeVisible();
+
       expect(findLowContrastText()).toEqual([]);
     });
 
