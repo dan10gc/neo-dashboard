@@ -1,12 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import {
-  calculateThreatAssessment,
-  getClosestApproach,
-  getLargestAsteroid,
-  getTotalAsteroids,
-  getTotalHazardousAsteroids,
-} from "@/lib/transformers";
+import { assessCloseApproaches } from "@/lib/transformers";
 import {
   getAsteroidCountsByDate,
   getAsteroidTableData,
@@ -29,15 +23,11 @@ interface NeoFeed {
 }
 
 export interface TransformedNeoData {
-  totalAsteroids: number;
-  totalHazardous: number;
-  largestAsteroid: number;
-  closestApproach: number;
   asteroidTableData: ReturnType<typeof getAsteroidTableData>;
   asteroidCountsByDate: ReturnType<typeof getAsteroidCountsByDate>;
   sizeVelocityData: ReturnType<typeof getSizeVelocityData>;
   nextApproaches: ReturnType<typeof getNextApproaches>;
-  threatAssessment: ReturnType<typeof calculateThreatAssessment>;
+  closeApproachAssessment: ReturnType<typeof assessCloseApproaches>;
   trackingWindow: TrackingWindow;
   data: NeoFeedResponse;
 }
@@ -124,14 +114,11 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  *
  * @returns React Query result object containing:
  *  - data: Transformed NEO data including:
- *    - totalAsteroids: Total count of NEOs in the date range
- *    - totalHazardous: Count of potentially hazardous asteroids
- *    - largestAsteroid: Diameter of largest asteroid in kilometers (number)
- *    - closestApproach: Closest approach distance in AU (number)
  *    - asteroidTableData: Array of asteroids for table display
  *    - asteroidCountsByDate: Daily counts grouped by hazard status
  *    - sizeVelocityData: Data points for size vs velocity scatter plot
  *    - nextApproaches: Next 5 closest approaches with countdown data
+ *    - closeApproachAssessment: Alert level and stats for the alert card
  *    - trackingWindow: { startDate, endDate } for UI display
  *    - data: Raw API response
  *  - isLoading: Boolean indicating if initial load is in progress
@@ -152,22 +139,12 @@ export const useNeoDataQuery = () => {
     // Paused while the page is hidden. Showing it again refetches stale data
     refetchInterval: 1000 * 60 * 30,
     select({ trackingWindow, response: data }) {
-      const totalAsteroids = getTotalAsteroids(data);
-      const totalHazardous = getTotalHazardousAsteroids(data);
-      const largestAsteroid = getLargestAsteroid(data);
-      const closestApproach = getClosestApproach(data);
-      const threatAssessment = calculateThreatAssessment(data);
-
       return {
-        totalAsteroids,
-        totalHazardous,
-        largestAsteroid,
-        closestApproach,
         asteroidTableData: getAsteroidTableData(data),
         asteroidCountsByDate: getAsteroidCountsByDate(data),
         sizeVelocityData: getSizeVelocityData(data),
         nextApproaches: getNextApproaches(data),
-        threatAssessment,
+        closeApproachAssessment: assessCloseApproaches(data),
         trackingWindow,
         data,
       };

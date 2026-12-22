@@ -168,7 +168,7 @@ describe("analytics", () => {
 
     it("should track close_approach_learn_more_clicked event", () => {
       trackEvent("close_approach_learn_more_clicked", {
-        alert_level: "NOTABLE",
+        alert_level: "Close",
         alert_score: 3,
         total_hazardous: 5,
         source: "dashboard",
@@ -177,7 +177,7 @@ describe("analytics", () => {
       expect(posthog.capture).toHaveBeenCalledWith(
         "close_approach_learn_more_clicked",
         {
-          alert_level: "NOTABLE",
+          alert_level: "Close",
           alert_score: 3,
           total_hazardous: 5,
           source: "dashboard",
@@ -223,14 +223,14 @@ describe("analytics", () => {
 
     it("should track contributing_factors_expanded event", () => {
       trackEvent("contributing_factors_expanded", {
-        alert_level: "TRACKED",
+        alert_level: "Tracked",
         alert_score: 2,
       });
 
       expect(posthog.capture).toHaveBeenCalledWith(
         "contributing_factors_expanded",
         {
-          alert_level: "TRACKED",
+          alert_level: "Tracked",
           alert_score: 2,
         }
       );

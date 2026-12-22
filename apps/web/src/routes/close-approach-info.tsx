@@ -1,5 +1,6 @@
 import { ArrowLeft, BookOpen, ExternalLink, Shield } from "lucide-react";
 import { usePostHog } from "posthog-js/react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router";
 
 import {
@@ -8,6 +9,34 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { ALERT_LEVELS, type AlertLevel } from "@/lib/transformers";
+
+const LEVEL_DETAILS: Record<
+  AlertLevel["score"],
+  { distance: string; description: string }
+> = {
+  1: {
+    distance: "Beyond 0.1 AU (15 million km), or no PHA this week",
+    description: "A typical quiet week, with any PHAs passing far away.",
+  },
+  2: {
+    distance: "Within 0.1 AU (15 million km)",
+    description: "Up to about 39 times the distance to the Moon.",
+  },
+  3: {
+    distance: "Within 0.05 AU (7.5 million km)",
+    description: "Up to about 19 times the distance to the Moon.",
+  },
+  4: {
+    distance: "Within 0.01 AU (1.5 million km)",
+    description: "Up to about 4 times the distance to the Moon.",
+  },
+  5: {
+    distance: "Within 1 LD (about 0.00257 AU, or 384,400 km)",
+    description:
+      "Closer to Earth than the Moon. It is still a pass, not a predicted impact.",
+  },
+};
 
 export function CloseApproachInfo() {
   const posthog = usePostHog();
@@ -48,7 +77,7 @@ export function CloseApproachInfo() {
             This is NOT a Collision Warning System
           </h2>
           <p className="text-muted-foreground mb-3">
-            Close Approach Alert monitors how closely Potentially Hazardous Asteroids (PHAs) approach Earth. This is <strong>not</strong> a threat assessment - we lack collision probability data for true threat evaluation (like the Torino Scale). Instead, we provide an alert system based on proximity.
+            Close Approach Alert monitors how closely Potentially Hazardous Asteroids (PHAs) approach Earth. This is <strong>not</strong> a threat assessment - we lack collision probability data for true threat evaluation. Instead, we provide an alert system based on proximity.
           </p>
           <p className="text-muted-foreground">
             <strong>Why proximity?</strong> Closer approaches mean less margin for error in orbital calculations and greater potential concern if orbit predictions change. However, NASA tracks all PHAs carefully and would alert the world to any genuine collision threats.
@@ -73,89 +102,34 @@ export function CloseApproachInfo() {
           {/* Section 1: Alert Levels */}
           <AccordionItem value="alert-levels" className="border-border">
             <AccordionTrigger className="font-mono text-xl font-bold text-foreground hover:text-link">
-              Alert Levels (0-5 Scale)
+              Alert Levels (1–5)
             </AccordionTrigger>
             <AccordionContent className="space-y-4 pt-4">
               <p className="text-sm text-muted-foreground">
-                Similar to the Torino Scale, where 0 = no hazard and higher numbers indicate closer approaches
+                The level comes only from how close the nearest PHA passes this week. It describes distance, not the risk of an impact.
               </p>
 
-              <div className="space-y-4 mt-6">
-                <div className="bg-level-1/5 border border-level-1/50 p-6 rounded-md">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="font-mono text-3xl font-bold text-level-1">0</span>
-                    <h4 className="font-mono text-xl font-bold text-level-1">No PHAs Detected</h4>
-                  </div>
-                  <p className="text-muted-foreground">
-                    No potentially hazardous asteroids detected in the next 7 days.
-                  </p>
-                </div>
-
-                <div className="bg-level-1/5 border border-level-1/50 p-6 rounded-md">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="font-mono text-3xl font-bold text-level-1">1</span>
-                    <h4 className="font-mono text-xl font-bold text-level-1">ROUTINE</h4>
-                  </div>
-                  <p className="text-muted-foreground text-sm mb-2">
-                    <strong className="text-level-1">Distance:</strong> &gt;0.1 AU (&gt;15M km)
-                  </p>
-                  <p className="text-muted-foreground">
-                    Routine monitoring. Very distant approach with no special concern.
-                  </p>
-                </div>
-
-                <div className="bg-level-2/5 border border-level-2/50 p-6 rounded-md">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="font-mono text-3xl font-bold text-level-2">2</span>
-                    <h4 className="font-mono text-xl font-bold text-level-2">TRACKED</h4>
-                  </div>
-                  <p className="text-muted-foreground text-sm mb-2">
-                    <strong className="text-level-2">Distance:</strong> 0.05-0.1 AU (7.5M-15M km)
-                  </p>
-                  <p className="text-muted-foreground">
-                    Beyond NASA's threshold but still being tracked. Safe distance but monitored.
-                  </p>
-                </div>
-
-                <div className="bg-level-3/5 border border-level-3/50 p-6 rounded-md">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="font-mono text-3xl font-bold text-level-3">3</span>
-                    <h4 className="font-mono text-xl font-bold text-level-3">NOTABLE</h4>
-                  </div>
-                  <p className="text-muted-foreground text-sm mb-2">
-                    <strong className="text-level-3">Distance:</strong> 0.01-0.05 AU (1.5M-7.5M km)
-                  </p>
-                  <p className="text-muted-foreground">
-                    Within NASA's PHA threshold (0.05 AU). Close enough to warrant monitoring by astronomers.
-                  </p>
-                </div>
-
-                <div className="bg-level-4/5 border border-level-4/50 p-6 rounded-md">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="font-mono text-3xl font-bold text-level-4">4</span>
-                    <h4 className="font-mono text-xl font-bold text-level-4">NOTEWORTHY</h4>
-                  </div>
-                  <p className="text-muted-foreground text-sm mb-2">
-                    <strong className="text-level-4">Distance:</strong> 0.002-0.01 AU (300k-1.5M km)
-                  </p>
-                  <p className="text-muted-foreground">
-                    Very close approach worth paying attention to. Within 4x the distance to the Moon.
-                  </p>
-                </div>
-
-                <div className="bg-level-5/5 border border-level-5/50 p-6 rounded-md">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="font-mono text-3xl font-bold text-level-5">5</span>
-                    <h4 className="font-mono text-xl font-bold text-level-5">NOTEWORTHY</h4>
-                  </div>
-                  <p className="text-muted-foreground text-sm mb-2">
-                    <strong className="text-level-5">Distance:</strong> ≤0.002 AU (~300k km)
-                  </p>
-                  <p className="text-muted-foreground">
-                    Extremely close approach. Closer than the Moon's orbit. Warrants significant attention.
-                  </p>
-                </div>
-              </div>
+              <ol className="space-y-4 mt-6">
+                {[...ALERT_LEVELS].reverse().map(({ score, name }) => (
+                  <li
+                    key={score}
+                    aria-label={`Level ${score}: ${name}`}
+                    style={{ "--level": `var(--level-${score})` } as CSSProperties}
+                    className="bg-(--level)/5 border border-(--level)/50 p-6 rounded-md"
+                  >
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="font-mono text-3xl font-bold text-(--level)">{score}</span>
+                      <h4 className="font-mono text-xl font-bold uppercase text-(--level)">{name}</h4>
+                    </div>
+                    <p className="text-muted-foreground text-sm mb-2">
+                      <strong className="text-(--level)">Closest PHA:</strong> {LEVEL_DETAILS[score].distance}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {LEVEL_DETAILS[score].description}
+                    </p>
+                  </li>
+                ))}
+              </ol>
 
               <div className="bg-link/5 border border-link/50 p-6 rounded-md mt-8">
                 <h4 className="font-mono font-semibold text-link mb-3 flex items-center gap-2">
