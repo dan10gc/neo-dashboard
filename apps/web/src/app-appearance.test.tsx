@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, configure, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -15,10 +15,6 @@ import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
 import { mockSpecialEvent1, mockSpecialEvent3 } from "@/test/fixtures/specialEvents";
 import { worker } from "@/test/mocks/browser";
 import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
-
-// Loading and drawing the whole app with 40 objects can take longer than the
-// default second on a slow machine, such as CI
-configure({ asyncUtilTimeout: 10_000 });
 
 const renderLoadedDashboard = async () => {
   const view = renderApp();

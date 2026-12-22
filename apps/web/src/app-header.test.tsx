@@ -1,6 +1,5 @@
 import {
   act,
-  configure,
   fireEvent,
   screen,
   waitFor,
@@ -24,9 +23,6 @@ import {
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
 import { worker } from "@/test/mocks/browser";
 import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
-
-// Drawing the whole app can take longer than the default second on CI
-configure({ asyncUtilTimeout: 10_000 });
 
 describe("App header", () => {
   setupDashboardTests();
