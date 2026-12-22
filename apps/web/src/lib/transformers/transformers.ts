@@ -296,3 +296,41 @@ export const getNextApproaches = (
 
   return futureApproaches;
 };
+
+export interface UpcomingCounts {
+  /** Tracked objects whose pass hasn't happened yet */
+  total: number;
+  /** How many of those are potentially hazardous (PHAs) */
+  phas: number;
+}
+
+/**
+ * Counts the objects whose pass hasn't happened yet
+ *
+ * @param data - NeoFeedResponse object from NASA's NeoWs API
+ * @param now - The current time (Unix timestamp in ms)
+ *
+ * @example
+ * ```ts
+ * const upcoming = getUpcomingCounts(neoData, Date.now());
+ * // { total: 19, phas: 1 }
+ * ```
+ */
+export const getUpcomingCounts = (
+  data: NeoFeedResponse,
+  now: number
+): UpcomingCounts => {
+  const upcoming = Object.values(data.near_earth_objects)
+    .flat()
+    .filter((neo) =>
+      neo.close_approach_data.some(
+        (approach) => approach.epoch_date_close_approach > now
+      )
+    );
+
+  return {
+    total: upcoming.length,
+    phas: upcoming.filter((neo) => neo.is_potentially_hazardous_asteroid)
+      .length,
+  };
+};

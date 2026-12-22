@@ -53,7 +53,11 @@ describe("Dashboard dates", () => {
     await screen.findByText(/Couldn't refresh/);
   };
 
-  const headerDates = () => screen.getByText(/TRACKING:/).textContent;
+  // Browsers put thin spaces around the dash
+  const headerDates = () =>
+    screen
+      .getByText("Tracking window")
+      .nextElementSibling?.textContent.replace(/\s/g, " ");
 
   const chartDates = () => {
     const barChart = document.querySelector(".recharts-wrapper:has(.recharts-bar)");
@@ -76,7 +80,7 @@ describe("Dashboard dates", () => {
     await renderRoute();
 
     expect(requests).toEqual([{ start: "2026-12-19", end: "2026-12-25" }]);
-    expect(headerDates()).toBe("TRACKING: Dec 19, 2026 - Dec 25, 2026");
+    expect(headerDates()).toBe("Dec 19 – 25, 2026 UTC");
     expect(chartDates()).toEqual([
       "Dec 19", "Dec 20", "Dec 21", "Dec 22", "Dec 23", "Dec 24", "Dec 25",
     ]);
@@ -93,7 +97,7 @@ describe("Dashboard dates", () => {
     await renderRoute();
 
     expect(requests).toEqual([{ start: "2026-12-20", end: "2026-12-26" }]);
-    expect(headerDates()).toBe("TRACKING: Dec 20, 2026 - Dec 26, 2026");
+    expect(headerDates()).toBe("Dec 20 – 26, 2026 UTC");
     expect(chartDates().at(0)).toBe("Dec 20");
     expect(tableDates().at(0)).toBe("Dec 20, 2026");
     // Passes at 02:00 UTC, which is still Dec 19 in Los Angeles
@@ -108,7 +112,7 @@ describe("Dashboard dates", () => {
     vi.setSystemTime(new Date("2026-12-19T16:10:00-08:00"));
     await failRefresh(queryClient);
 
-    expect(headerDates()).toBe("TRACKING: Dec 19, 2026 - Dec 25, 2026");
+    expect(headerDates()).toBe("Dec 19 – 25, 2026 UTC");
     expect(chartDates().at(0)).toBe("Dec 19");
     expect(tableDates().at(0)).toBe("Dec 19, 2026");
   });
@@ -120,13 +124,13 @@ describe("Dashboard dates", () => {
       change: "forward",
       now: "2026-03-07T16:30:00-08:00",
       window: { start: "2026-03-08", end: "2026-03-14" },
-      header: "TRACKING: Mar 8, 2026 - Mar 14, 2026",
+      header: "Mar 8 – 14, 2026 UTC",
     },
     {
       change: "back",
       now: "2026-10-31T16:30:00-07:00",
       window: { start: "2026-10-31", end: "2026-11-06" },
-      header: "TRACKING: Oct 31, 2026 - Nov 6, 2026",
+      header: "Oct 31 – Nov 6, 2026 UTC",
     },
   ])("cover 7 days when the clocks go $change", async ({ now, window, header }) => {
     await setTimeZone("America/Los_Angeles");
@@ -166,7 +170,7 @@ describe("Dashboard dates", () => {
     vi.setSystemTime(new Date("2026-12-20T00:20:00-08:00"));
     await failRefresh(queryClient);
 
-    expect(headerDates()).toBe("TRACKING: 20. Dez. 2026 - 26. Dez. 2026");
+    expect(headerDates()).toBe("20.–26. Dez. 2026 UTC");
     expect(chartDates().at(0)).toBe("20. Dez.");
     expect(tableDates().at(0)).toBe("20. Dez. 2026");
     // The Dec 20 asteroid passed at 02:00 UTC, so the next one is on Dec 21

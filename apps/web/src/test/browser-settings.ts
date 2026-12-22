@@ -2,7 +2,7 @@ import { afterEach, vi } from "vitest";
 import { cdp } from "vitest/browser";
 
 interface ChromiumSession {
-  send(method: string, params: Record<string, string>): Promise<unknown>;
+  send(method: string, params: Record<string, unknown>): Promise<unknown>;
 }
 
 const chromium = () => cdp() as unknown as ChromiumSession;
@@ -15,11 +15,20 @@ export const setTimeZone = (timezoneId: string) =>
 export const setLanguage = (locale: string) =>
   chromium().send("Emulation.setLocaleOverride", { locale });
 
-/** Restores the real clock, time zone and language after each test. */
+/** Sets whether the browser asks for reduced motion. */
+export const setReducedMotion = (reduced: boolean) =>
+  chromium().send("Emulation.setEmulatedMedia", {
+    features: [
+      { name: "prefers-reduced-motion", value: reduced ? "reduce" : "" },
+    ],
+  });
+
+/** Restores the real clock, time zone, language and motion setting after each test. */
 export function resetBrowserSettingsAfterEach() {
   afterEach(async () => {
     vi.useRealTimers();
     await setTimeZone("");
     await setLanguage("");
+    await setReducedMotion(false);
   });
 }

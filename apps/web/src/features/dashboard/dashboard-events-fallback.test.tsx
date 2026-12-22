@@ -34,6 +34,12 @@ const realSetTimeout = window.setTimeout.bind(window);
 const waitForNetwork = () =>
   act(() => new Promise((done) => realSetTimeout(done, 100)));
 
+// For a silent stream, which changes nothing on screen when it connects
+const waitForConnection = async (getStream: () => unknown) => {
+  await vi.waitFor(getStream);
+  await waitForNetwork();
+};
+
 const waitForFallback = () => act(() => vi.advanceTimersByTimeAsync(5_000));
 
 describe("Dashboard special events", () => {
@@ -72,10 +78,10 @@ describe("Dashboard special events", () => {
   });
 
   it("load from the API when the stream connects but sends nothing", async () => {
-    mockEventStream(API_URL);
+    const getStream = mockEventStream(API_URL);
     mockActiveEvents([criticalEvent]);
     renderDashboard();
-    await findByText("LIVE");
+    await waitForConnection(getStream);
     expect(activeEventsHandler).not.toHaveBeenCalled();
 
     await waitForFallback();
@@ -136,7 +142,7 @@ describe("Dashboard special events", () => {
         });
       });
       renderDashboard();
-      await findByText("LIVE");
+      await waitForConnection(getStream);
       await waitForFallback();
       await vi.waitFor(() =>
         expect(activeEventsHandler).toHaveBeenCalledOnce()
