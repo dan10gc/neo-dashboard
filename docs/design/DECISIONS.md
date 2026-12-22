@@ -1,0 +1,236 @@
+# NEO Monitor redesign: design decisions
+
+Status: agreed in design review, Dec 2026. Source of truth for the redesign tickets.
+Design files live next to this doc (see "Design references").
+
+## Goal
+
+Give the dashboard an OSINT / "ops room" look (inspired by pizzameter.live's colours and surface
+treatment) while cleaning up the current UI. This is a restyle plus a layout cleanup.
+It is **not** a feature copy of Pizza Meter: no terminal feed, news ticker, DEFCON-style hero or
+extra panels.
+
+## Design references
+
+| File | Board | Use it for |
+| --- | --- | --- |
+| `12-desktop.png` | 12 · Combined desktop | Final desktop layout. Build to this. |
+| `13-mobile.png` | 13 · Combined mobile | Final mobile layout. Build to this. |
+| `15-mobile-header.png` | 15 · Header options on mobile | M1 header, collapsed and expanded states |
+| `10-foundations.png` | 10 · OSINT foundations & cleanup list | Tokens, type, layout merges, cleanup order |
+
+If a PNG and this doc disagree, this doc wins. Sample data in the mocks comes from the MSW fixtures,
+with dates moved to Dec 19 – 25, 2026.
+
+## Glossary
+
+- **PHA (potentially hazardous asteroid):** NASA's `is_potentially_hazardous_asteroid` flag. An
+  orbit category (roughly 140 m or larger, and an orbit that comes within 0.05 AU of Earth's). It is
+  a permanent property of the object, **not** a risk rating.
+- **Alert level:** our own weekly summary, computed in `calculate-close-approach-alert.ts` from the
+  closest PHA miss distance this week. Values 1–5.
+- **Torino scale:** NASA Sentry's impact-risk scale. Not in the NeoWs feed, so we don't show it.
+- **LD (lunar distance):** about 384,400 km. Shown next to AU for miss distances.
+
+These are three different things and must never be drawn as one combined scale.
+
+## 1. Theme and tokens
+
+- Turn on dark mode properly: add `class="dark"` to `<html>` in `index.html`. Today shadcn `ui/`
+  components render light-mode tokens (this is why the outline "Enable location" button is white).
+- Define tokens under `.dark` in `index.css` and map them through `@theme`. Components use token
+  classes (`bg-card`, `border-border`, `text-muted-foreground`, …), not raw `zinc-*` classes.
+
+| Token | Value | Job |
+| --- | --- | --- |
+| `--background` | `#0A0B0F` | Page |
+| `--card` | `#10121A` | Panels |
+| `--border` | `#1B3442` | Panel edge (teal-navy) |
+| `--bracket` | `#2E7F99` | Panel corner brackets, icons |
+| `--foreground` | `#F2F4F8` | Titles, values |
+| `--muted-foreground` | `#B7BDCB` | Body text |
+| `--subtle` | `#8C93A6` | Labels, axis ticks |
+| `--pha` | `#F5A623` | Potentially hazardous asteroids only (table + charts) |
+| `--other` | `#5E8A96` (text: `#8FB3BD`) | Every non-PHA asteroid |
+| `--level-1` … `--level-5` | `#8FB3BD` `#4FC3DC` `#F5A623` `#FF9A4D` `#FF7A6B` | Alert card tint by level |
+| `--live` | `#1EF2A0` | Live status dot, primary button |
+| `--link` | `#4FC3DC` | Links |
+| `--destructive` | `#FF5A5A` | App errors only. Never on data. |
+
+Rules:
+- **No red on data.** Feedback was that red PHAs read as alarmist.
+- **No "safe" green on data.** Green is only for live status and the primary button.
+- Colour is never the only cue: PHAs are ◆ diamonds / "◆ PHA" chips, others are ● circles / "● Other".
+- Text contrast at least 4.5:1, including small labels.
+
+## 2. Surfaces
+
+- `<Card>` owns the panel style: `bg-card`, 1px `border-border`, `rounded-md`, plus two corner
+  brackets (top-left and bottom-right, 12px, 2px, `--bracket`) via `::before` / `::after`.
+- Delete the copy-pasted `bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm` card styling.
+- One frame per section. No bordered boxes inside cards (stat tiles, chart frames, callouts).
+- Status chips: square-ish (3px radius), 1px outline, faint tinted fill, uppercase mono label.
+
+## 3. Typography
+
+- **Section titles:** IBM Plex Mono, uppercase, wide letter-spacing (~0.12em).
+- **Numbers, designations, units:** IBM Plex Mono with `tabular-nums`.
+- **Body text and sentences:** Inter, sentence case.
+- **Labels/eyebrows:** small Plex Mono uppercase, `--subtle`.
+- Remove `font-mono` from `PageLayout` and the blanket `uppercase tracking-wider font-bold`.
+- Fonts: Google Fonts, `IBM Plex Mono` (400–700) and `Inter` (400–600).
+
+## 4. Header
+
+The current header has the right content but read as buttons ("Upcoming approaches" had no data).
+Keep the title and tagline; turn the pills into telemetry readouts.
+
+**Desktop: option B (masthead + telemetry panel)**
+- Slim nav bar on top: Dashboard · Sky watch · Catalog · Alert levels (active item underlined in
+  `--link`), "Open data · NASA JPL" on the right.
+- Masthead: satellite icon + "NEAR-EARTH OBJECTS MONITOR" (h1) + tagline
+  "Real-time asteroid tracking · powered by NASA NeoWs".
+- Right side: a corner-bracket panel titled `// Telemetry` with rows:
+  Tracking window, Upcoming (`5 · 3 PHA`), Feed (`NASA NEOWS`), Status (`● LIVE · 2m ago`), UTC clock.
+
+**Mobile: M1 (collapsed telemetry)**
+- Compact bar: icon + "NEO MONITOR" (h1) + "Real-time asteroid tracking", menu button.
+- One-line status strip: `● LIVE · DEC 19–25 · 5 UPCOMING` + a `Telemetry ▾` button
+  (`aria-expanded`) that expands the same telemetry panel as desktop.
+- Goal: the alert card and the top of Sky Watch are visible on first load (390 × 844).
+
+## 5. Alert card: option A (big number + tint)
+
+- Hero level number (large, Plex Mono, level colour), with the level name, a 1–5 meter and a
+  "How alert levels work →" link.
+- One sentence naming the trigger: "Closest potentially hazardous pass this week: (2019 OK), 158 m,
+  7.7 lunar distances on Wed, Dec 23."
+- 4-stat row: Tracked, Hazardous, Closest (LD), Fastest (km/s).
+- The whole card (number, border, faint background) takes the colour of the current level
+  (`--level-N`). Levels 1–2 are cool so a normal week looks calm.
+- No carousel in this card. The approaches table directly below lists everything.
+- Option B colours do **not** apply to this card.
+
+## 6. Alert level logic (`calculate-close-approach-alert.ts`)
+
+- Rename levels so each step describes distance:
+  1 Routine (> 0.1 AU) · 2 Tracked (0.05–0.1 AU) · 3 Close (< 0.05 AU) · 4 Very close (< 0.01 AU) ·
+  5 Inside the Moon's orbit (< 0.002 AU).
+- Remove the "like Torino Scale" comment.
+- `conditionLevel` runs 1 = critical … 5 = minimal, the opposite direction of the 1–5 score shown in
+  the UI. Flip it or remove it.
+- Note: the 0.05 AU threshold here is a miss distance; the PHA rule's 0.05 AU is an orbit-to-orbit
+  distance. Same number, different meaning. Don't label the bucket "NASA threshold".
+
+## 7. Hazard colours in data: option B (amber PHA)
+
+Applies to the **approaches table, approaches-per-day chart and size-vs-speed chart only.**
+- PHA: `--pha` amber. Chip "◆ PHA", bar segment, ◆ diamond markers.
+- Other: `--other` teal-grey. Chip "● Other", bar segment, ● circle markers.
+- The closest PHA distance in the table is highlighted in amber.
+
+## 8. Layout: what merged or was removed
+
+| Current block | Becomes | Why |
+| --- | --- | --- |
+| Header: title, subtitle + 3 pills | Nav bar + masthead + telemetry (section 4) | Pills looked like buttons |
+| Close approach alert (NOTABLE, giant 3, 3/5, explanation) | Alert card option A | Same fact said four ways |
+| Quick surveillance stats sidebar + "All systems nominal" | Merged into the alert card's 4-stat row | Sidebar ~2× taller than the left column; filler |
+| Close approaches carousel + "Time since approach" box | Merged into the close approaches table; countdown under each date | Carousel hid 4 of 5 objects |
+| Asteroid catalog card | Same close approaches table, with "Hazardous only" filter + units toggle | Two views of the same rows |
+| Observatory visibility scanner | Sky Watch card, one primary "Use my location" button | Two competing buttons, jargon title |
+| Approaches over time: avg tile + peak callout + inner frame | "Approaches per day": avg and peak as one line in the card header | Box in box |
+| Size vs. velocity: Largest + Fastest tiles + inner frame | "Size vs. speed" chart only | Fastest is in alert stats; Largest is in the table |
+
+Net: 7 cards become 5 (alert, Sky Watch, approaches table, approaches per day, size vs. speed).
+
+Mobile: the approaches table becomes a stacked list (top 3 + "All 5 →").
+
+## 9. Units, dates and numbers
+
+- One pipeline through `useUnitPreferences` for distance, size and speed; one `formatDate`.
+- Miss distance shown in LD (AU available); velocity in km/s everywhere (today the table uses km/h).
+- Same object shows the same units everywhere (today: 70.7 km vs 70,710 m).
+- Numeric table columns right-aligned with `tabular-nums`; units in headers or a consistent suffix.
+
+## 10. Charts
+
+- Approaches per day: `allowDecimals={false}` on the count axis, `maxBarSize`, stacked PHA/other
+  bars, dashed `ReferenceLine` for the daily average.
+- Size vs. speed: explicit log ticks (10 m · 100 m · 1 km · 10 km · 100 km), padded domain so points
+  aren't clipped, Y-axis label outside the plot, ◆ for PHA.
+
+## Out of scope / rejected
+
+- Copying Pizza Meter features (terminal feed, news ticker, DEFCON hero, glowing verdict text).
+- Red for PHAs (rejected as alarmist). Violet PHAs (option A) and colour-by-distance (option C) were
+  considered; amber (option B) was chosen.
+- Alert card carousel (option B) and split level panel (option C). Option A chosen.
+- Header option A (readout strip) and C (compact bar + status strip) on desktop; M2 (swipeable
+  readouts) on mobile.
+- Showing Torino ratings (needs NASA Sentry data; revisit as its own feature).
+
+## Suggested ticket slices (vertical, in order)
+
+1. Dark theme + tokens + `<Card>` panel style, proven on one card. Unblocks everything else.
+2. Header: desktop B + mobile M1 with the Telemetry toggle.
+3. Alert card option A + level rename in `calculate-close-approach-alert.ts`.
+4. Merge carousel + catalog into the approaches table, with option B colours.
+5. Approaches per day + size vs. speed with option B colours and the chart fixes.
+6. Units/dates pipeline (LD next to AU, single `formatDate`).
+
+## Updates from the spec review (Dec 21, 2026)
+
+Where this section and anything above disagree, this section wins. Terms are defined in `GLOSSARY.md`, and the reasons for the bigger decisions are in `docs/adr/`.
+
+The mocks use the 5 fixture objects. A real week has about 40 (40 objects and 3 PHAs for Dec 21–27, 2026), so check every layout with that many.
+
+**Naming (sections 5, 7, 8)**
+- "PHA" is the only short name, and "Potentially hazardous" is used where there is room. Never "Hazardous" alone.
+- The filter is "PHA only", an on/off button. The "Safe" filter state is removed. The PHA chip's tooltip must work by keyboard and touch.
+
+**Header (section 4)**
+- The nav has only Dashboard and Alert levels. No Sky watch or Catalog items.
+- Mobile has no menu button. The icon and "NEO MONITOR" link to the dashboard, beside an "Alert levels" link.
+- Status describes the NASA data only: green "● LIVE · 2m ago" when the last update worked and is under an hour old, otherwise grey "● DELAYED · 3h ago". Data refreshes every 30 minutes while the page is visible.
+- "Upcoming" and its PHA count include only passes that haven't happened yet.
+- Mobile Telemetry starts closed on every visit and isn't remembered. It is a real button (Enter or Space, `aria-expanded`), focus stays on it, the closed panel is fully hidden, the clock is never announced, and reduced motion is respected. On desktop the panel is always visible.
+
+**Alert card and levels (sections 5, 6)**
+- Level 5 starts at 1 LD (about 0.00257 AU), not 0.002 AU.
+- With no PHAs, the card is level 1 Routine with its own sentence, naming the closest object. Level 0 is removed.
+- The stats are Tracked, PHAs, Closest object and Fastest object. The last two count every object, not only PHAs.
+- No border pulse at any level. The level colours stay as listed in section 1.
+- Remove `conditionLevel`. It isn't inverted as section 6 says: it copies the 1–5 score, and only tests and a story use it.
+- When Sky Watch is off, which is the default, the card is full width on desktop. Treat this as a main layout. Hold the loading placeholder until the flag is known, for up to about a second.
+- The levels text on the alert levels page changes to match. Its asteroid size section is left alone (#110).
+
+**Close approaches table (section 8)**
+- Shows the next 10 upcoming passes (3 on mobile, in the same order), with a "Show all" button that expands in place. Passed objects appear only then. The filter searches every row.
+
+**Sky Watch (section 8)**
+- Restyle only: title, one sentence and one "Use my location" button, with a short message in the card if location is denied or fails. The equipment picker, "or enter a city" and the moon/dark row in the mock are not built.
+- Remove the two "enter manually" buttons, which do nothing today (#89 adds manual entry).
+
+**Units and dates (section 9)**
+- Asteroid dates, the tracking window and daily grouping use UTC, with a small "UTC" label in telemetry and on the table's date column. Sky Watch uses local time.
+- One remembered metric/imperial switch changes size (m/km or ft/mi) and speed (km/s or mi/s) across the page. This replaces "km/s everywhere". Miss distance is always LD, with AU below it on desktop.
+
+**Charts (section 10)**
+- Size vs. speed also appears on mobile: last, about 280px tall, tap for details, no name label. Fix #103 for both charts.
+
+**Other screens**
+- Loading, error, "no data", refresh notice, special event banner and footer get the new theme with no layout changes.
+
+**After the redesign**
+- Revisit the level colours: level 3 matches the PHA amber, levels 3 and 4 look alike, and level 5 is close to red.
+
+**Ticket slices (replaces the list above)**
+1. Theme, fonts and panel style, on every screen.
+2. Header, desktop and mobile, with live status and UTC dates. Fixes #101 and #102. Needs 1.
+3. Alert card, level changes and levels text. Removes the stats sidebar. Needs 1.
+4. Sky Watch card. Needs 1.
+5. Close approaches table. Replaces the carousel and catalog. Needs 1 and 2.
+6. Approaches per day chart, with the #103 fix. Needs 1 and 2.
+7. Size vs. speed chart, with the same fix. Needs 1.
+8. Metric/imperial switch. Needs 3, 5 and 7. Until then, users see metric sizes and LD.
