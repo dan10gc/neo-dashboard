@@ -218,11 +218,11 @@ export function SpecialEventBanner({
                 </animated.h3>
                 {event.isPotentiallyHazardous && (
                   <animated.span
-                    className="inline-flex items-center gap-1 rounded text-xs font-medium border border-pha/50 bg-pha/10 font-mono text-pha"
+                    className="inline-flex items-center gap-1 rounded text-xs font-medium border border-pha/50 bg-pha/10 font-mono uppercase text-pha"
                     style={badgeAnimation}
                   >
                     <AlertTriangle size={isExpanded ? 12 : 10} />
-                    HAZARDOUS
+                    Potentially hazardous
                   </animated.span>
                 )}
                 {!isExpanded && (

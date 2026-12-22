@@ -4,6 +4,7 @@ import posthog from "posthog-js";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { findLowContrastText } from "@/test/contrast";
 import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
 import { worker } from "@/test/mocks/browser";
 
@@ -38,6 +39,7 @@ it("shows a local fallback when one chunk fails and keeps the other sections", a
   ).toBeInTheDocument();
   expect(await screen.findByText("Asteroid Catalog")).toBeInTheDocument();
   expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(findLowContrastText()).toEqual([]);
   expect(captureException).toHaveBeenCalledOnce();
   expect(captureException).toHaveBeenCalledWith(
     expect.any(Error),
