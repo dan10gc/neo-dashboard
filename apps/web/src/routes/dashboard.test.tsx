@@ -1,19 +1,24 @@
-import type { QueryClient } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
+import {
+  refetchNeoData,
+  renderWithQueryClient,
+  setupDashboardTests,
+} from "@/test/dashboard";
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
 import { worker } from "@/test/mocks/browser";
+import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
 
 import { DashboardRoute } from "./dashboard";
 
-const NASA_FEED_URL = "https://api.nasa.gov/neo/rest/v1/feed";
-
 describe("DashboardRoute", () => {
   setupDashboardTests();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   const renderRoute = () =>
     renderWithQueryClient(
@@ -22,20 +27,12 @@ describe("DashboardRoute", () => {
       </MemoryRouter>
     );
 
-  const failNasaRequests = () =>
-    worker.use(
-      http.get(NASA_FEED_URL, () => new HttpResponse(null, { status: 500 }))
-    );
-
-  const refetchNeoData = (queryClient: QueryClient) =>
-    act(() => queryClient.refetchQueries({ queryKey: ["neoData"] }));
+  const failNasaRequests = () => worker.use(failingNeoFeed());
 
   it("keeps the dashboard on screen with a notice when a refetch fails", async () => {
+    vi.setSystemTime(new Date(2026, 0, 15, 14, 32));
     const { queryClient } = renderRoute();
     await screen.findByText("Object Designation");
-    queryClient.setQueryData(["neoData"], (data: unknown) => data, {
-      updatedAt: new Date(2026, 0, 15, 14, 32).getTime(),
-    });
 
     failNasaRequests();
     await refetchNeoData(queryClient);

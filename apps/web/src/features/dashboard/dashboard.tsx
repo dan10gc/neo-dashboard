@@ -130,7 +130,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
 
       {/* Header with connection status integrated into LIVE badge */}
       <Header
-        dateRange={data?.dateRange}
+        trackingWindow={data?.trackingWindow}
         isConnected={status.isConnected}
         reconnectAttempts={status.reconnectAttempts}
       />
