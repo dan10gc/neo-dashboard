@@ -13,7 +13,12 @@ export const RefreshErrorNotice = ({
   isRetrying,
   onRetry,
 }: RefreshErrorNoticeProps) => {
-  const updatedTime = new Date(dataUpdatedAt).toLocaleTimeString("en-US", {
+  // This is when the user's browser fetched the data, so it's in local time,
+  // unlike the asteroid dates
+  const updatedAt = new Date(dataUpdatedAt);
+  const isFromToday = updatedAt.toDateString() === new Date().toDateString();
+  const updatedTime = updatedAt.toLocaleString(undefined, {
+    ...(!isFromToday && { month: "short", day: "numeric" }),
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",

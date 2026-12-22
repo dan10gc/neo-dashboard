@@ -1,3 +1,5 @@
+import { formatUtcDate } from "@/lib/dates";
+
 interface ApproachDetailProps {
   currentApproach: {
     name: string;
@@ -28,9 +30,7 @@ export const ApproachDetail = ({ currentApproach }: ApproachDetailProps) => {
             Approach Date
           </div>
           <div className="text-sm font-mono text-zinc-300">
-            {new Date(
-              currentApproach.epoch_date_close_approach
-            ).toLocaleDateString("en-US", {
+            {formatUtcDate(currentApproach.epoch_date_close_approach, {
               month: "long",
               day: "numeric",
               year: "numeric",

@@ -1,13 +1,17 @@
 import { Satellite } from "lucide-react"
 
+import { formatUtcDate } from "@/lib/dates";
+
 interface HeaderProps {
   dateRange?: {
-    startDate: string | null;
-    endDate: string | null;
+    startDate: string;
+    endDate: string;
   };
   isConnected?: boolean;
   reconnectAttempts?: number;
 }
+
+const DATE_FORMAT = { month: "short", day: "numeric", year: "numeric" } as const;
 
 export const Header = ({ dateRange, isConnected = true, reconnectAttempts = 0 }: HeaderProps) => {
     return (
@@ -24,25 +28,12 @@ export const Header = ({ dateRange, isConnected = true, reconnectAttempts = 0 }:
         <div className="mt-4 flex gap-3 flex-wrap">
           <div className="inline-block bg-zinc-800/50 px-4 py-2 rounded-sm border-2 border-zinc-700 text-zinc-400 uppercase text-xs tracking-wider font-bold">
             TRACKING:{" "}
-            {dateRange && dateRange.startDate &&
-              new Date(dateRange.startDate)
-                .toLocaleDateString("en-US", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })
-                .replace(",", "")
-                .toUpperCase()}{" "}
-            {dateRange && dateRange.startDate && dateRange.endDate && "- "}
-            {dateRange && dateRange.endDate &&
-              new Date(dateRange.endDate)
-                .toLocaleDateString("en-US", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })
-                .replace(",", "")
-                .toUpperCase()}
+            {dateRange && (
+              <>
+                {formatUtcDate(dateRange.startDate, DATE_FORMAT)} -{" "}
+                {formatUtcDate(dateRange.endDate, DATE_FORMAT)}
+              </>
+            )}
             {!dateRange && <span className="animate-pulse">...</span>}
           </div>
           <div className="inline-block bg-zinc-800/50 px-4 py-2 rounded-sm border-2 border-cyan-700/50 text-cyan-400 uppercase text-xs tracking-wider font-bold">

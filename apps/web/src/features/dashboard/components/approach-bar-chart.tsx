@@ -12,6 +12,7 @@ import {
 } from "recharts";
 
 import { trackEvent } from "@/lib/analytics";
+import { formatUtcDate } from "@/lib/dates";
 
 // Animated decimal number component (for averages)
 function AnimatedDecimal({
@@ -62,15 +63,9 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
     data[0]
   );
 
-  // Format date to show just month/day
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  };
-
   const formattedData = data.map((item) => ({
     ...item,
-    dateFormatted: formatDate(item.date),
+    dateFormatted: formatUtcDate(item.date),
   }));
 
   // Track chart interactions
@@ -122,7 +117,7 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
             <span className="font-bold uppercase tracking-wider">
               Peak Activity:
             </span>{" "}
-            {formatDate(peakDay.date)} with {peakDay.total} approaches
+            {formatUtcDate(peakDay.date)} with {peakDay.total} approaches
             {peakDay.hazardous > 0 && (
               <span className="text-yellow-400">
                 {" "}

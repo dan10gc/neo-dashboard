@@ -8,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatUtcDate } from "@/lib/dates";
 
 interface NEO {
   id: string;
@@ -120,6 +121,12 @@ export const columns: ColumnDef<NEO>[] = [
   {
     accessorKey: "close_approach_date",
     header: "Close Approach Date",
+    cell: ({ row }) =>
+      formatUtcDate(row.original.close_approach_date, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
   },
   
 ];
