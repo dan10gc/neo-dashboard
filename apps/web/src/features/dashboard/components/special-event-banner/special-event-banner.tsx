@@ -184,15 +184,17 @@ export function SpecialEventBanner({
           />
         )}
 
-        {/* Animated background pulse for expanded critical events */}
+        {/* Animated background pulse for expanded critical events. The gradient sets
+            the strength, as the animation overrides opacity. At 10%, the labels
+            over it have a contrast of about 5:1 */}
         {event.priority === "critical" && !isPast && isExpanded && (
           <div
-            className="absolute inset-0 opacity-20 animate-pulse"
+            className="absolute inset-0 animate-pulse"
             style={{
               background: `radial-gradient(circle at 50% 50%, ${
                 event.isPotentiallyHazardous
-                  ? "var(--pha)"
-                  : "var(--link)"
+                  ? "color-mix(in srgb, var(--pha) 10%, transparent)"
+                  : "color-mix(in srgb, var(--link) 10%, transparent)"
               } 0%, transparent 70%)`,
             }}
           />
