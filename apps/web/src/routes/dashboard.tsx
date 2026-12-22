@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Header } from "@/features/dashboard/components/header";
 import { RefreshErrorNotice } from "@/features/dashboard/components/refresh-error-notice";
 
 import { Dashboard } from "../features/dashboard/dashboard";
@@ -98,8 +99,13 @@ export function DashboardRoute() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <Header
+        data={data}
+        dataUpdatedAt={dataUpdatedAt}
+        updateFailed={error !== null}
+      />
       {/* Main Dashboard Container */}
-      <div className="container mx-auto px-6 py-8">
+      <div className="container mx-auto px-6 py-6 lg:py-8">
         {/* Always rendered so screen readers announce the notice when it appears */}
         <div role="status">
           {error && (

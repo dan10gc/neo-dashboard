@@ -16,7 +16,6 @@ import { readStorage, writeStorage } from "@/lib/storage";
 import type { SpecialEvent } from "@/types/special-events";
 
 import { CloseApproachAssessment } from "./components/close-approach-assessment/close-approach-assessment";
-import { Header } from "./components/header";
 import { NextCloseApproach } from "./components/next-close-approach/next-close-approach";
 import {
   ChartSkeleton,
@@ -42,7 +41,7 @@ interface DashboardProps {
 
 export const Dashboard = ({ data, isLoading }: DashboardProps) => {
   // connect to SSE stream for real-time updates
-  const { status } = useSpecialEventsSSE();
+  useSpecialEventsSSE();
 
   // Sky Watch is behind the "sky-watch" feature flag
   const skyWatchEnabled = useSkyWatchEnabled();
@@ -127,13 +126,6 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           />
         </animated.div>
       )}
-
-      {/* Header with connection status integrated into LIVE badge */}
-      <Header
-        trackingWindow={data?.trackingWindow}
-        isConnected={status.isConnected}
-        reconnectAttempts={status.reconnectAttempts}
-      />
 
       {/* ACTIVE LAYOUT: Compact Threat + Next Approach + Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">

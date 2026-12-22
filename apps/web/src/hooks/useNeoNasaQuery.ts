@@ -118,6 +118,7 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  * **Key Features**:
  * - Enforces 2.5 second minimum loader display for better UX
  * - Caches data for 5 minutes to reduce API calls
+ * - Refetches every 30 minutes while the page is visible
  * - Provides transformed data ready for charts and tables
  * - Includes the tracking window for display
  *
@@ -148,6 +149,8 @@ export const useNeoDataQuery = () => {
     queryKey: ["neoData"],
     queryFn: fetchNeoData,
     staleTime: 1000 * 60 * 5, // Data fresh for 5 minutes,
+    // Paused while the page is hidden. Showing it again refetches stale data
+    refetchInterval: 1000 * 60 * 30,
     select({ trackingWindow, response: data }) {
       const totalAsteroids = getTotalAsteroids(data);
       const totalHazardous = getTotalHazardousAsteroids(data);

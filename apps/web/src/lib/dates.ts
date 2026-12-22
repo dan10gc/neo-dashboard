@@ -20,3 +20,31 @@ export const formatUtcDate = (
   }
 ) =>
   new Date(date).toLocaleDateString(undefined, { ...options, timeZone: "UTC" });
+
+/**
+ * Formats two asteroid dates as one range in the browser's language, e.g.
+ * "Dec 19 – 25", or "Dec 19 – 25, 2026" with `DATE_WITH_YEAR`.
+ */
+export const formatUtcDateRange = (
+  start: string,
+  end: string,
+  options: Omit<Intl.DateTimeFormatOptions, "timeZone"> = {
+    month: "short",
+    day: "numeric",
+  }
+) => {
+  // `formatRange` always adds the years when they differ
+  const crossesYears = start.slice(0, 4) !== end.slice(0, 4);
+  if (crossesYears && !options.year) {
+    return `${formatUtcDate(start, options)} – ${formatUtcDate(end, options)}`;
+  }
+
+  return new Intl.DateTimeFormat(undefined, {
+    ...options,
+    timeZone: "UTC",
+  }).formatRange(new Date(start), new Date(end));
+};
+
+/** Formats a Unix timestamp in ms as a UTC time, e.g. "02:04:12" */
+export const formatUtcTime = (timestamp: number) =>
+  new Date(timestamp).toISOString().slice(11, 19);

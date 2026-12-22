@@ -1,8 +1,13 @@
 import { act, fireEvent, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
-import { renderDashboard, setupDashboardTests } from "@/test/dashboard";
+import {
+  mockActiveEvents,
+  renderDashboard,
+  setupDashboardTests,
+} from "@/test/dashboard";
+import { mockSpecialEvent1 } from "@/test/fixtures/specialEvents";
 
 // Stand-ins for the heavy sections, which count how often they render
 const sectionRenders = vi.hoisted(() => ({ count: 0 }));
@@ -20,6 +25,7 @@ vi.mock("./lazy-sections", async (importOriginal) => {
 });
 
 setupDashboardTests();
+beforeEach(() => mockActiveEvents([mockSpecialEvent1]));
 
 afterEach(() => {
   localStorage.clear();
@@ -27,10 +33,10 @@ afterEach(() => {
 });
 
 // Wait out everything that re-renders the dashboard after it mounts: the chunks,
-// the stream connecting, the events request and the animations
+// the stream connecting and sending its event, and the animations
 const settle = async () => {
   await act(() => vi.dynamicImportSettled());
-  await act(() => vi.waitFor(() => screen.getByText("LIVE")));
+  await act(() => vi.waitFor(() => screen.getByText(mockSpecialEvent1.name)));
   await act(() => vi.advanceTimersByTimeAsync(5_000));
 };
 
