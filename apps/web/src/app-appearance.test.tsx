@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, configure, fireEvent, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +16,10 @@ import { worker } from "@/test/mocks/browser";
 import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
 
 import App from "./App";
+
+// Loading and drawing the whole app with 40 objects can take longer than the
+// default second on a slow machine, such as CI
+configure({ asyncUtilTimeout: 10_000 });
 
 const MOBILE = [390, 844] as const;
 const DESKTOP = [1280, 900] as const;
