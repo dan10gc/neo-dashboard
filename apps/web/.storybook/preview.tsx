@@ -65,11 +65,7 @@ const preview: Preview = {
       values: [
         {
           name: "dark",
-          value: "#18181b",
-        },
-        {
-          name: "light",
-          value: "#ffffff",
+          value: "#0a0b0f",
         },
       ],
     },

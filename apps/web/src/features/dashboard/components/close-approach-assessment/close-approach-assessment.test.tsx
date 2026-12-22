@@ -89,6 +89,25 @@ describe("CloseApproachAssessment", () => {
   });
 
   describe("Alert Level Styling", () => {
+    it.each<Partial<CloseApproachAssessmentData>>([
+      { totalScore: 2, closeApproachLevel: "TRACKED" },
+      { totalScore: 5, closeApproachLevel: "NOTEWORTHY" },
+    ])("keeps the level's border colour at score $totalScore", async (level) => {
+      const { container } = renderComponent(createMockAssessment(level));
+      const card = container.firstChild as HTMLElement;
+
+      // Long enough for the pulse at scores 3 to 5 to reach its peak
+      const colors = new Set<string>();
+      const end = performance.now() + 600;
+      while (performance.now() < end) {
+        colors.add(getComputedStyle(card).borderColor);
+        await new Promise(requestAnimationFrame);
+      }
+
+      expect(colors).not.toContain("rgb(27, 52, 66)"); // the plain panel border
+      expect(colors).not.toContain("rgb(242, 244, 248)"); // an invalid colour
+    });
+
     it("should apply NOTEWORTHY styling for high scores", () => {
       const assessment = createMockAssessment({
         totalScore: 5,
@@ -97,7 +116,7 @@ describe("CloseApproachAssessment", () => {
       const { container } = renderComponent(assessment);
 
       const card = container.firstChild as HTMLElement;
-      expect(card).toHaveClass("bg-orange-950/30", "border-orange-700/50");
+      expect(card).toHaveClass("bg-level-5/5");
     });
 
     it("should apply NOTABLE styling for moderate scores", () => {
@@ -108,7 +127,7 @@ describe("CloseApproachAssessment", () => {
       const { container } = renderComponent(assessment);
 
       const card = container.firstChild as HTMLElement;
-      expect(card).toHaveClass("bg-yellow-950/30", "border-yellow-700/50");
+      expect(card).toHaveClass("bg-level-3/5");
     });
 
     it("should apply TRACKED styling", () => {
@@ -119,7 +138,7 @@ describe("CloseApproachAssessment", () => {
       const { container } = renderComponent(assessment);
 
       const card = container.firstChild as HTMLElement;
-      expect(card).toHaveClass("bg-blue-950/30", "border-blue-700/50");
+      expect(card).toHaveClass("bg-level-2/5");
     });
 
     it("should apply ROUTINE styling for low scores", () => {
@@ -130,7 +149,7 @@ describe("CloseApproachAssessment", () => {
       const { container } = renderComponent(assessment);
 
       const card = container.firstChild as HTMLElement;
-      expect(card).toHaveClass("bg-green-950/30", "border-green-700/50");
+      expect(card).toHaveClass("bg-level-1/5");
     });
   });
 

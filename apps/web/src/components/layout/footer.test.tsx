@@ -169,7 +169,7 @@ describe("Footer", () => {
       renderFooter("/");
 
       const navSection = screen.getByRole("link", { name: /Understanding Alerts/i }).parentElement;
-      expect(navSection).toHaveClass("border-b", "border-zinc-800");
+      expect(navSection).toHaveClass("border-b", "border-border");
     });
 
     it("should render footer info section", () => {

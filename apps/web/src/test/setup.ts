@@ -1,7 +1,17 @@
 import * as matchers from "@testing-library/jest-dom/matchers";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
 
+import indexHtml from "../../index.html?raw";
+
 import { worker } from "./mocks/browser";
+
+import "../index.css";
+
+// Tests have their own page, so give it the app's theme class
+document.documentElement.className = new DOMParser().parseFromString(
+  indexHtml,
+  "text/html"
+).documentElement.className;
 
 // Extend Vitest's expect with @testing-library/jest-dom matchers
 expect.extend(matchers);

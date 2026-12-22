@@ -198,7 +198,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
               name="approach-bar-chart"
               skeleton={<ChartSkeleton variant="bar" />}
             >
-              <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+              <Card className="p-6">
                 <ApproachBarChart data={data?.asteroidCountsByDate} />
               </Card>
             </LazySection>
@@ -213,7 +213,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
               name="size-velocity-scatter"
               skeleton={<ChartSkeleton variant="scatter" />}
             >
-              <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+              <Card className="p-6">
                 <SizeVelocityScatter data={data?.sizeVelocityData} />
               </Card>
             </LazySection>
@@ -227,7 +227,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           <TableSkeleton />
         ) : (
           <LazySection name="asteroid-table" skeleton={<TableSkeleton />}>
-            <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+            <Card className="p-6">
               <AsteroidTable data={data?.asteroidTableData || []} />
             </Card>
           </LazySection>

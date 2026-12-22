@@ -23,14 +23,14 @@ describe("StatsCard", () => {
     render(<StatsCard label="Hazardous" value={5} isHazard />);
 
     const valueElement = screen.getByText("5");
-    expect(valueElement).toHaveClass("text-red-500");
+    expect(valueElement).toHaveClass("text-pha");
   });
 
   it("should apply default styling when isHazard is false", () => {
     render(<StatsCard label="Total" value={10} />);
 
     const valueElement = screen.getByText("10");
-    expect(valueElement).toHaveClass("text-sky-400");
+    expect(valueElement).toHaveClass("text-foreground");
   });
 
   it("should render tooltip icon when tooltip prop is provided", () => {
@@ -118,7 +118,7 @@ describe("StatsCard", () => {
 
     const container = screen.getByText("Hazardous").parentElement;
     const svg = container?.querySelector("svg");
-    expect(svg).toHaveClass("text-red-400");
+    expect(svg).toHaveClass("text-pha");
   });
 
   it("should apply default color to icon when isHazard is false", () => {
@@ -126,6 +126,6 @@ describe("StatsCard", () => {
 
     const container = screen.getByText("Total").parentElement;
     const svg = container?.querySelector("svg");
-    expect(svg).toHaveClass("text-sky-400");
+    expect(svg).toHaveClass("text-bracket");
   });
 });

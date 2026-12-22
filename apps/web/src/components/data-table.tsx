@@ -49,18 +49,18 @@ export const DataTable = <TData, TValue>({
     <div className="space-y-4">
       {/* Filter Status Bar */}
       {hasActiveFilters && (
-        <div className="flex items-center justify-between bg-cyan-950/30 border border-cyan-700/50 p-3 rounded-sm">
+        <div className="flex items-center justify-between bg-background/50 border border-border p-3 rounded-sm">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-cyan-400 font-mono uppercase tracking-wider font-bold">
+            <span className="text-xs text-foreground font-mono uppercase tracking-wider font-bold">
               Active Filters:
             </span>
-            <span className="text-xs text-zinc-400 font-mono">
+            <span className="text-xs text-muted-foreground font-mono">
               Showing {filteredRowCount} of {totalRowCount} objects
             </span>
           </div>
           <button
             onClick={() => table.resetColumnFilters()}
-            className="flex items-center gap-1 px-3 py-1 bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 rounded-sm text-xs text-zinc-300 font-mono uppercase tracking-wider transition-colors"
+            className="flex items-center gap-1 px-3 py-1 bg-secondary hover:bg-input/50 border border-input rounded-sm text-xs text-muted-foreground font-mono uppercase tracking-wider transition-colors"
           >
             <X className="h-3 w-3" />
             Clear Filters

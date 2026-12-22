@@ -31,18 +31,16 @@ export const StatsCard = ({
 }: StatsCardProps) => {
   return (
     <Card
-      className={`bg-zinc-800/50 p-6 rounded-sm border-2 ${
-        isHazard ? "border-red-800/50" : "border-zinc-700"
-      }`}
+      className="p-6"
     >
       <div className="flex items-center gap-2 mb-2">
         {Icon && (
           <Icon
             size={18}
-            className={isHazard ? "text-red-400" : "text-sky-400"}
+            className={isHazard ? "text-pha" : "text-bracket"}
           />
         )}
-        <p className="text-zinc-300 font-bold text-md uppercase tracking-wider">
+        <p className="font-mono text-muted-foreground font-bold text-md uppercase tracking-wider">
           {label}
         </p>
         {tooltip && (
@@ -51,11 +49,11 @@ export const StatsCard = ({
               <TooltipTrigger asChild>
                 <HelpCircle
                   size={16}
-                  className="text-zinc-400 hover:text-zinc-200 cursor-help transition-colors"
+                  className="text-muted-foreground hover:text-foreground cursor-help transition-colors"
                   data-testid="tooltip-icon"
                 />
               </TooltipTrigger>
-              <TooltipContent className="bg-sky-600 text-white border-2 border-sky-500">
+              <TooltipContent>
                 <p className="font-bold text-xs">{tooltip}</p>
               </TooltipContent>
             </Tooltip>
@@ -63,8 +61,8 @@ export const StatsCard = ({
         )}
       </div>
       <p
-        className={`text-4xl font-bold ${
-          isHazard ? "text-red-500" : "text-sky-400"
+        className={`font-mono text-4xl font-bold ${
+          isHazard ? "text-pha" : "text-foreground"
         }`}
       >
         {value}

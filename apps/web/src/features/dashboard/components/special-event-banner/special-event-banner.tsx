@@ -108,45 +108,22 @@ export function SpecialEventBanner({
 
   const Icon = iconMap[event.type];
 
-  // Color scheme based on priority and type
+  // PHA events use the PHA colour, as in the table
   const getColorClasses = () => {
     if (event.isPotentiallyHazardous) {
       return {
-        border: "border-yellow-500/50",
-        bg: "bg-yellow-950/20",
-        icon: "text-yellow-400",
-        text: "text-yellow-100",
-        badge: "bg-yellow-500/20 text-yellow-300 border-yellow-500/30",
+        border: "border-pha/50",
+        bg: "bg-pha/5",
+        icon: "text-pha",
+        badge: "bg-pha/10 text-pha border-pha/50",
       };
     }
 
-    if (event.type === "interstellar_object") {
-      return {
-        border: "border-purple-500/50",
-        bg: "bg-purple-950/20",
-        icon: "text-purple-400",
-        text: "text-purple-100",
-        badge: "bg-purple-500/20 text-purple-300 border-purple-500/30",
-      };
-    }
-
-    if (event.type === "comet") {
-      return {
-        border: "border-cyan-500/50",
-        bg: "bg-cyan-950/20",
-        icon: "text-cyan-400",
-        text: "text-cyan-100",
-        badge: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
-      };
-    }
-
-    // Default for other types
     return {
-      border: "border-blue-500/50",
-      bg: "bg-blue-950/20",
-      icon: "text-blue-400",
-      text: "text-blue-100",
-      badge: "bg-blue-500/20 text-blue-300 border-blue-500/30",
+      border: "border-link/50",
+      bg: "bg-link/5",
+      icon: "text-link",
+      badge: "bg-link/10 text-link border-link/50",
     };
   };
 
@@ -184,7 +161,7 @@ export function SpecialEventBanner({
       `}</style>
       <div
         className={`
-          relative overflow-hidden rounded-lg border-2
+          relative overflow-hidden rounded-md border
           ${colors.border} ${colors.bg}
           backdrop-blur-sm
         `}
@@ -192,14 +169,14 @@ export function SpecialEventBanner({
         {/* Animated gradient border pulse for collapsed new events */}
         {shouldShowNewPulse && !isPast && (
           <div
-            className="absolute inset-0 rounded-lg pointer-events-none animate-pulse"
+            className="absolute inset-0 rounded-md pointer-events-none animate-pulse"
             style={{
               background: `linear-gradient(90deg,
               transparent 0%,
               ${
                 event.isPotentiallyHazardous
-                  ? "rgba(234, 179, 8, 0.15)"
-                  : "rgba(168, 85, 247, 0.15)"
+                  ? "color-mix(in srgb, var(--pha) 15%, transparent)"
+                  : "color-mix(in srgb, var(--link) 15%, transparent)"
               } 50%,
               transparent 100%)`,
               animation: "shimmer 3s ease-in-out infinite",
@@ -214,8 +191,8 @@ export function SpecialEventBanner({
             style={{
               background: `radial-gradient(circle at 50% 50%, ${
                 event.isPotentiallyHazardous
-                  ? "rgb(234, 179, 8)"
-                  : "rgb(168, 85, 247)"
+                  ? "var(--pha)"
+                  : "var(--link)"
               } 0%, transparent 70%)`,
             }}
           />
@@ -234,14 +211,14 @@ export function SpecialEventBanner({
             <div className="flex-1 flex items-center justify-between gap-4 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <animated.h3
-                  className={`font-bold ${colors.text}`}
+                  className="font-mono font-semibold text-foreground"
                   style={titleAnimation}
                 >
                   {event.name}
                 </animated.h3>
                 {event.isPotentiallyHazardous && (
                   <animated.span
-                    className="inline-flex items-center gap-1 rounded text-xs font-medium bg-yellow-500/20 text-yellow-300 border border-yellow-500/30"
+                    className="inline-flex items-center gap-1 rounded text-xs font-medium border border-pha/50 bg-pha/10 font-mono text-pha"
                     style={badgeAnimation}
                   >
                     <AlertTriangle size={isExpanded ? 12 : 10} />
@@ -249,7 +226,7 @@ export function SpecialEventBanner({
                   </animated.span>
                 )}
                 {!isExpanded && (
-                  <span className="text-xs text-zinc-400">
+                  <span className="font-mono text-xs text-muted-foreground">
                     {isPast
                       ? "Past Event"
                       : isToday
@@ -263,13 +240,13 @@ export function SpecialEventBanner({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={toggleExpanded}
-                  className={`flex items-center gap-2 p-1.5 rounded hover:bg-white/10 transition-colors ${colors.icon}`}
+                  className={`flex items-center gap-2 p-1.5 rounded hover:bg-accent transition-colors ${colors.icon}`}
                   aria-label={
                     isExpanded ? "Collapse details" : "Expand details"
                   }
                 >
                   {!isExpanded && (
-                    <span className="text-xs text-zinc-500 hidden sm:inline">
+                    <span className="text-xs text-subtle hidden sm:inline">
                       Expand
                     </span>
                   )}
@@ -282,7 +259,7 @@ export function SpecialEventBanner({
                   <button
                     onClick={handleDismiss}
                     className={`
-                    shrink-0 p-1 rounded hover:bg-white/10
+                    shrink-0 p-1 rounded hover:bg-accent
                     transition-colors ${colors.icon}
                   `}
                     aria-label="Dismiss notification"
@@ -299,12 +276,12 @@ export function SpecialEventBanner({
             {/* Badges Row */}
             <div className="flex items-center gap-2 flex-wrap mb-3 ml-11">
               <span
-                className={`px-2 py-0.5 rounded text-xs font-medium border ${colors.badge}`}
+                className={`px-2 py-0.5 rounded text-xs font-mono border ${colors.badge}`}
               >
                 {event.type.replace("_", " ").toUpperCase()}
               </span>
               <span
-                className={`px-2 py-0.5 rounded text-xs font-medium border ${colors.badge}`}
+                className={`px-2 py-0.5 rounded text-xs font-mono border ${colors.badge}`}
               >
                 {event.origin.replace("_", " ").toUpperCase()}
               </span>
@@ -312,27 +289,27 @@ export function SpecialEventBanner({
 
             {/* Description */}
             <div className="ml-11">
-              <p className="text-sm text-zinc-300 mb-4">{event.description}</p>
+              <p className="text-sm text-muted-foreground mb-4">{event.description}</p>
 
               {/* Details Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                 <div>
-                  <span className="text-zinc-500 block">Distance</span>
-                  <span className={`font-semibold ${colors.text}`}>
+                  <span className="eyebrow block">Distance</span>
+                  <span className="font-mono text-foreground">
                     {formatDistance()}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-zinc-500 block">Event Date</span>
-                  <span className={`font-semibold ${colors.text}`}>
+                  <span className="eyebrow block">Event Date</span>
+                  <span className="font-mono text-foreground">
                     {formatUtcDate(event.eventDate, DATE_WITH_YEAR)}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-zinc-500 block">Time Until</span>
-                  <span className={`font-semibold ${colors.text}`}>
+                  <span className="eyebrow block">Time Until</span>
+                  <span className="font-mono text-foreground">
                     {isPast
                       ? "Past Event"
                       : isToday
@@ -343,8 +320,8 @@ export function SpecialEventBanner({
 
                 {event.velocity && (
                   <div>
-                    <span className="text-zinc-500 block">Velocity</span>
-                    <span className={`font-semibold ${colors.text}`}>
+                    <span className="eyebrow block">Velocity</span>
+                    <span className="font-mono text-foreground">
                       {event.velocity.value.toLocaleString()}{" "}
                       {event.velocity.unit}
                     </span>
@@ -353,8 +330,8 @@ export function SpecialEventBanner({
 
                 {event.diameter && (
                   <div>
-                    <span className="text-zinc-500 block">Diameter</span>
-                    <span className={`font-semibold ${colors.text}`}>
+                    <span className="eyebrow block">Diameter</span>
+                    <span className="font-mono text-foreground">
                       {event.diameter.min.toFixed(1)}-
                       {event.diameter.max.toFixed(1)} {event.diameter.unit}
                     </span>
@@ -364,8 +341,8 @@ export function SpecialEventBanner({
 
               {/* Significance note if available */}
               {event.metadata?.significance && (
-                <div className="mt-3 pt-3 border-t border-white/10">
-                  <p className="text-xs text-zinc-400 italic">
+                <div className="mt-3 pt-3 border-t border-border">
+                  <p className="text-xs text-muted-foreground italic">
                     {event.metadata.significance}
                   </p>
                 </div>

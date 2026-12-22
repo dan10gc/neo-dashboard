@@ -1,0 +1,100 @@
+import { act, configure, fireEvent, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+
+import { findLowContrastText } from "@/test/contrast";
+import {
+  mockActiveEvents,
+  renderWithQueryClient,
+  setupDashboardTests,
+} from "@/test/dashboard";
+import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
+import { mockSpecialEvent1 } from "@/test/fixtures/specialEvents";
+import { worker } from "@/test/mocks/browser";
+import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
+
+import App from "./App";
+
+// Loading and drawing the whole app with 40 objects can take longer than the
+// default second on a slow machine, such as CI
+configure({ asyncUtilTimeout: 10_000 });
+
+const MOBILE = [390, 844] as const;
+const DESKTOP = [1280, 900] as const;
+
+const renderApp = (path = "/") =>
+  renderWithQueryClient(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>
+  );
+
+const renderLoadedDashboard = async () => {
+  renderApp();
+  await screen.findByText("Asteroid Catalog");
+  await screen.findByText("Size vs Velocity Distribution");
+  await act(() => vi.dynamicImportSettled());
+};
+
+describe("App appearance", () => {
+  setupDashboardTests();
+
+  beforeEach(() => {
+    worker.use(
+      http.get(NASA_FEED_URL, () => HttpResponse.json(mockNeoWeekResponse))
+    );
+  });
+
+  afterEach(async () => {
+    await page.viewport(414, 896);
+  });
+
+  describe("text contrast is at least 4.5:1", () => {
+    it("on the dashboard, with an event and Sky Watch", async () => {
+      vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
+      mockActiveEvents([mockSpecialEvent1]);
+      await page.viewport(...DESKTOP);
+      await renderLoadedDashboard();
+      fireEvent.click(await screen.findByLabelText("Expand details"));
+
+      expect(findLowContrastText()).toEqual([]);
+
+      fireEvent.click(screen.getByText("See What's Visible"));
+      await screen.findByText("Observable Asteroids Tonight");
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it("on the alert levels page, with every section open", async () => {
+      renderApp("/close-approach-info");
+      await screen.findByText("Understanding Close Approach Alerts");
+      for (const section of screen.getAllByRole("button", { expanded: false })) {
+        fireEvent.click(section);
+      }
+
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it("on the error screen", async () => {
+      worker.use(failingNeoFeed());
+      renderApp();
+      await screen.findByText("Data Fetch Failed");
+
+      expect(findLowContrastText()).toEqual([]);
+    });
+  });
+
+  it("puts the stats beside the alert card on desktop and below it on mobile", async () => {
+    const top = (text: string) =>
+      screen.getByText(text).getBoundingClientRect().top;
+
+    await page.viewport(...DESKTOP);
+    await renderLoadedDashboard();
+    expect(top("Quick Surveillance Stats")).toBeLessThan(top("Close Approaches"));
+
+    await act(() => page.viewport(...MOBILE));
+    expect(top("Quick Surveillance Stats")).toBeGreaterThan(top("Close Approaches"));
+    expect(document.documentElement.scrollWidth).toBe(MOBILE[0]);
+  });
+});

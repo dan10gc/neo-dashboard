@@ -33,12 +33,12 @@ const BAR_HEIGHTS = [55, 80, 65, 95, 45, 70, 60];
 
 export function ChartSkeleton({ variant }: ChartSkeletonProps) {
   return (
-    <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+    <Card className="p-6">
       <div>
         {/* Header */}
-        <div className="flex items-center gap-2 mb-6 pb-4 border-b-2 border-zinc-700">
+        <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border">
           <Skeleton className="h-5 w-5" />
-          <TextSkeleton className="text-sm font-bold">
+          <TextSkeleton className="text-base font-bold tracking-[0.12em]">
             {variant === "bar"
               ? "Close Approaches Over Time"
               : "Size vs Velocity Distribution"}
@@ -49,7 +49,7 @@ export function ChartSkeleton({ variant }: ChartSkeletonProps) {
 
         {/* Chart Area */}
         <div
-          className={`bg-zinc-900/30 rounded-sm border border-zinc-700/50 ${
+          className={`bg-background/50 rounded-sm border border-border ${
             variant === "bar" ? "p-4" : "p-2 sm:p-4"
           }`}
         >
@@ -68,7 +68,7 @@ export function ChartSkeleton({ variant }: ChartSkeletonProps) {
           </div>
 
           {/* Legend */}
-          <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-zinc-700/50">
+          <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
             {["Non-Hazardous", "Potentially Hazardous"].map((label) => (
               <div key={label} className="flex items-center gap-2">
                 <Skeleton className="w-3 h-3" />
@@ -86,7 +86,7 @@ function BarStats() {
   return (
     <>
       <div className="mb-6">
-        <div className="bg-zinc-900/50 p-4 rounded-sm border border-zinc-700/50 inline-block align-top">
+        <div className="bg-background/50 p-4 rounded-sm border border-border inline-block align-top">
           <TextSkeleton className="mb-1">
             Average Approaches Per Day
           </TextSkeleton>
@@ -109,7 +109,7 @@ function ScatterStats() {
       {["Largest Object", "Fastest Object"].map((label) => (
         <div
           key={label}
-          className="bg-zinc-900/50 p-3 sm:p-4 rounded-sm border border-zinc-700/50"
+          className="bg-background/50 p-3 sm:p-4 rounded-sm border border-border"
         >
           <div className="flex items-center gap-1 mb-1">
             <Skeleton className="h-3 w-3" />

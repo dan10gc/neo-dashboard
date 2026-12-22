@@ -3,9 +3,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function NextApproachSkeleton() {
   return (
-    <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+    <Card className="p-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6 pb-4 border-b-2 border-zinc-700">
+      <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
         <Skeleton className="h-4 w-48" />
       </div>
 
@@ -37,7 +37,7 @@ export function NextApproachSkeleton() {
       </div>
 
       {/* Countdown Section */}
-      <div className="bg-zinc-900/50 p-4 rounded-sm border border-cyan-700/50 mb-6">
+      <div className="bg-background/50 p-4 rounded-sm border border-border mb-6">
         <div className="flex items-center justify-center">
           <Skeleton className="h-16 w-48" />
         </div>
@@ -53,7 +53,7 @@ export function NextApproachSkeleton() {
       </div>
 
       {/* Navigation Buttons */}
-      <div className="flex items-center justify-between pt-4 border-t-2 border-zinc-700">
+      <div className="flex items-center justify-between pt-4 border-t border-border">
         <Skeleton className="h-8 w-24" />
         <Skeleton className="h-8 w-24" />
       </div>

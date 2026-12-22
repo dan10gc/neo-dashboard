@@ -15,10 +15,10 @@ export const ApproachDetail = ({ currentApproach }: ApproachDetailProps) => {
     <>
       {/* Asteroid Name */}
       <div className="mb-6">
-        <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2">
+        <div className="eyebrow mb-2">
           Object Designation
         </div>
-        <div className="text-2xl font-bold text-cyan-400 font-mono">
+        <div className="text-2xl font-bold text-foreground font-mono">
           {currentApproach.name}
         </div>
       </div>
@@ -26,10 +26,10 @@ export const ApproachDetail = ({ currentApproach }: ApproachDetailProps) => {
       <div className="space-y-3 mb-6">
         {/* Approach Date - Inline */}
         <div className="flex items-center justify-between">
-          <div className="text-xs text-zinc-500 uppercase tracking-wider">
+          <div className="eyebrow">
             Approach Date
           </div>
-          <div className="text-sm font-mono text-zinc-300">
+          <div className="text-sm font-mono text-foreground">
             {formatUtcDate(currentApproach.epoch_date_close_approach, {
               month: "long",
               day: "numeric",
@@ -40,14 +40,14 @@ export const ApproachDetail = ({ currentApproach }: ApproachDetailProps) => {
 
         {/* Miss Distance - Inline */}
         <div className="flex items-center justify-between">
-          <div className="text-xs text-zinc-500 uppercase tracking-wider">
+          <div className="eyebrow">
             Miss Distance
           </div>
           <div className="text-right">
-            <div className="text-sm font-mono text-zinc-300">
+            <div className="text-sm font-mono text-foreground">
               {currentApproach.miss_distance_km.toLocaleString()} km
             </div>
-            <div className="text-xs font-mono text-zinc-500">
+            <div className="text-xs font-mono text-subtle">
               ({currentApproach.miss_distance_au.toFixed(4)} AU)
             </div>
           </div>
@@ -55,10 +55,10 @@ export const ApproachDetail = ({ currentApproach }: ApproachDetailProps) => {
 
         {/* Velocity - Inline */}
         <div className="flex items-center justify-between">
-          <div className="text-xs text-zinc-500 uppercase tracking-wider">
+          <div className="eyebrow">
             Relative Velocity
           </div>
-          <div className="text-sm font-mono text-zinc-300">
+          <div className="text-sm font-mono text-foreground">
             {currentApproach.velocity.toLocaleString()} km/h
           </div>
         </div>

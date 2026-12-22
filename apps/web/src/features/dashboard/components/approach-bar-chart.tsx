@@ -49,7 +49,7 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
 
   if (!data || data.length === 0) {
     return (
-      <div className="h-64 flex items-center justify-center text-zinc-500">
+      <div className="h-64 flex items-center justify-center text-subtle">
         No data available
       </div>
     );
@@ -89,37 +89,37 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-6 pb-4 border-b-2 border-zinc-700">
-        <ChartBarStacked className="h-5 w-5 text-cyan-400" />
-        <h2 className="text-zinc-300 text-sm font-bold uppercase tracking-wider">
+      <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border">
+        <ChartBarStacked className="h-5 w-5 text-bracket" />
+        <h2 className="section-title">
           Close Approaches Over Time
         </h2>
       </div>
 
       <div className="mb-6">
-        <div className="bg-zinc-900/50 p-4 rounded-sm border border-cyan-700/50 inline-block">
-          <div className="text-xs text-zinc-500 uppercase tracking-wider mb-1">
+        <div className="bg-background/50 p-4 rounded-sm border border-border inline-block">
+          <div className="eyebrow mb-1">
             Average Approaches Per Day
           </div>
-          <div className="text-3xl font-bold text-cyan-400 font-mono">
+          <div className="text-3xl font-bold text-foreground font-mono">
             <AnimatedDecimal value={avgPerDay} decimals={1} />
           </div>
-          <div className="text-xs text-zinc-600 mt-1">
+          <div className="font-mono text-xs text-subtle mt-1">
             across {data.length} day{data.length !== 1 ? "s" : ""}
           </div>
         </div>
       </div>
 
       {/* Peak Activity Notice */}
-      <div className="bg-cyan-950/30 border border-cyan-700/50 p-3 rounded-sm mb-6">
+      <div className="bg-background/50 border border-border p-3 rounded-sm mb-6">
         <div className="flex items-start gap-2">
-          <div className="text-cyan-400 text-xs font-mono">
+          <div className="text-foreground text-xs font-mono">
             <span className="font-bold uppercase tracking-wider">
               Peak Activity:
             </span>{" "}
             {formatUtcDate(peakDay.date)} with {peakDay.total} approaches
             {peakDay.hazardous > 0 && (
-              <span className="text-yellow-400">
+              <span className="text-pha">
                 {" "}
                 ({peakDay.hazardous} potentially hazardous)
               </span>
@@ -129,7 +129,7 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
       </div>
 
       {/* Chart */}
-      <div className="bg-zinc-900/30 p-4 rounded-sm border border-zinc-700/50">
+      <div className="bg-background/50 p-4 rounded-sm border border-border">
         <ResponsiveContainer width="100%" height={400}>
           <BarChart
             data={formattedData}
@@ -139,59 +139,59 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
           >
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="#3f3f46"
+              stroke="var(--border)"
               vertical={false}
             />
             <XAxis
               dataKey="dateFormatted"
-              stroke="#71717a"
-              tick={{ fill: "#a1a1aa", fontSize: 11 }}
-              tickLine={{ stroke: "#52525b" }}
-              style={{ fontFamily: "monospace" }}
+              stroke="var(--border)"
+              tick={{ fill: "var(--subtle)", fontSize: 11 }}
+              tickLine={{ stroke: "var(--border)" }}
+              style={{ fontFamily: "var(--font-mono)" }}
             />
             <YAxis
-              stroke="#71717a"
-              tick={{ fill: "#a1a1aa", fontSize: 11 }}
-              tickLine={{ stroke: "#52525b" }}
-              style={{ fontFamily: "monospace" }}
+              stroke="var(--border)"
+              tick={{ fill: "var(--subtle)", fontSize: 11 }}
+              tickLine={{ stroke: "var(--border)" }}
+              style={{ fontFamily: "var(--font-mono)" }}
               label={{
                 value: "Approaches",
                 angle: -90,
                 position: "insideLeft",
                 style: {
-                  fill: "#a1a1aa",
+                  fill: "var(--subtle)",
                   fontSize: 11,
-                  fontFamily: "monospace",
+                  fontFamily: "var(--font-mono)",
                 },
               }}
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "#18181b",
-                border: "2px solid #3f3f46",
+                backgroundColor: "var(--popover)",
+                border: "1px solid var(--border)",
                 borderRadius: "2px",
-                fontFamily: "monospace",
+                fontFamily: "var(--font-mono)",
                 fontSize: "11px",
               }}
               labelStyle={{
-                color: "#e4e4e7",
+                color: "var(--foreground)",
                 fontWeight: "bold",
                 textTransform: "uppercase",
                 marginBottom: "4px",
               }}
-              itemStyle={{ color: "#e4e4e7", padding: "2px 0" }}
-              cursor={{ fill: "#27272a" }}
+              itemStyle={{ color: "var(--foreground)", padding: "2px 0" }}
+              cursor={{ fill: "var(--accent)" }}
             />
             <Bar
               dataKey="safe"
-              fill="#22c55e"
+              fill="var(--other)"
               name="Non-Hazardous"
               radius={[0, 0, 0, 0]}
               stackId="a"
             />
             <Bar
               dataKey="hazardous"
-              fill="#facc15"
+              fill="var(--pha)"
               name="Potentially Hazardous"
               radius={[2, 2, 0, 0]}
               stackId="a"
@@ -200,16 +200,16 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
         </ResponsiveContainer>
 
         {/* Legend */}
-        <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-zinc-700/50">
+        <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-green-500 rounded-sm"></div>
-            <span className="text-xs text-zinc-400 uppercase tracking-wider font-mono">
+            <div className="w-3 h-3 bg-other rounded-sm"></div>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider font-mono">
               Non-Hazardous
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-yellow-400 rounded-sm"></div>
-            <span className="text-xs text-zinc-400 uppercase tracking-wider font-mono">
+            <div className="w-3 h-3 bg-pha rounded-sm"></div>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider font-mono">
               Potentially Hazardous
             </span>
           </div>

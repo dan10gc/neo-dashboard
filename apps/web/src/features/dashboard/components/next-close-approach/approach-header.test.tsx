@@ -55,9 +55,9 @@ describe("ApproachHeader", () => {
 
       const badge = screen.getByText("PHA").closest("span");
       expect(badge).toHaveClass(
-        "border-yellow-500/50",
-        "bg-yellow-500/10",
-        "text-yellow-400"
+        "border-pha/50",
+        "bg-pha/10",
+        "text-pha"
       );
     });
 
@@ -128,20 +128,14 @@ describe("ApproachHeader", () => {
       render(<ApproachHeader {...defaultProps} />);
 
       const heading = screen.getByRole("heading", { level: 3 });
-      expect(heading).toHaveClass(
-        "text-zinc-300",
-        "text-sm",
-        "font-bold",
-        "uppercase",
-        "tracking-wider"
-      );
+      expect(heading).toHaveClass("section-title");
     });
 
     it("should apply correct styling to counter", () => {
       render(<ApproachHeader {...defaultProps} />);
 
       const counter = screen.getByText("1 / 5");
-      expect(counter).toHaveClass("text-xs", "text-zinc-500", "font-mono");
+      expect(counter).toHaveClass("text-xs", "text-subtle", "font-mono");
     });
   });
 });
