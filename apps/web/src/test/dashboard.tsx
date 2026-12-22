@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, vi } from "vitest";
@@ -58,6 +58,10 @@ export function renderWithQueryClient(ui: ReactElement) {
     ),
   };
 }
+
+/** Fetches the asteroid data again, as the dashboard does by itself. */
+export const refetchNeoData = (queryClient: QueryClient) =>
+  act(() => queryClient.refetchQueries({ queryKey: ["neoData"] }));
 
 /** Renders the dashboard as it is once the asteroid data has loaded. */
 export const renderDashboard = (data?: TransformedNeoData) =>

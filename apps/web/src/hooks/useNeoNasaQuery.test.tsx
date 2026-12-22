@@ -3,6 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
+import { NASA_FEED_URL } from "@/test/mocks/neo-feed";
 
 import { useNeoDataQuery } from "./useNeoNasaQuery";
 
@@ -70,15 +71,15 @@ describe("useNeoDataQuery", () => {
     expect(data?.threatAssessment).toBeDefined();
   });
 
-  it("should include date range metadata", async () => {
+  it("should include the tracking window", async () => {
     const { result } = renderHook(() => useNeoDataQuery(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     const data = result.current.data;
-    expect(data?.dateRange).toBeDefined();
-    expect(data?.dateRange.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/); // YYYY-MM-DD format
-    expect(data?.dateRange.endDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(data?.trackingWindow).toBeDefined();
+    expect(data?.trackingWindow.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/); // YYYY-MM-DD format
+    expect(data?.trackingWindow.endDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("should include raw API response", async () => {
@@ -98,7 +99,7 @@ describe("useNeoDataQuery", () => {
     const { http, HttpResponse } = await import("msw");
 
     worker.use(
-      http.get("https://api.nasa.gov/neo/rest/v1/feed", () => {
+      http.get(NASA_FEED_URL, () => {
         return new HttpResponse(null, { status: 500 });
       })
     );

@@ -1,4 +1,7 @@
 import { AlertTriangle } from "lucide-react";
+import { useEffect, useReducer } from "react";
+
+const REFRESH_INTERVAL = 60 * 1000;
 
 interface RefreshErrorNoticeProps {
   /** When the data on screen was last fetched (Unix timestamp in ms) */
@@ -13,6 +16,13 @@ export const RefreshErrorNotice = ({
   isRetrying,
   onRetry,
 }: RefreshErrorNoticeProps) => {
+  // The notice needs a date once the day changes, so keep it up to date
+  const [, refresh] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    const interval = setInterval(refresh, REFRESH_INTERVAL);
+    return () => clearInterval(interval);
+  }, []);
+
   // This is when the user's browser fetched the data, so it's in local time,
   // unlike the asteroid dates
   const updatedAt = new Date(dataUpdatedAt);

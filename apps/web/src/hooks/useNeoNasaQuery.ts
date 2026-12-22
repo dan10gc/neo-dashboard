@@ -16,15 +16,15 @@ import {
 import { getEnvVar } from "@/lib/utils";
 import type { NeoFeedResponse } from "@/types/neo";
 
-/** The window requested from NASA, as UTC calendar dates (YYYY-MM-DD) */
-interface DateRange {
+/** The tracking window requested from NASA, as UTC calendar dates (YYYY-MM-DD) */
+interface TrackingWindow {
   startDate: string;
   endDate: string;
 }
 
 /** NASA's response, with the window it was requested for */
 interface NeoFeed {
-  dateRange: DateRange;
+  trackingWindow: TrackingWindow;
   response: NeoFeedResponse;
 }
 
@@ -38,7 +38,7 @@ export interface TransformedNeoData {
   sizeVelocityData: ReturnType<typeof getSizeVelocityData>;
   nextApproaches: ReturnType<typeof getNextApproaches>;
   threatAssessment: ReturnType<typeof calculateThreatAssessment>;
-  dateRange: DateRange;
+  trackingWindow: TrackingWindow;
   data: NeoFeedResponse;
 }
 
@@ -48,9 +48,9 @@ export interface TransformedNeoData {
  *
  * @example
  * // If it is 2025-10-25 in UTC
- * getDateRange() // { startDate: "2025-10-25", endDate: "2025-10-31" }
+ * getTrackingWindow() // { startDate: "2025-10-25", endDate: "2025-10-31" }
  */
-const getDateRange = (): DateRange => {
+const getTrackingWindow = (): TrackingWindow => {
   const start = new Date();
   const end = new Date(start);
   end.setUTCDate(start.getUTCDate() + 6);
@@ -74,7 +74,7 @@ const getDateRange = (): DateRange => {
  * - Each asteroid's close_approach_data contains the exact date/time of closest approach
  * - The API groups results by date in the near_earth_objects object
  *
- * @returns Promise resolving to the requested dateRange and NASA's response, containing:
+ * @returns Promise resolving to the requested trackingWindow and NASA's response, containing:
  *  - near_earth_objects: Object keyed by date (YYYY-MM-DD) containing asteroid arrays
  *  - element_count: Total number of asteroids in the response
  *  - links: Pagination and self-reference links
@@ -89,10 +89,10 @@ const getDateRange = (): DateRange => {
  * // neoData.response.near_earth_objects["2025-10-26"] - asteroids approaching on Oct 26
  */
 const fetchNeoData = async (): Promise<NeoFeed> => {
-  const dateRange = getDateRange();
+  const trackingWindow = getTrackingWindow();
   const NASA_API_KEY = getEnvVar("VITE_NASA_API_KEY");
 
-  const url = `https://api.nasa.gov/neo/rest/v1/feed?start_date=${dateRange.startDate}&end_date=${dateRange.endDate}&api_key=${NASA_API_KEY}`;
+  const url = `https://api.nasa.gov/neo/rest/v1/feed?start_date=${trackingWindow.startDate}&end_date=${trackingWindow.endDate}&api_key=${NASA_API_KEY}`;
 
   const response = await fetch(url);
 
@@ -100,7 +100,7 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
     throw new Error("Network response was not ok");
   }
 
-  return { dateRange, response: await response.json() };
+  return { trackingWindow, response: await response.json() };
 };
 
 /**
@@ -119,7 +119,7 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  * - Enforces 2.5 second minimum loader display for better UX
  * - Caches data for 5 minutes to reduce API calls
  * - Provides transformed data ready for charts and tables
- * - Includes date range metadata for display
+ * - Includes the tracking window for display
  *
  * @returns React Query result object containing:
  *  - data: Transformed NEO data including:
@@ -131,7 +131,7 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  *    - asteroidCountsByDate: Daily counts grouped by hazard status
  *    - sizeVelocityData: Data points for size vs velocity scatter plot
  *    - nextApproaches: Next 5 closest approaches with countdown data
- *    - dateRange: { startDate, endDate } for UI display
+ *    - trackingWindow: { startDate, endDate } for UI display
  *    - data: Raw API response
  *  - isLoading: Boolean indicating if initial load is in progress
  *  - error: Error object if fetch failed
@@ -148,7 +148,7 @@ export const useNeoDataQuery = () => {
     queryKey: ["neoData"],
     queryFn: fetchNeoData,
     staleTime: 1000 * 60 * 5, // Data fresh for 5 minutes,
-    select({ dateRange, response: data }) {
+    select({ trackingWindow, response: data }) {
       const totalAsteroids = getTotalAsteroids(data);
       const totalHazardous = getTotalHazardousAsteroids(data);
       const largestAsteroid = getLargestAsteroid(data);
@@ -165,7 +165,7 @@ export const useNeoDataQuery = () => {
         sizeVelocityData: getSizeVelocityData(data),
         nextApproaches: getNextApproaches(data),
         threatAssessment,
-        dateRange,
+        trackingWindow,
         data,
       };
     },

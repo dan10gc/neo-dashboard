@@ -1,13 +1,16 @@
-import type { QueryClient } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
+import {
+  refetchNeoData,
+  renderWithQueryClient,
+  setupDashboardTests,
+} from "@/test/dashboard";
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
 import { worker } from "@/test/mocks/browser";
-import { NASA_FEED_URL } from "@/test/mocks/neo-feed";
+import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
 
 import { DashboardRoute } from "./dashboard";
 
@@ -24,13 +27,7 @@ describe("DashboardRoute", () => {
       </MemoryRouter>
     );
 
-  const failNasaRequests = () =>
-    worker.use(
-      http.get(NASA_FEED_URL, () => new HttpResponse(null, { status: 500 }))
-    );
-
-  const refetchNeoData = (queryClient: QueryClient) =>
-    act(() => queryClient.refetchQueries({ queryKey: ["neoData"] }));
+  const failNasaRequests = () => worker.use(failingNeoFeed());
 
   it("keeps the dashboard on screen with a notice when a refetch fails", async () => {
     vi.setSystemTime(new Date(2026, 0, 15, 14, 32));

@@ -9,6 +9,7 @@ import {
 import { useState } from "react";
 
 import { trackEvent } from "@/lib/analytics";
+import { DATE_WITH_YEAR, formatUtcDate } from "@/lib/dates";
 import type { SpecialEvent } from "@/types/special-events";
 
 interface SpecialEventBannerProps {
@@ -161,16 +162,6 @@ export function SpecialEventBanner({
       return `${(value / 1_000_000).toFixed(2)}M km`;
     }
     return `${value.toFixed(1)} ${unit}`;
-  };
-
-  // Format event date
-  const formatDate = () => {
-    const date = new Date(event.eventDate);
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
   };
 
   // Determine if we should show the "new" pulse animation
@@ -335,7 +326,7 @@ export function SpecialEventBanner({
                 <div>
                   <span className="text-zinc-500 block">Event Date</span>
                   <span className={`font-semibold ${colors.text}`}>
-                    {formatDate()}
+                    {formatUtcDate(event.eventDate, DATE_WITH_YEAR)}
                   </span>
                 </div>
 

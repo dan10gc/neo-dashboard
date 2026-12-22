@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { act, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -10,9 +9,15 @@ import {
   setLanguage,
   setTimeZone,
 } from "@/test/browser-settings";
-import { renderWithQueryClient, setupDashboardTests } from "@/test/dashboard";
+import {
+  mockActiveEvents,
+  refetchNeoData,
+  renderWithQueryClient,
+  setupDashboardTests,
+} from "@/test/dashboard";
+import { mockSpecialEvent1 } from "@/test/fixtures/specialEvents";
 import { worker } from "@/test/mocks/browser";
-import { mockNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
+import { failingNeoFeed, mockNeoFeed } from "@/test/mocks/neo-feed";
 
 import { DashboardRoute } from "./dashboard";
 
@@ -43,10 +48,8 @@ describe("Dashboard dates", () => {
   };
 
   const failRefresh = async (queryClient: QueryClient) => {
-    worker.use(
-      http.get(NASA_FEED_URL, () => new HttpResponse(null, { status: 500 }))
-    );
-    await act(() => queryClient.refetchQueries({ queryKey: ["neoData"] }));
+    worker.use(failingNeoFeed());
+    await refetchNeoData(queryClient);
     await screen.findByText(/Couldn't refresh/);
   };
 
@@ -170,6 +173,39 @@ describe("Dashboard dates", () => {
     expect(screen.getByText("21. Dezember 2026")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
       /Showing data from 19\. Dez\., 23:50/
+    );
+  });
+
+  it("add the day to a notice left open past local midnight", async () => {
+    await setTimeZone("America/Los_Angeles");
+    vi.setSystemTime(new Date("2026-12-19T23:50:00-08:00"));
+    const { queryClient } = await renderRoute();
+
+    vi.useFakeTimers({
+      now: new Date("2026-12-19T23:58:00-08:00"),
+      toFake: ["Date", "setInterval", "clearInterval"],
+    });
+    await failRefresh(queryClient);
+    act(() => vi.advanceTimersByTime(3 * 60_000));
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /Showing data from Dec 19, 23:50/
+    );
+  });
+
+  it("use the UTC day for special events", async () => {
+    await setTimeZone("America/Los_Angeles");
+    vi.setSystemTime(new Date("2026-12-19T15:42:00-08:00"));
+    mockActiveEvents([
+      { ...mockSpecialEvent1, eventDate: "2026-12-21T00:00:00.000Z" },
+    ]);
+
+    await renderRoute();
+    await screen.findByText(mockSpecialEvent1.name);
+    fireEvent.click(screen.getByRole("button", { name: "Expand details" }));
+
+    expect(screen.getByText("Event Date").parentElement).toHaveTextContent(
+      "Dec 21, 2026"
     );
   });
 });

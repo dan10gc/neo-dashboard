@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { resetBrowserSettingsAfterEach, setLanguage } from "@/test/browser-settings";
 import { ApproachDetail } from "./approach-detail";
 
 describe("ApproachDetail", () => {
@@ -50,51 +51,18 @@ describe("ApproachDetail", () => {
   });
 
   describe("Date Formatting", () => {
-    it("should format the approach date using toLocaleDateString", () => {
-      const timestamp = new Date("2024-03-15T12:00:00Z").getTime();
+    resetBrowserSettingsAfterEach();
+
+    it.each([
+      ["2024-03-15T12:00:00Z", "March 15, 2024"],
+      ["2024-06-20T12:00:00Z", "June 20, 2024"],
+      ["2025-12-15T12:00:00Z", "December 15, 2025"],
+    ])("shows an approach at %s as %s", async (time, expectedDate) => {
+      await setLanguage("en-US");
       const approach = createMockApproach({
-        epoch_date_close_approach: timestamp,
+        epoch_date_close_approach: Date.parse(time),
       });
       render(<ApproachDetail currentApproach={approach} />);
-
-      // Create the expected date string using the same method as the component
-      const expectedDate = new Date(timestamp).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      });
-
-      expect(screen.getByText(expectedDate)).toBeInTheDocument();
-    });
-
-    it("should format dates with correct locale options", () => {
-      const timestamp = new Date("2024-06-20T12:00:00Z").getTime();
-      const approach = createMockApproach({
-        epoch_date_close_approach: timestamp,
-      });
-      render(<ApproachDetail currentApproach={approach} />);
-
-      const expectedDate = new Date(timestamp).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      });
-
-      expect(screen.getByText(expectedDate)).toBeInTheDocument();
-    });
-
-    it("should handle different dates consistently", () => {
-      const timestamp = new Date("2025-12-15T12:00:00Z").getTime();
-      const approach = createMockApproach({
-        epoch_date_close_approach: timestamp,
-      });
-      render(<ApproachDetail currentApproach={approach} />);
-
-      const expectedDate = new Date(timestamp).toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      });
 
       expect(screen.getByText(expectedDate)).toBeInTheDocument();
     });

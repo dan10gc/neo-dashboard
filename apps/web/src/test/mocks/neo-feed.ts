@@ -1,14 +1,25 @@
 import { http, HttpResponse } from "msw";
 
+import { mockNeoResponse } from "@/test/fixtures/neoResponse";
 import type { NearEarthObject, NeoFeedResponse } from "@/types/neo";
-
-import { mockNeoResponse } from "../fixtures/neoResponse";
 
 export const NASA_FEED_URL = "https://api.nasa.gov/neo/rest/v1/feed";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+const diameterRange = (max: number) => ({
+  estimated_diameter_min: max / Math.sqrt(5),
+  estimated_diameter_max: max,
+});
+
 const asteroidPassingOn = (date: string, day: number): NearEarthObject => {
+  const meters = 100 * (day + 1);
+  const [year, month, dayOfMonth] = date.split("-");
   const [asteroid] = mockNeoResponse.near_earth_objects["2024-01-01"];
   return {
     ...asteroid,
@@ -16,21 +27,25 @@ const asteroidPassingOn = (date: string, day: number): NearEarthObject => {
     name: `Asteroid ${date}`,
     // A different size each day, as the scatter chart expects distinct points
     estimated_diameter: {
-      ...asteroid.estimated_diameter,
-      meters: {
-        estimated_diameter_min: 50 * (day + 1),
-        estimated_diameter_max: 100 * (day + 1),
-      },
+      kilometers: diameterRange(meters / 1000),
+      meters: diameterRange(meters),
+      miles: diameterRange(meters / 1609.344),
+      feet: diameterRange(meters / 0.3048),
     },
     close_approach_data: [
       {
         ...asteroid.close_approach_data[0],
         close_approach_date: date,
+        close_approach_date_full: `${year}-${MONTHS[Number(month) - 1]}-${dayOfMonth} 02:00`,
         epoch_date_close_approach: Date.parse(`${date}T02:00:00Z`),
       },
     ],
   };
 };
+
+/** Makes every feed request fail. */
+export const failingNeoFeed = () =>
+  http.get(NASA_FEED_URL, () => new HttpResponse(null, { status: 500 }));
 
 /**
  * Answers feed requests as NASA does: objects grouped by UTC date for the
