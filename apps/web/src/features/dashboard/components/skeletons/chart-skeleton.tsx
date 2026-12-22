@@ -38,7 +38,7 @@ export function ChartSkeleton({ variant }: ChartSkeletonProps) {
         {/* Header */}
         <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border">
           <Skeleton className="h-5 w-5" />
-          <TextSkeleton className="text-sm font-bold">
+          <TextSkeleton className="text-base font-bold tracking-[0.12em]">
             {variant === "bar"
               ? "Close Approaches Over Time"
               : "Size vs Velocity Distribution"}

@@ -89,6 +89,25 @@ describe("CloseApproachAssessment", () => {
   });
 
   describe("Alert Level Styling", () => {
+    it.each<Partial<CloseApproachAssessmentData>>([
+      { totalScore: 2, closeApproachLevel: "TRACKED" },
+      { totalScore: 5, closeApproachLevel: "NOTEWORTHY" },
+    ])("keeps the level's border colour at score $totalScore", async (level) => {
+      const { container } = renderComponent(createMockAssessment(level));
+      const card = container.firstChild as HTMLElement;
+
+      // Long enough for the pulse at scores 3 to 5 to reach its peak
+      const colors = new Set<string>();
+      const end = performance.now() + 600;
+      while (performance.now() < end) {
+        colors.add(getComputedStyle(card).borderColor);
+        await new Promise(requestAnimationFrame);
+      }
+
+      expect(colors).not.toContain("rgb(27, 52, 66)"); // the plain panel border
+      expect(colors).not.toContain("rgb(242, 244, 248)"); // an invalid colour
+    });
+
     it("should apply NOTEWORTHY styling for high scores", () => {
       const assessment = createMockAssessment({
         totalScore: 5,

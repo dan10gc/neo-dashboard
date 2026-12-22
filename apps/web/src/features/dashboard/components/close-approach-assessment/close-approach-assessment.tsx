@@ -12,11 +12,31 @@ interface CloseApproachAssessmentProps {
 
 /** Colours for alert scores 1 to 5 */
 const LEVEL_STYLES = [
-  { textColor: "text-level-1", bgColor: "bg-level-1/5", borderColor: "var(--level-1)" },
-  { textColor: "text-level-2", bgColor: "bg-level-2/5", borderColor: "var(--level-2)" },
-  { textColor: "text-level-3", bgColor: "bg-level-3/5", borderColor: "var(--level-3)" },
-  { textColor: "text-level-4", bgColor: "bg-level-4/5", borderColor: "var(--level-4)" },
-  { textColor: "text-level-5", bgColor: "bg-level-5/5", borderColor: "var(--level-5)" },
+  {
+    textColor: "text-level-1",
+    cardColor: "border-level-1/50 bg-level-1/5",
+    borderColor: "var(--level-1)",
+  },
+  {
+    textColor: "text-level-2",
+    cardColor: "border-level-2/50 bg-level-2/5",
+    borderColor: "var(--level-2)",
+  },
+  {
+    textColor: "text-level-3",
+    cardColor: "border-level-3/50 bg-level-3/5",
+    borderColor: "var(--level-3)",
+  },
+  {
+    textColor: "text-level-4",
+    cardColor: "border-level-4/50 bg-level-4/5",
+    borderColor: "var(--level-4)",
+  },
+  {
+    textColor: "text-level-5",
+    cardColor: "border-level-5/50 bg-level-5/5",
+    borderColor: "var(--level-5)",
+  },
 ];
 
 const AnimatedCard = animated(Card);
@@ -29,7 +49,7 @@ export function CloseApproachAssessment({
   const { totalScore, closeApproachLevel, totalHazardous } = assessment;
 
   // A score of 0 means no PHAs, which looks the same as level 1
-  const { textColor, bgColor, borderColor } =
+  const { textColor, cardColor, borderColor } =
     LEVEL_STYLES[Math.max(totalScore, 1) - 1];
 
   // Pulse animation - pulse for alert scores 3-5 (higher concern)
@@ -61,10 +81,12 @@ export function CloseApproachAssessment({
 
   return (
     <AnimatedCard
-      className={`${bgColor} gap-0 p-6`}
+      className={`${cardColor} gap-0 p-6`}
       style={{
         borderColor: springs.borderOpacity.to(
-          (opacity) => `color-mix(in srgb, ${borderColor} ${opacity * 100}%, transparent)`
+          // The spring overshoots 1, and more than 100% isn't a valid colour
+          (opacity) =>
+            `color-mix(in srgb, ${borderColor} ${Math.min(opacity, 1) * 100}%, transparent)`
         ),
       }}
     >

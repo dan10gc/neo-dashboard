@@ -93,7 +93,7 @@
 }
 
 @utility section-title {
-  @apply font-mono text-sm font-semibold uppercase text-foreground;
+  @apply font-mono text-base font-bold uppercase text-foreground;
   letter-spacing: 0.12em;
 }
 

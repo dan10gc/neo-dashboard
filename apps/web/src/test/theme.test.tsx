@@ -21,6 +21,12 @@ describe("theme", () => {
     const bottomRight = getComputedStyle(panel, "::after");
     expect(bottomRight.borderBottomColor).toBe("rgb(46, 127, 153)");
     expect([bottomRight.borderBottomWidth, bottomRight.borderRightWidth]).toEqual(["2px", "2px"]);
+
+    // The panel is rounded, but the brackets are square and sit 4px outside it
+    expect(topLeft.borderRadius).toBe("0px");
+    expect(bottomRight.borderRadius).toBe("0px");
+    expect([topLeft.top, topLeft.left]).toEqual(["-5px", "-5px"]);
+    expect([bottomRight.bottom, bottomRight.right]).toEqual(["-5px", "-5px"]);
   });
 
   it("doesn't draw outline buttons in white", () => {
