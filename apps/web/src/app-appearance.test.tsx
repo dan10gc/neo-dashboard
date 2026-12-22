@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { act, configure, fireEvent, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
@@ -7,11 +8,12 @@ import { page } from "vitest/browser";
 import { findLowContrastText } from "@/test/contrast";
 import {
   mockActiveEvents,
+  refetchNeoData,
   renderWithQueryClient,
   setupDashboardTests,
 } from "@/test/dashboard";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
-import { mockSpecialEvent1 } from "@/test/fixtures/specialEvents";
+import { mockSpecialEvent1, mockSpecialEvent3 } from "@/test/fixtures/specialEvents";
 import { worker } from "@/test/mocks/browser";
 import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
 
@@ -32,10 +34,11 @@ const renderApp = (path = "/") =>
   );
 
 const renderLoadedDashboard = async () => {
-  renderApp();
+  const view = renderApp();
   await screen.findByText("Asteroid Catalog");
   await screen.findByText("Size vs Velocity Distribution");
   await act(() => vi.dynamicImportSettled());
+  return view;
 };
 
 describe("App appearance", () => {
@@ -48,6 +51,7 @@ describe("App appearance", () => {
   });
 
   afterEach(async () => {
+    onlineManager.setOnline(true);
     await page.viewport(414, 896);
   });
 
@@ -66,6 +70,15 @@ describe("App appearance", () => {
       expect(findLowContrastText()).toEqual([]);
     });
 
+    it("on the banner for a potentially hazardous event", async () => {
+      mockActiveEvents([mockSpecialEvent3]);
+      await renderLoadedDashboard();
+      fireEvent.click(await screen.findByLabelText("Expand details"));
+      expect(screen.getByText("Potentially hazardous")).toBeVisible();
+
+      expect(findLowContrastText()).toEqual([]);
+    });
+
     it("on the alert levels page, with every section open", async () => {
       renderApp("/close-approach-info");
       await screen.findByText("Understanding Close Approach Alerts");
@@ -80,6 +93,24 @@ describe("App appearance", () => {
       worker.use(failingNeoFeed());
       renderApp();
       await screen.findByText("Data Fetch Failed");
+
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it('on the "no data" screen', async () => {
+      // The request waits for a connection, so there is no data and no error
+      onlineManager.setOnline(false);
+      renderApp();
+      await screen.findByText("No Data Available");
+
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it("on the refresh notice", async () => {
+      const { queryClient } = await renderLoadedDashboard();
+      worker.use(failingNeoFeed());
+      await refetchNeoData(queryClient);
+      await screen.findByText(/Couldn't refresh/);
 
       expect(findLowContrastText()).toEqual([]);
     });

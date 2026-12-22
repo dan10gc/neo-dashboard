@@ -184,15 +184,17 @@ export function SpecialEventBanner({
           />
         )}
 
-        {/* Animated background pulse for expanded critical events */}
+        {/* Animated background pulse for expanded critical events. The gradient sets
+            the strength, as the animation overrides opacity. At 10%, the labels
+            over it have a contrast of about 5:1 */}
         {event.priority === "critical" && !isPast && isExpanded && (
           <div
-            className="absolute inset-0 opacity-20 animate-pulse"
+            className="absolute inset-0 animate-pulse"
             style={{
               background: `radial-gradient(circle at 50% 50%, ${
                 event.isPotentiallyHazardous
-                  ? "var(--pha)"
-                  : "var(--link)"
+                  ? "color-mix(in srgb, var(--pha) 10%, transparent)"
+                  : "color-mix(in srgb, var(--link) 10%, transparent)"
               } 0%, transparent 70%)`,
             }}
           />
@@ -218,11 +220,11 @@ export function SpecialEventBanner({
                 </animated.h3>
                 {event.isPotentiallyHazardous && (
                   <animated.span
-                    className="inline-flex items-center gap-1 rounded text-xs font-medium border border-pha/50 bg-pha/10 font-mono text-pha"
+                    className="inline-flex items-center gap-1 rounded text-xs font-medium border border-pha/50 bg-pha/10 font-mono uppercase text-pha"
                     style={badgeAnimation}
                   >
                     <AlertTriangle size={isExpanded ? 12 : 10} />
-                    HAZARDOUS
+                    Potentially hazardous
                   </animated.span>
                 )}
                 {!isExpanded && (

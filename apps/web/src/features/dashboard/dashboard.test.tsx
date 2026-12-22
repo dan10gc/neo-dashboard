@@ -57,6 +57,14 @@ describe("Dashboard special event banner", () => {
     }
   );
 
+  it("calls a PHA event potentially hazardous", async () => {
+    renderWithEvents([laterCriticalEvent]);
+    await screen.findByText(laterCriticalEvent.name);
+
+    expect(screen.getByText("Potentially hazardous")).toBeInTheDocument();
+    expect(screen.queryByText(/^hazardous$/i)).not.toBeInTheDocument();
+  });
+
   it("keeps a dismissed event hidden when it is updated", async () => {
     renderWithEvents([criticalEvent, highPriorityEvent]);
     await screen.findByText(criticalEvent.name);
