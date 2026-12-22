@@ -3,10 +3,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function TableSkeleton() {
   return (
-    <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+    <Card className="p-6">
       <div>
         {/* Header */}
-        <div className="flex items-center justify-between mb-6 pb-4 border-b-2 border-zinc-700">
+        <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
           <div className="flex items-center gap-2">
             <Skeleton className="h-5 w-5" />
             <Skeleton className="h-4 w-32" />
@@ -15,7 +15,7 @@ export function TableSkeleton() {
         </div>
 
         {/* Table Header Row */}
-        <div className="grid grid-cols-6 gap-4 mb-4 pb-3 border-b border-zinc-700">
+        <div className="grid grid-cols-6 gap-4 mb-4 pb-3 border-b border-border">
           <Skeleton className="h-3 w-20" />
           <Skeleton className="h-3 w-16" />
           <Skeleton className="h-3 w-24" />
@@ -29,7 +29,7 @@ export function TableSkeleton() {
           {Array.from({ length: 10 }).map((_, index) => (
             <div
               key={index}
-              className="grid grid-cols-6 gap-4 py-3 border-b border-zinc-800"
+              className="grid grid-cols-6 gap-4 py-3 border-b border-border"
               style={{
                 // Stagger animation for realism
                 animationDelay: `${index * 50}ms`,

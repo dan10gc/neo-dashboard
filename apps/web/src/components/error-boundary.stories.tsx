@@ -33,12 +33,12 @@ const ThrowError = ({
 
 // Component that works normally
 const WorkingComponent = () => (
-  <div className="min-h-screen bg-zinc-950 text-zinc-50 p-6 flex items-center justify-center font-mono">
-    <div className="bg-zinc-800/50 border-2 border-green-700/50 p-8 rounded-sm">
-      <h2 className="text-xl font-bold text-green-400 uppercase tracking-wider mb-4">
+  <div className="min-h-screen bg-background text-foreground p-6 flex items-center justify-center">
+    <div className="bg-card border border-border p-8 rounded-sm">
+      <h2 className="font-mono text-xl font-bold text-foreground uppercase tracking-wider mb-4">
         System Operational
       </h2>
-      <p className="text-zinc-300">
+      <p className="text-muted-foreground">
         No errors detected. The error boundary is working correctly.
       </p>
     </div>
@@ -128,12 +128,12 @@ export const CustomFallback: Story = {
   args: {
     children: <ThrowError message="Custom fallback test" />,
     fallback: (
-      <div className="min-h-screen bg-zinc-950 text-zinc-50 p-6 flex items-center justify-center font-mono">
-        <div className="bg-zinc-800/50 border-2 border-yellow-700/50 p-8 rounded-sm max-w-lg">
-          <h2 className="text-xl font-bold text-yellow-400 uppercase tracking-wider mb-4">
+      <div className="min-h-screen bg-background text-foreground p-6 flex items-center justify-center">
+        <div className="bg-card border border-destructive/50 p-8 rounded-sm max-w-lg">
+          <h2 className="font-mono text-xl font-bold text-destructive uppercase tracking-wider mb-4">
             Custom Error Handler
           </h2>
-          <p className="text-zinc-300 text-sm">
+          <p className="text-muted-foreground text-sm">
             This is a custom fallback UI provided via the fallback prop.
           </p>
         </div>

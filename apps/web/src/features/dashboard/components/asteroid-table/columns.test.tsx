@@ -128,7 +128,7 @@ describe("Columns", () => {
     render(<div>{result}</div>);
     const badge = screen.getByText("✓ Safe");
     expect(badge).toBeInTheDocument();
-    expect(badge).toHaveClass("bg-green-500/20", "text-green-400", "border-green-500/50");
+    expect(badge).toHaveClass("bg-other/10", "text-other-foreground", "border-other/50");
   });
 
   it("should render PHA badge for hazardous asteroids", () => {
@@ -142,7 +142,7 @@ describe("Columns", () => {
     render(<div>{result}</div>);
     const badge = screen.getByText("⚠ PHA");
     expect(badge).toBeInTheDocument();
-    expect(badge).toHaveClass("bg-yellow-500/20", "text-yellow-400", "border-yellow-500/50");
+    expect(badge).toHaveClass("bg-pha/10", "text-pha", "border-pha/50");
   });
 
   it("should format small diameter numbers correctly", () => {

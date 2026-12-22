@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function CloseApproachAssessmentSkeleton() {
   return (
-    <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+    <Card className="p-6">
       {/* Title */}
       <Skeleton className="h-4 w-48 mb-6" />
 
@@ -25,7 +25,7 @@ export function CloseApproachAssessmentSkeleton() {
       </div>
 
       {/* Bottom section - Learn More link area */}
-      <div className="pt-4 border-t-2 border-zinc-700">
+      <div className="pt-4 border-t border-border">
         <Skeleton className="h-3 w-40" />
       </div>
     </Card>

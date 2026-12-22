@@ -64,8 +64,8 @@ export const SizeVelocityTooltip = ({ active, payload }: SizeVelocityTooltipProp
     // If multiple unique asteroids, show all of them
     if (uniqueAsteroids.length > 1) {
       return (
-        <div className="bg-zinc-950 border-2 border-zinc-700 rounded-sm p-3 font-mono text-xs max-w-xs">
-          <p className="text-zinc-400 text-[10px] mb-2 uppercase tracking-wider">
+        <div className="bg-popover border border-border rounded-sm p-3 font-mono text-xs max-w-xs">
+          <p className="font-mono text-muted-foreground text-[10px] mb-2 uppercase tracking-wider">
             Multiple Objects ({uniqueAsteroids.length})
           </p>
           <div className="space-y-3">
@@ -75,28 +75,28 @@ export const SizeVelocityTooltip = ({ active, payload }: SizeVelocityTooltipProp
               return (
                 <div
                   key={idx}
-                  className="pb-3 border-b border-zinc-800 last:border-b-0 last:pb-0"
+                  className="pb-3 border-b border-border last:border-b-0 last:pb-0"
                 >
-                  <p className="text-zinc-100 font-bold mb-1 uppercase tracking-wider text-[10px]">
+                  <p className="font-mono text-foreground font-bold mb-1 uppercase tracking-wider text-[10px]">
                     {data.name}
                   </p>
                   <div className="space-y-0.5 text-[10px]">
-                    <p className="text-cyan-400">
-                      <span className="text-zinc-500">Diameter:</span>{" "}
+                    <p className="text-foreground">
+                      <span className="text-subtle">Diameter:</span>{" "}
                       {data.diameter.toLocaleString()} m
                     </p>
-                    <p className="text-cyan-400">
-                      <span className="text-zinc-500">Velocity:</span>{" "}
+                    <p className="text-foreground">
+                      <span className="text-subtle">Velocity:</span>{" "}
                       {data.velocity.toLocaleString()} km/s
                     </p>
-                    <p className="text-purple-400">
-                      <span className="text-zinc-500">Abs. Magnitude:</span>{" "}
+                    <p className="text-foreground">
+                      <span className="text-subtle">Abs. Magnitude:</span>{" "}
                       {data.absoluteMagnitude.toFixed(1)} H
                     </p>
                   </div>
                   <div
-                    className={`mt-1 pt-1 border-t border-zinc-800 font-bold text-[10px] ${
-                      isHazardous ? "text-yellow-400" : "text-green-400"
+                    className={`mt-1 pt-1 border-t border-border font-bold text-[10px] ${
+                      isHazardous ? "text-pha" : "text-other-foreground"
                     }`}
                   >
                     {isHazardous ? "⚠ POTENTIALLY HAZARDOUS" : "✓ NON-HAZARDOUS"}
@@ -114,27 +114,27 @@ export const SizeVelocityTooltip = ({ active, payload }: SizeVelocityTooltipProp
     const isHazardous = asteroidData.hazardous;
 
     return (
-      <div className="bg-zinc-950 border-2 border-zinc-700 rounded-sm p-3 font-mono text-xs">
-        <p className="text-zinc-100 font-bold mb-2 uppercase tracking-wider">
+      <div className="bg-popover border border-border rounded-sm p-3 font-mono text-xs">
+        <p className="font-mono text-foreground font-bold mb-2 uppercase tracking-wider">
           {asteroidData.name}
         </p>
         <div className="space-y-1">
-          <p className="text-cyan-400">
-            <span className="text-zinc-500">Diameter:</span>{" "}
+          <p className="text-foreground">
+            <span className="text-subtle">Diameter:</span>{" "}
             {asteroidData.diameter.toLocaleString()} m
           </p>
-          <p className="text-cyan-400">
-            <span className="text-zinc-500">Velocity:</span>{" "}
+          <p className="text-foreground">
+            <span className="text-subtle">Velocity:</span>{" "}
             {asteroidData.velocity.toLocaleString()} km/s
           </p>
-          <p className="text-purple-400">
-            <span className="text-zinc-500">Abs. Magnitude:</span>{" "}
+          <p className="text-foreground">
+            <span className="text-subtle">Abs. Magnitude:</span>{" "}
             {asteroidData.absoluteMagnitude.toFixed(1)} H
           </p>
         </div>
         <div
-          className={`mt-2 pt-2 border-t border-zinc-700 font-bold ${
-            isHazardous ? "text-yellow-400" : "text-green-400"
+          className={`mt-2 pt-2 border-t border-border font-bold ${
+            isHazardous ? "text-pha" : "text-other-foreground"
           }`}
         >
           {isHazardous ? "⚠ POTENTIALLY HAZARDOUS" : "✓ NON-HAZARDOUS"}
@@ -154,7 +154,7 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
 
   if (!data || data.length === 0) {
     return (
-      <div className="h-64 flex items-center justify-center text-zinc-500">
+      <div className="h-64 flex items-center justify-center text-subtle">
         No data available
       </div>
     );
@@ -167,7 +167,7 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
 
   if (validData.length === 0) {
     return (
-      <div className="h-64 flex items-center justify-center text-zinc-500">
+      <div className="h-64 flex items-center justify-center text-subtle">
         No data available (all diameters below minimum threshold)
       </div>
     );
@@ -209,9 +209,9 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center gap-2 mb-6 pb-4 border-b-2 border-zinc-700">
-        <ChartScatter className="h-5 w-5 text-cyan-400" />
-        <h2 className="text-zinc-300 text-sm font-bold uppercase tracking-wider">
+      <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border">
+        <ChartScatter className="h-5 w-5 text-bracket" />
+        <h2 className="section-title">
           Size vs Velocity Distribution
         </h2>
       </div>
@@ -219,19 +219,19 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
       {/* Statistics Grid - Only Unique Metrics */}
       <div className="grid grid-cols-2 gap-4 mb-6">
         {/* Largest */}
-        <div className="bg-zinc-900/50 p-3 sm:p-4 rounded-sm border border-purple-700/50">
+        <div className="bg-background/50 p-3 sm:p-4 rounded-sm border border-border">
           <div className="flex items-center gap-1 mb-1">
-            <Diameter className="h-3 w-3 text-purple-400" />
-            <div className="text-xs text-zinc-500 uppercase tracking-wider">
+            <Diameter className="h-3 w-3 text-bracket" />
+            <div className="eyebrow">
               Largest Object
             </div>
           </div>
-          <div className="text-xl sm:text-2xl md:text-3xl font-bold text-purple-400 font-mono break-words">
+          <div className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground font-mono break-words">
             <AnimatedNumber value={largestAsteroid.diameter} />
           </div>
-          <div className="text-xs text-zinc-600 mt-1">meters diameter</div>
+          <div className="text-xs text-subtle mt-1">meters diameter</div>
           <div
-            className="text-xs text-zinc-500 mt-2 truncate"
+            className="text-xs text-subtle mt-2 truncate"
             title={largestAsteroid.name}
           >
             {largestAsteroid.name}
@@ -239,19 +239,19 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
         </div>
 
         {/* Fastest */}
-        <div className="bg-zinc-900/50 p-3 sm:p-4 rounded-sm border border-cyan-700/50">
+        <div className="bg-background/50 p-3 sm:p-4 rounded-sm border border-border">
           <div className="flex items-center gap-1 mb-1">
-            <Gauge className="h-3 w-3 text-cyan-400" />
-            <div className="text-xs text-zinc-500 uppercase tracking-wider">
+            <Gauge className="h-3 w-3 text-bracket" />
+            <div className="eyebrow">
               Fastest Object
             </div>
           </div>
-          <div className="text-xl sm:text-2xl md:text-3xl font-bold text-cyan-400 font-mono break-words">
+          <div className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground font-mono break-words">
             <AnimatedNumber value={fastestAsteroid.velocity} />
           </div>
-          <div className="text-xs text-zinc-600 mt-1">km/s velocity</div>
+          <div className="text-xs text-subtle mt-1">km/s velocity</div>
           <div
-            className="text-xs text-zinc-500 mt-2 truncate"
+            className="text-xs text-subtle mt-2 truncate"
             title={fastestAsteroid.name}
           >
             {fastestAsteroid.name}
@@ -260,14 +260,14 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
       </div>
 
       {/* Chart */}
-      <div className="bg-zinc-900/30 p-2 sm:p-4 rounded-sm border border-zinc-700/50">
+      <div className="bg-background/50 p-2 sm:p-4 rounded-sm border border-border">
         <ResponsiveContainer width="100%" height={480}>
           <ScatterChart
             margin={{ top: 20, right: 10, bottom: 60, left: 10 }}
             onClick={handleChartClick}
             onMouseMove={handleChartMouseMove}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#3f3f46" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis
               type="number"
               dataKey="diameter"
@@ -276,17 +276,17 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
               scale="log"
               domain={[1, 'auto']}
               allowDataOverflow={false}
-              stroke="#71717a"
-              tick={{ fill: "#a1a1aa", fontSize: 11 }}
-              tickLine={{ stroke: "#52525b" }}
-              style={{ fontFamily: "monospace" }}
+              stroke="var(--border)"
+              tick={{ fill: "var(--subtle)", fontSize: 11 }}
+              tickLine={{ stroke: "var(--border)" }}
+              style={{ fontFamily: "var(--font-mono)" }}
               label={{
                 value: "DIAMETER (METERS) - LOG SCALE",
                 position: "bottom",
                 offset: 40,
                 style: {
-                  fill: "#a1a1aa",
-                  fontFamily: "monospace",
+                  fill: "var(--subtle)",
+                  fontFamily: "var(--font-mono)",
                   fontSize: 11,
                   fontWeight: "bold",
                 },
@@ -297,17 +297,17 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
               dataKey="velocity"
               name="Velocity"
               unit=" km/s"
-              stroke="#71717a"
-              tick={{ fill: "#a1a1aa", fontSize: 11 }}
-              tickLine={{ stroke: "#52525b" }}
-              style={{ fontFamily: "monospace" }}
+              stroke="var(--border)"
+              tick={{ fill: "var(--subtle)", fontSize: 11 }}
+              tickLine={{ stroke: "var(--border)" }}
+              style={{ fontFamily: "var(--font-mono)" }}
               label={{
                 value: "VELOCITY (KM/S)",
                 angle: -90,
                 position: "insideLeft",
                 style: {
-                  fill: "#a1a1aa",
-                  fontFamily: "monospace",
+                  fill: "var(--subtle)",
+                  fontFamily: "var(--font-mono)",
                   fontSize: 11,
                   fontWeight: "bold",
                 },
@@ -316,38 +316,38 @@ export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
             <ZAxis range={[60, 500]} />
             <Tooltip
               content={<SizeVelocityTooltip />}
-              cursor={{ strokeDasharray: "3 3", stroke: "#52525b" }}
+              cursor={{ strokeDasharray: "3 3", stroke: "var(--border)" }}
             />
             <Scatter
               name="Non-Hazardous"
               data={safeAsteroids}
-              fill="#22c55e"
+              fill="var(--other)"
               fillOpacity={0.7}
-              stroke="#16a34a"
+              stroke="var(--other)"
               strokeWidth={1}
             />
             <Scatter
               name="Potentially Hazardous"
               data={hazardousAsteroids}
-              fill="#facc15"
+              fill="var(--pha)"
               fillOpacity={0.8}
-              stroke="#eab308"
+              stroke="var(--pha)"
               strokeWidth={1}
             />
           </ScatterChart>
         </ResponsiveContainer>
 
         {/* Legend */}
-        <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-zinc-700/50">
+        <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-green-500 rounded-full border border-green-600"></div>
-            <span className="text-xs text-zinc-400 uppercase tracking-wider font-mono">
+            <div className="w-3 h-3 bg-other rounded-full border border-other"></div>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider font-mono">
               Non-Hazardous
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-yellow-400 rounded-full border border-yellow-500"></div>
-            <span className="text-xs text-zinc-400 uppercase tracking-wider font-mono">
+            <div className="w-3 h-3 bg-pha rounded-full border border-pha"></div>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider font-mono">
               Potentially Hazardous
             </span>
           </div>

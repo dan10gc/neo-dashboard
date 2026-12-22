@@ -97,7 +97,7 @@ describe("CloseApproachAssessment", () => {
       const { container } = renderComponent(assessment);
 
       const card = container.firstChild as HTMLElement;
-      expect(card).toHaveClass("bg-orange-950/30", "border-orange-700/50");
+      expect(card).toHaveClass("bg-level-4/5", "border-level-4/50");
     });
 
     it("should apply NOTABLE styling for moderate scores", () => {
@@ -108,7 +108,7 @@ describe("CloseApproachAssessment", () => {
       const { container } = renderComponent(assessment);
 
       const card = container.firstChild as HTMLElement;
-      expect(card).toHaveClass("bg-yellow-950/30", "border-yellow-700/50");
+      expect(card).toHaveClass("bg-level-3/5", "border-level-3/50");
     });
 
     it("should apply TRACKED styling", () => {
@@ -119,7 +119,7 @@ describe("CloseApproachAssessment", () => {
       const { container } = renderComponent(assessment);
 
       const card = container.firstChild as HTMLElement;
-      expect(card).toHaveClass("bg-blue-950/30", "border-blue-700/50");
+      expect(card).toHaveClass("bg-level-2/5", "border-level-2/50");
     });
 
     it("should apply ROUTINE styling for low scores", () => {
@@ -130,7 +130,7 @@ describe("CloseApproachAssessment", () => {
       const { container } = renderComponent(assessment);
 
       const card = container.firstChild as HTMLElement;
-      expect(card).toHaveClass("bg-green-950/30", "border-green-700/50");
+      expect(card).toHaveClass("bg-level-1/5", "border-level-1/50");
     });
   });
 

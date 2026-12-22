@@ -1,6 +1,7 @@
 import { AlertCircle, AlertTriangle, Satellite } from "lucide-react";
 import { useEffect } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RefreshErrorNotice } from "@/features/dashboard/components/refresh-error-notice";
 
@@ -18,35 +19,36 @@ export function DashboardRoute() {
   // Error state, only when there is no earlier data to show
   if (error && !data) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-zinc-50 p-6 flex items-center justify-center font-mono">
-        <Card className="bg-zinc-800/50 border-2 border-red-800/50 p-8 max-w-lg rounded-sm">
+      <div className="min-h-screen bg-background text-foreground p-6 flex items-center justify-center">
+        <Card className="border-destructive/50 p-8 max-w-lg">
           <div className="flex items-center gap-3 mb-6">
-            <AlertCircle className="h-10 w-10 text-red-500 shrink-0" />
+            <AlertCircle className="h-10 w-10 text-destructive shrink-0" />
             <div>
-              <h2 className="text-xl font-bold text-red-400 uppercase tracking-wider">
+              <h2 className="font-mono text-xl font-bold text-destructive uppercase tracking-wider">
                 Data Fetch Failed
               </h2>
-              <p className="text-xs text-red-500/70 uppercase tracking-wide mt-0.5">
+              <p className="font-mono text-xs text-destructive uppercase tracking-wide mt-0.5">
                 API Connection Error
               </p>
             </div>
           </div>
-          <div className="mb-6 p-4 bg-zinc-900/50 border-l-4 border-red-700 rounded-sm">
-            <p className="text-zinc-300 text-sm leading-relaxed mb-2">
+          <div className="mb-6 p-4 bg-background/50 border-l-4 border-destructive rounded-sm">
+            <p className="text-muted-foreground text-sm leading-relaxed mb-2">
               Unable to retrieve asteroid data from NASA's NEO API. This could
               be due to network issues, API rate limits, or invalid credentials.
             </p>
-            <p className="text-xs text-zinc-500 font-mono mt-3">
+            <p className="text-xs text-subtle font-mono mt-3">
               Error: {error?.message}
             </p>
           </div>
           <div className="flex gap-3 flex-wrap">
-            <button
+            <Button
+              variant="destructive"
               onClick={() => refetch()}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-sm transition-colors uppercase text-xs tracking-wider font-bold border-2 border-red-700"
+              className="font-mono text-xs font-semibold uppercase tracking-wider"
             >
               Retry Connection
-            </button>
+            </Button>
           </div>
         </Card>
       </div>
@@ -56,38 +58,39 @@ export function DashboardRoute() {
   // No data state (fetch succeeded but returned null/undefined)
   if (!isLoading && !data) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-zinc-50 p-6 flex items-center justify-center font-mono">
-        <Card className="bg-zinc-800/50 border-2 border-yellow-800/50 p-8 max-w-lg rounded-sm">
+      <div className="min-h-screen bg-background text-foreground p-6 flex items-center justify-center">
+        <Card className="p-8 max-w-lg">
           <div className="flex items-center gap-3 mb-6">
-            <AlertTriangle className="h-10 w-10 text-yellow-500 flex-shrink-0" />
+            <AlertTriangle className="h-10 w-10 text-bracket shrink-0" />
             <div>
-              <h2 className="text-xl font-bold text-yellow-400 uppercase tracking-wider">
+              <h2 className="font-mono text-xl font-bold text-foreground uppercase tracking-wider">
                 No Data Available
               </h2>
-              <p className="text-xs text-yellow-500/70 uppercase tracking-wide mt-0.5">
+              <p className="font-mono text-xs text-subtle uppercase tracking-wide mt-0.5">
                 Empty Response Received
               </p>
             </div>
           </div>
-          <div className="mb-6 p-4 bg-zinc-900/50 border-l-4 border-yellow-700 rounded-sm">
-            <p className="text-zinc-300 text-sm leading-relaxed">
+          <div className="mb-6 p-4 bg-background/50 border-l-4 border-bracket rounded-sm">
+            <p className="text-muted-foreground text-sm leading-relaxed">
               The API request completed successfully, but no asteroid data was
               returned. This may indicate no objects are approaching Earth in
               the monitored timeframe, or the API is experiencing issues.
             </p>
           </div>
           <div className="flex gap-3 flex-wrap">
-            <button
+            <Button
+              variant="outline"
               onClick={() => refetch()}
-              className="flex items-center gap-2 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 rounded-sm transition-colors uppercase text-xs tracking-wider font-bold border-2 border-yellow-700"
+              className="font-mono text-xs font-semibold uppercase tracking-wider"
             >
               <Satellite className="h-4 w-4" />
               Rescan System
-            </button>
+            </Button>
           </div>
-          <div className="mt-6 pt-4 border-t-2 border-zinc-700">
-            <div className="text-xs text-zinc-500 uppercase tracking-wider">
-              <span className="text-yellow-500">●</span> System Status: STANDBY
+          <div className="mt-6 pt-4 border-t border-border">
+            <div className="eyebrow">
+              <span className="text-subtle">●</span> System Status: STANDBY
             </div>
           </div>
         </Card>
@@ -96,7 +99,7 @@ export function DashboardRoute() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-50">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Main Dashboard Container */}
       <div className="container mx-auto px-6 py-8">
         {/* Always rendered so screen readers announce the notice when it appears */}

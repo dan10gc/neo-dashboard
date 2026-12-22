@@ -154,7 +154,7 @@ describe("ApproachDetail", () => {
       render(<ApproachDetail currentApproach={approach} />);
 
       const name = screen.getByText("TEST-123");
-      expect(name).toHaveClass("text-2xl", "font-bold", "text-cyan-400", "font-mono");
+      expect(name).toHaveClass("text-2xl", "font-bold", "text-foreground", "font-mono");
     });
 
     it("should have proper spacing between sections", () => {
@@ -225,10 +225,11 @@ describe("ApproachDetail", () => {
   describe("Accessibility", () => {
     it("should render all labels in uppercase", () => {
       const approach = createMockApproach();
-      const { container } = render(<ApproachDetail currentApproach={approach} />);
+      render(<ApproachDetail currentApproach={approach} />);
 
-      const labels = container.querySelectorAll(".uppercase");
-      expect(labels.length).toBeGreaterThan(0);
+      for (const label of ["Approach Date", "Miss Distance", "Relative Velocity"]) {
+        expect(screen.getByText(label)).toHaveStyle({ textTransform: "uppercase" });
+      }
     });
 
     it("should have proper text hierarchy", () => {

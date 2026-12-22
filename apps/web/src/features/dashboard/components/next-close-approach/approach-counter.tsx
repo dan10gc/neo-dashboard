@@ -34,19 +34,19 @@ export const ApproachCounter = ({ epochDate }: ApproachCounterProps) => {
 
   return (
     <div
-      className={`bg-zinc-900/50 p-4 rounded-sm border-2 ${
-        isPast ? "border-zinc-700" : "border-green-700/50"
+      className={`bg-background/50 p-4 rounded-sm border ${
+        isPast ? "border-border" : "border-input"
       }`}
     >
-      <div className="text-xs text-zinc-500 uppercase tracking-wider mb-2 text-center">
+      <div className="eyebrow mb-2 text-center">
         {isPast ? "Time Since Approach" : "Time Until Closest Approach"}
       </div>
       {isPast ? (
-        <div className="text-center text-lg text-zinc-500 font-mono">
+        <div className="text-center text-lg text-subtle font-mono">
           Approach Occurred
         </div>
       ) : (
-        <div className="text-center text-2xl font-bold text-green-400 font-mono">
+        <div className="text-center text-2xl font-bold text-foreground font-mono">
           {formatCountdown(epochDate - now)}
         </div>
       )}

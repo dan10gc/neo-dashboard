@@ -30,11 +30,11 @@ export function NextCloseApproach({ asteroidData }: NextCloseApproachProps) {
 
   if (approaches.length === 0) {
     return (
-      <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
-        <h3 className="text-zinc-300 text-sm font-bold uppercase tracking-wider mb-4">
+      <Card className="p-6">
+        <h3 className="section-title mb-4">
           Next Close Approaches
         </h3>
-        <div className="text-center py-8 text-zinc-500">
+        <div className="text-center py-8 text-subtle">
           No approach data available
         </div>
       </Card>
@@ -61,7 +61,7 @@ export function NextCloseApproach({ asteroidData }: NextCloseApproachProps) {
   const handleGoToIndex = (index: number) => goTo("jump", index);
 
   return (
-    <Card className="bg-zinc-800/50 border-2 border-zinc-700 p-6 rounded-sm">
+    <Card className="p-6">
       {/* Header */}
       <ApproachHeader
         currentIndex={currentIndex}

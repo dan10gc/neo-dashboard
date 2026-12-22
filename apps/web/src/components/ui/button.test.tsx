@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { PointerEventsCheckLevel } from "@testing-library/user-event";
 import { Rocket, Mail } from "lucide-react";
 import { Button } from "./button";
 
@@ -113,7 +113,9 @@ describe("Button", () => {
   });
 
   it("should not trigger click when disabled", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({
+      pointerEventsCheck: PointerEventsCheckLevel.Never,
+    });
     const handleClick = vi.fn();
 
     render(

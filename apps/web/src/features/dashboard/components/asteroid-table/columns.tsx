@@ -46,10 +46,10 @@ export const columns: ColumnDef<NEO>[] = [
             }}
             className={`p-1 rounded transition-colors ${
               column.getFilterValue() === true
-                ? "text-yellow-400 bg-yellow-700/30"
+                ? "text-pha bg-pha/20"
                 : column.getFilterValue() === false
-                ? "text-green-400 bg-green-700/30"
-                : "text-zinc-500 hover:text-zinc-300"
+                ? "text-other-foreground bg-other/20"
+                : "text-subtle hover:text-foreground"
             }`}
             title="Click to filter: All → Hazardous → Safe → All"
           >
@@ -70,14 +70,14 @@ export const columns: ColumnDef<NEO>[] = [
             <Tooltip>
               <TooltipTrigger>
                 <Badge
-                  variant="destructive"
-                  className="bg-yellow-500/20 text-yellow-400 border-yellow-500/50 uppercase font-bold border font-mono text-xs tracking-wider"
+                  variant="outline"
+                  className="bg-pha/10 text-pha border-pha/50 uppercase font-bold font-mono text-xs tracking-wider"
                 >
                   ⚠ PHA
                 </Badge>
               </TooltipTrigger>
-              <TooltipContent className="bg-zinc-900 border-2 border-yellow-700/50 text-zinc-100 font-mono text-xs">
-                <div className="font-bold text-yellow-400 mb-1">Potentially Hazardous Asteroid</div>
+              <TooltipContent className="border bg-popover text-popover-foreground">
+                <div className="font-bold text-pha mb-1">Potentially Hazardous Asteroid</div>
                 <div>Meets NASA criteria for close approach and size threshold</div>
               </TooltipContent>
             </Tooltip>
@@ -86,8 +86,8 @@ export const columns: ColumnDef<NEO>[] = [
       }
       return (
         <Badge
-          variant="secondary"
-          className="bg-green-500/20 text-green-400 border-green-500/50 uppercase font-bold font-mono text-xs tracking-wider"
+          variant="outline"
+          className="bg-other/10 text-other-foreground border-other/50 uppercase font-bold font-mono text-xs tracking-wider"
         >
           ✓ Safe
         </Badge>
