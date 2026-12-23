@@ -1,10 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { BAR_HEIGHTS } from "./bar-heights";
 import { TextSkeleton } from "./text-skeleton";
-
-// Fixed, so the bars don't jump when one skeleton replaces another
-const BAR_HEIGHTS = [55, 80, 65, 95, 45, 70, 60];
 
 /** Matches the size vs. speed card's size, so the page doesn't shift. */
 export function ScatterChartSkeleton() {

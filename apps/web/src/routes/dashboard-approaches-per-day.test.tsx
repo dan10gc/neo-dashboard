@@ -61,9 +61,19 @@ const expectInFull = (tooltip: HTMLElement, section: HTMLElement) =>
   });
 
 describe.each([
-  { layout: "desktop", viewport: DESKTOP },
-  { layout: "mobile", viewport: MOBILE },
-])("Approaches per day on $layout", ({ viewport }) => {
+  {
+    layout: "desktop",
+    viewport: DESKTOP,
+    days: [
+      "Dec 21", "Dec 22", "Dec 23", "Dec 24", "Dec 25", "Dec 26", "Dec 27",
+    ],
+  },
+  {
+    layout: "mobile",
+    viewport: MOBILE,
+    days: ["21", "22", "23", "24", "25", "26", "27"],
+  },
+])("Approaches per day on $layout", ({ viewport, days }) => {
   setupDashboardTests();
   resetBrowserSettingsAfterEach();
 
@@ -116,6 +126,21 @@ describe.each([
 
     const average = section.querySelector(".recharts-reference-line line")!;
     expect(getComputedStyle(average).strokeDasharray).not.toBe("none");
+  });
+
+  it("labels every day", async () => {
+    renderApp();
+    const section = await findSection();
+
+    await waitFor(() =>
+      expect(
+        [
+          ...section.querySelectorAll(
+            ".recharts-xAxis .recharts-cartesian-axis-tick-value"
+          ),
+        ].map((tick) => tick.textContent)
+      ).toEqual(days)
+    );
   });
 
   it("counts in whole numbers when there are few objects", async () => {

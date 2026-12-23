@@ -10,6 +10,7 @@ import {
 } from "recharts";
 
 import { Card } from "@/components/ui/card";
+import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { trackEvent } from "@/lib/analytics";
 import { DATE_WITH_WEEKDAY, formatUtcDate } from "@/lib/dates";
 import type { AsteroidCountByDate } from "@/lib/transformers/transformers";
@@ -27,6 +28,7 @@ interface ApproachBarChartProps {
 export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
   const headingId = useId();
   const hasTrackedHover = useRef(false);
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
   const hasData = data.length > 0;
   const average = hasData
@@ -71,7 +73,11 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis
                 dataKey="date"
-                tickFormatter={(date: string) => formatUtcDate(date)}
+                // Mobile only has room for the day of the month
+                tickFormatter={(date: string) =>
+                  formatUtcDate(date, isDesktop ? undefined : { day: "numeric" })
+                }
+                interval={0}
                 stroke="var(--border)"
                 tick={AXIS_TICK}
                 tickLine={false}
@@ -148,7 +154,8 @@ function Summary({
   return (
     <p className="text-xs text-subtle lg:text-sm">
       avg <SummaryValue>{average.toFixed(1)}</SummaryValue> / day · peak{" "}
-      <SummaryValue>{formatUtcDate(peak.date)}</SummaryValue> ({peak.total})
+      <SummaryValue>{formatUtcDate(peak.date)}</SummaryValue> (
+      <SummaryValue>{String(peak.total)}</SummaryValue>)
     </p>
   );
 }

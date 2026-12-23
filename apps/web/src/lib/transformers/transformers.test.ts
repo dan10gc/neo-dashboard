@@ -17,7 +17,7 @@ describe("Transformers", () => {
 
       expect(counts).toHaveLength(2);
 
-      // 2024-01-01: 2 total, 1 hazardous, 1 safe
+      // 2024-01-01: 2 total, 1 PHA, 1 other
       expect(counts[0]).toEqual({
         date: "2024-01-01",
         phas: 1,
@@ -25,7 +25,7 @@ describe("Transformers", () => {
         total: 2,
       });
 
-      // 2024-01-02: 3 total, 2 hazardous, 1 safe
+      // 2024-01-02: 3 total, 2 PHAs, 1 other
       expect(counts[1]).toEqual({
         date: "2024-01-02",
         phas: 2,
