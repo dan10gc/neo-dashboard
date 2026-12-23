@@ -3,8 +3,10 @@ import {
   getAsteroidCountsByDate,
   getSizeVelocityData,
   getAsteroidTableData,
+  getCloseApproaches,
   getUpcomingCounts,
 } from "./transformers";
+import { assessCloseApproaches } from "./calculate-close-approach-alert";
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
 
@@ -111,6 +113,53 @@ describe("Transformers", () => {
         expect(asteroid.absoluteMagnitude).toBeDefined();
         expect(typeof asteroid.absoluteMagnitude).toBe("number");
       });
+    });
+  });
+
+  describe("getCloseApproaches", () => {
+    it("lists every tracked object in the order they pass", () => {
+      const approaches = getCloseApproaches(mockNeoWeekResponse);
+
+      expect(approaches).toHaveLength(40);
+      expect(approaches.slice(0, 3).map(({ name }) => name)).toEqual([
+        "(2015 XG352)",
+        "(2018 RO5)",
+        "(2013 UX2)",
+      ]);
+      expect(approaches.at(-1)?.name).toBe("(2020 AF2)");
+    });
+
+    it("gives each pass its time, distance, size and speed", () => {
+      const approach = getCloseApproaches(mockNeoWeekResponse).find(
+        ({ name }) => name === "33342 (1998 WT24)"
+      );
+
+      expect(approach).toMatchObject({
+        isPha: true,
+        time: Date.parse("2026-12-24T07:40:00Z"),
+        diameter: 1479,
+      });
+      expect(approach?.lunarDistances).toBeCloseTo(39.38, 2);
+      expect(approach?.au).toBeCloseTo(0.1012, 4);
+      expect(approach?.kmPerSecond).toBeCloseTo(12.18, 1);
+    });
+
+    it("marks the PHA that the alert card names", () => {
+      const closest = getCloseApproaches(mockNeoWeekResponse).filter(
+        ({ isClosestPha }) => isClosestPha
+      );
+
+      // Not the closest object, which is (2020 AZ1)
+      expect(closest.map(({ name }) => name)).toEqual(["(2019 YZ3)"]);
+      expect(assessCloseApproaches(mockNeoWeekResponse).closestPha?.name).toBe(
+        "(2019 YZ3)"
+      );
+    });
+
+    it("is empty for a week without objects", () => {
+      expect(
+        getCloseApproaches({ ...mockNeoWeekResponse, near_earth_objects: {} })
+      ).toEqual([]);
     });
   });
 

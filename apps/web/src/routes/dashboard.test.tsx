@@ -32,7 +32,7 @@ describe("DashboardRoute", () => {
   it("keeps the dashboard on screen with a notice when a refetch fails", async () => {
     vi.setSystemTime(new Date(2026, 0, 15, 14, 32));
     const { queryClient } = renderRoute();
-    await screen.findByText("Object Designation");
+    await screen.findByText("Close approaches");
 
     failNasaRequests();
     await refetchNeoData(queryClient);
@@ -40,13 +40,13 @@ describe("DashboardRoute", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Couldn't refresh asteroid data. Showing data from 14:32"
     );
-    expect(screen.getByText("Object Designation")).toBeInTheDocument();
+    expect(screen.getByText("Close approaches")).toBeInTheDocument();
     expect(screen.queryByText("Data Fetch Failed")).not.toBeInTheDocument();
   });
 
   it("clears the notice when a retry succeeds", async () => {
     const { queryClient } = renderRoute();
-    await screen.findByText("Object Designation");
+    await screen.findByText("Close approaches");
     failNasaRequests();
     await refetchNeoData(queryClient);
     const retryButton = await screen.findByRole("button", { name: "Retry" });
@@ -71,7 +71,7 @@ describe("DashboardRoute", () => {
     await waitFor(() =>
       expect(screen.getByRole("status")).toBeEmptyDOMElement()
     );
-    expect(screen.getByText("Object Designation")).toBeInTheDocument();
+    expect(screen.getByText("Close approaches")).toBeInTheDocument();
   });
 
   it("shows the full-page error when the first load fails", async () => {

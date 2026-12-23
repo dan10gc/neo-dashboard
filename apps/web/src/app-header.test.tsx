@@ -113,7 +113,7 @@ describe("App header", () => {
 
   const renderLoadedApp = async () => {
     const view = renderApp();
-    await screen.findByText("Asteroid Catalog");
+    await screen.findByText("Close approaches");
     return view;
   };
 
@@ -284,7 +284,7 @@ describe("App header", () => {
     await renderLoadedApp();
 
     const card = screen
-      .getByText("Asteroid Catalog")
+      .getByText("Close approaches")
       .closest("[data-slot=card]")!;
     const telemetry = panel().querySelector("[data-slot=card]")!;
     expect(telemetry.getBoundingClientRect().right).toBeCloseTo(
@@ -322,7 +322,7 @@ describe("App header", () => {
     expect(screen.queryByText("LIVE")).toBeNull();
 
     finishRequest();
-    await screen.findByText("Asteroid Catalog");
+    await screen.findByText("Close approaches");
 
     expect(layout()).toEqual(loading);
   });

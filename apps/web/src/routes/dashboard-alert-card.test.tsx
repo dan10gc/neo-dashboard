@@ -249,7 +249,7 @@ describe("Dashboard alert card and Sky Watch row", () => {
     const setFlag = mockSkyWatchFlag();
     renderApp();
     // The rest of the dashboard has loaded
-    await screen.findByText("Close Approaches");
+    await screen.findByText("Close approaches");
     expect(placeholder()).toBeInTheDocument();
     expect(queryCard()).not.toBeInTheDocument();
 
@@ -263,7 +263,7 @@ describe("Dashboard alert card and Sky Watch row", () => {
   it("shows the alert card without Sky Watch when the flag doesn't arrive", async () => {
     mockSkyWatchFlag();
     renderApp();
-    await screen.findByText("Close Approaches");
+    await screen.findByText("Close approaches");
 
     await waitFor(() => expect(queryCard()).toBeInTheDocument(), {
       timeout: 1_500,

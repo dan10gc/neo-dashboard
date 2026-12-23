@@ -9,6 +9,13 @@ export const DATE_WITH_YEAR = {
   year: "numeric",
 } as const;
 
+/** Format with the day of the week, e.g. "Sat, Dec 19" */
+export const DATE_WITH_WEEKDAY = {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+} as const;
+
 /**
  * Formats an asteroid's date in the browser's language. Asteroid dates are UTC
  * calendar dates, so every user sees the same day whatever their time zone.
@@ -45,3 +52,19 @@ export const formatUtcDateRange = (
 /** Formats a Unix timestamp in ms as a UTC time, e.g. "02:04:12" */
 export const formatUtcTime = (timestamp: number) =>
   new Date(timestamp).toISOString().slice(11, 19);
+
+/**
+ * Formats the time left until a pass, e.g. "in 3 d 2 h" or "in 45 min". Minutes
+ * are rounded up, so a pass that hasn't happened yet is never 0 minutes away.
+ */
+export const formatCountdown = (remainingMs: number) => {
+  const totalMinutes = Math.ceil(remainingMs / 60_000);
+  const minutes = totalMinutes % 60;
+  const totalHours = Math.floor(totalMinutes / 60);
+  const hours = totalHours % 24;
+  const days = Math.floor(totalHours / 24);
+
+  if (days > 0) return `in ${days} d ${hours} h`;
+  if (hours > 0) return `in ${hours} h ${minutes} min`;
+  return `in ${minutes} min`;
+};

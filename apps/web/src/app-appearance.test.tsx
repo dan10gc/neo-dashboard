@@ -18,7 +18,7 @@ import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
 
 const renderLoadedDashboard = async () => {
   const view = renderApp();
-  await screen.findByText("Asteroid Catalog");
+  await screen.findByText("Close approaches");
   await screen.findByText("Size vs Velocity Distribution");
   await act(() => vi.dynamicImportSettled());
   return view;

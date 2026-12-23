@@ -78,20 +78,6 @@ describe("analytics", () => {
       });
     });
 
-    it("should track carousel_navigation event", () => {
-      trackEvent("carousel_navigation", {
-        direction: "next",
-        from_position: 0,
-        to_position: 1,
-      });
-
-      expect(posthog.capture).toHaveBeenCalledWith("carousel_navigation", {
-        direction: "next",
-        from_position: 0,
-        to_position: 1,
-      });
-    });
-
     it("should track special_event_expanded event", () => {
       trackEvent("special_event_expanded", {
         event_id: "event-123",

@@ -118,7 +118,6 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
      - Table data for asteroid listings
      - Chart data for visualizations (bar charts, scatter plots)
      - Statistics for dashboard cards
-     - Next approach countdown data
 
 3. **Path Aliasing**: Use `@/` prefix for imports (e.g., `@/components/ui/button`)
 

@@ -118,18 +118,18 @@ describe("assessCloseApproaches", () => {
       level: expect.objectContaining({ score: 2, name: "Tracked" }),
       totalTracked: 40,
       totalPhas: 3,
-      closestPha: {
+      closestPha: expect.objectContaining({
         name: "(2019 YZ3)",
         diameter: 334,
         lunarDistances: 22.8487852319,
-        date: "2026-12-25",
-      },
-      closestObject: {
+        time: Date.parse("2026-12-25T19:16:00Z"),
+      }),
+      closestObject: expect.objectContaining({
         name: "(2020 AZ1)",
         diameter: 28,
         lunarDistances: 22.2993464609,
-        date: "2026-12-22",
-      },
+        time: Date.parse("2026-12-22T14:26:00Z"),
+      }),
       fastestKmPerSecond: 28.1701932558,
     });
   });

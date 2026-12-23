@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { Card } from "@/components/ui/card";
 import { trackEvent } from "@/lib/analytics";
-import { formatUtcDate } from "@/lib/dates";
+import { DATE_WITH_WEEKDAY, formatUtcDate } from "@/lib/dates";
 import { levelStyle } from "@/lib/level-style";
 import {
   ALERT_LEVELS,
@@ -147,11 +147,7 @@ function PassSummary({ pass }: { pass: ClosePass }) {
 function PassDate({ pass }: { pass: ClosePass }) {
   return (
     <span className="whitespace-nowrap">
-      {formatUtcDate(pass.date, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      })}
+      {formatUtcDate(pass.time, DATE_WITH_WEEKDAY)}
     </span>
   );
 }

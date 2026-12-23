@@ -20,7 +20,7 @@ vi.mock("./lazy-sections", async (importOriginal) => {
     ...(await importOriginal<typeof import("./lazy-sections")>()),
     ApproachBarChart: section("Bar chart"),
     SizeVelocityScatter: section("Scatter chart"),
-    AsteroidTable: section("Asteroid table"),
+    CloseApproaches: section("Close approaches"),
   };
 });
 
@@ -45,7 +45,7 @@ describe("Dashboard charts and table", () => {
     vi.useFakeTimers();
     renderDashboard();
     await settle();
-    expect(screen.getByText("Asteroid table")).toBeInTheDocument();
+    expect(screen.getByText("Close approaches")).toBeInTheDocument();
     sectionRenders.count = 0;
   };
 

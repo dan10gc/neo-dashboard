@@ -1,5 +1,7 @@
 import type { NeoFeedResponse } from "@/types/neo";
 
+import { type CloseApproach, getCloseApproaches } from "./transformers";
+
 /** 1 LD in AU, by the conversion behind the feed's own lunar distances */
 const LUNAR_DISTANCE_AU = 1 / 389;
 
@@ -18,15 +20,10 @@ export const ALERT_LEVELS = [
 export type AlertLevel = (typeof ALERT_LEVELS)[number];
 
 /** One object's pass, as the alert card names it */
-export interface ClosePass {
-  name: string;
-  /** Maximum estimated diameter in meters (rounded down) */
-  diameter: number;
-  /** Miss distance in LD */
-  lunarDistances: number;
-  /** UTC date of the pass (YYYY-MM-DD) */
-  date: string;
-}
+export type ClosePass = Pick<
+  CloseApproach,
+  "name" | "diameter" | "lunarDistances" | "time"
+>;
 
 export interface CloseApproachAssessment {
   level: AlertLevel;
@@ -50,25 +47,9 @@ export const assessCloseApproaches = (
 ): CloseApproachAssessment => {
   const objects = Object.values(data.near_earth_objects).flat();
 
-  const passes = objects
-    .flatMap((neo) =>
-      neo.close_approach_data.map((approach) => ({
-        isPha: neo.is_potentially_hazardous_asteroid,
-        au: Number(approach.miss_distance.astronomical),
-        kmPerSecond: Number(approach.relative_velocity.kilometers_per_second),
-        summary: {
-          name: neo.name,
-          diameter: Math.floor(
-            neo.estimated_diameter.meters.estimated_diameter_max
-          ),
-          lunarDistances: Number(approach.miss_distance.lunar),
-          date: approach.close_approach_date,
-        },
-      }))
-    )
-    .sort((a, b) => a.au - b.au);
-
-  const closestPha = passes.find((pass) => pass.isPha);
+  const passes = getCloseApproaches(data).sort((a, b) => a.au - b.au);
+  // The same pass that the close approaches table highlights
+  const closestPha = passes.find((pass) => pass.isClosestPha);
   const closestPhaAu = closestPha?.au ?? Infinity;
 
   return {
@@ -78,8 +59,8 @@ export const assessCloseApproaches = (
     totalPhas: objects.filter(
       (neo) => neo.is_potentially_hazardous_asteroid
     ).length,
-    closestPha: closestPha?.summary,
-    closestObject: passes.at(0)?.summary,
+    closestPha,
+    closestObject: passes.at(0),
     fastestKmPerSecond: passes.length
       ? Math.max(...passes.map((pass) => pass.kmPerSecond))
       : undefined,
