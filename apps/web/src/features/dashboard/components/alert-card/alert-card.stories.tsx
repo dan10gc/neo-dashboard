@@ -28,7 +28,7 @@ const closestObject = {
   name: "(2020 AZ1)",
   diameter: 28,
   lunarDistances: 0.4,
-  date: "2026-12-22",
+  time: Date.parse("2026-12-22T14:26:00Z"),
 };
 
 const weekAtLevel = (
@@ -43,7 +43,7 @@ const weekAtLevel = (
       name: "(2019 YZ3)",
       diameter: 334,
       lunarDistances,
-      date: "2026-12-25",
+      time: Date.parse("2026-12-25T19:16:00Z"),
     },
     closestObject,
     fastestKmPerSecond: 28.2,
