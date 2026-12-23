@@ -147,7 +147,7 @@ function PassSummary({ pass }: { pass: ClosePass }) {
 function PassDate({ pass }: { pass: ClosePass }) {
   return (
     <span className="whitespace-nowrap">
-      {formatUtcDate(pass.date, DATE_WITH_WEEKDAY)}
+      {formatUtcDate(pass.time, DATE_WITH_WEEKDAY)}
     </span>
   );
 }
