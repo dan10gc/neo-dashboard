@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -57,7 +57,13 @@ describe("App appearance", () => {
       mockActiveEvents([mockSpecialEvent3]);
       await renderLoadedDashboard();
       fireEvent.click(await screen.findByLabelText("Expand details"));
-      expect(screen.getByText("Potentially hazardous")).toBeVisible();
+      const title = screen.getByRole("heading", {
+        name: mockSpecialEvent3.name,
+      });
+      // The approaches per day chart's legend has the same words
+      expect(
+        within(title.parentElement!).getByText("Potentially hazardous")
+      ).toBeVisible();
 
       expect(findLowContrastText()).toEqual([]);
     });

@@ -38,7 +38,7 @@ it("shows a local fallback when one chunk fails and keeps the other sections", a
     "This section couldn't load"
   );
   expect(
-    await screen.findByText("Close Approaches Over Time")
+    await screen.findByText("Approaches per day")
   ).toBeInTheDocument();
   expect(await screen.findByText("Close approaches")).toBeInTheDocument();
   expect(screen.getAllByRole("alert")).toHaveLength(1);

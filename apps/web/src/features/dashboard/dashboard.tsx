@@ -19,8 +19,9 @@ import type { SpecialEvent } from "@/types/special-events";
 import { AlertCard } from "./components/alert-card/alert-card";
 import {
   AlertCardSkeleton,
-  ChartSkeleton,
+  ApproachBarChartSkeleton,
   CloseApproachesSkeleton,
+  ScatterChartSkeleton,
 } from "./components/skeletons";
 import { SpecialEventBanner } from "./components/special-event-banner/special-event-banner";
 import {
@@ -173,26 +174,24 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
       <div className="space-y-6">
         <animated.div style={trail[3]}>
           {isLoading ? (
-            <ChartSkeleton variant="bar" />
+            <ApproachBarChartSkeleton />
           ) : (
             <LazySection
               name="approach-bar-chart"
-              skeleton={<ChartSkeleton variant="bar" />}
+              skeleton={<ApproachBarChartSkeleton />}
             >
-              <Card className="p-6">
-                <ApproachBarChart data={data?.asteroidCountsByDate} />
-              </Card>
+              <ApproachBarChart data={data?.asteroidCountsByDate ?? []} />
             </LazySection>
           )}
         </animated.div>
 
         <animated.div style={trail[3]}>
           {isLoading ? (
-            <ChartSkeleton variant="scatter" />
+            <ScatterChartSkeleton />
           ) : (
             <LazySection
               name="size-velocity-scatter"
-              skeleton={<ChartSkeleton variant="scatter" />}
+              skeleton={<ScatterChartSkeleton />}
             >
               <Card className="p-6">
                 <SizeVelocityScatter data={data?.sizeVelocityData} />

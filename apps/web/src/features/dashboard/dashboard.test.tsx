@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -59,9 +59,12 @@ describe("Dashboard special event banner", () => {
 
   it("calls a PHA event potentially hazardous", async () => {
     renderWithEvents([laterCriticalEvent]);
-    await screen.findByText(laterCriticalEvent.name);
+    const title = await screen.findByText(laterCriticalEvent.name);
 
-    expect(screen.getByText("Potentially hazardous")).toBeInTheDocument();
+    // The approaches per day chart's legend has the same words
+    expect(
+      within(title.parentElement!).getByText("Potentially hazardous")
+    ).toBeInTheDocument();
     expect(screen.queryByText(/^hazardous$/i)).not.toBeInTheDocument();
   });
 

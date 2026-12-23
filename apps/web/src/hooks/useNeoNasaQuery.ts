@@ -114,7 +114,7 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  * @returns React Query result object containing:
  *  - data: Transformed NEO data including:
  *    - asteroidTableData: Array of asteroids for Sky Watch
- *    - asteroidCountsByDate: Daily counts grouped by hazard status
+ *    - asteroidCountsByDate: Daily counts of PHAs and other objects
  *    - sizeVelocityData: Data points for size vs velocity scatter plot
  *    - closeApproaches: Every pass in date order, for the close approaches table
  *    - closeApproachAssessment: Alert level and stats for the alert card
