@@ -106,6 +106,7 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  * 3. Returns aggregated statistics and formatted datasets
  *
  * **Key Features**:
+ * - Enforces 2.5 second minimum loader display for better UX
  * - Caches data for 5 minutes to reduce API calls
  * - Refetches every 30 minutes while the page is visible
  * - Provides transformed data ready for charts and tables

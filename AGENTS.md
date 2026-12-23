@@ -102,17 +102,22 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
 
 1. **Feature-based organization** (`src/features/`):
    - `dashboard/` - Main dashboard with NEO visualizations
-   - `sky-watch/` - Which objects are visible from the user's location, behind the `sky-watch` feature flag
+   - `asteroids/` - Asteroid-specific features
+   - `news/` - Space news feed integration
+   - `defense/` - Planetary defense information
+   - `notifications/` - User notification system
+   - `settings/` - User preferences and configuration
+   - `about/`, `changelog/` - Informational pages
 
 2. **Data Flow**:
    - `useNeoDataQuery` hook (in `src/hooks/useNeoNasaQuery.ts`) is the primary data fetcher
    - Fetches 7-day forward-looking window of NEO close approaches from NASA API
-   - TanStack Query handles caching (5 minutes stale time) and refetches every 30 minutes while the page is visible
+   - Enforces 2.5 second minimum loader display for UX
+   - TanStack Query handles caching (5 minutes stale time) and refetching
    - Data transformation via `src/lib/transformers/` produces multiple derived datasets:
-     - Close approaches in date order, for the table
-     - Object data for Sky Watch
+     - Table data for asteroid listings
      - Chart data for visualizations (bar charts, scatter plots)
-     - Alert level and stats for the alert card
+     - Statistics for dashboard cards
 
 3. **Path Aliasing**: Use `@/` prefix for imports (e.g., `@/components/ui/button`)
 
@@ -131,9 +136,9 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
    - Disabled in development mode by default
    - Event types defined in `AnalyticsEvents` type
 
-6. **Units**:
-   - Sizes are metric and miss distances are in LD. There is no unit choice yet
-   - The `useUnitPreferences` hook isn't used by the app
+6. **Unit System**:
+   - User-configurable units (distance, velocity, size)
+   - Managed via `useUnitPreferences` hook with localStorage persistence
 
 ### Server App Architecture
 
@@ -192,6 +197,7 @@ Located in `packages/shared/src/`, exports shared TypeScript types:
    - Add function to `apps/web/src/lib/transformers/transformers.ts`
    - Write tests in `transformers.test.ts` using fixtures
    - Update `useNeoDataQuery` hook to include new transformation
+   - Export from `transformers/index.ts`
 
 2. **Adding a new feature module**:
    - Create directory under `apps/web/src/features/[feature-name]/`
