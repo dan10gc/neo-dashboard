@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -23,10 +23,21 @@ export const ObjectChip = ({ isPha }: { isPha: boolean }) =>
 
 /** Explains the term on hover, keyboard focus or tap */
 const PhaChip = () => {
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
 
+  const handleOpenChange = (open: boolean) => {
+    // Radix closes tooltips on scroll, but focusing a chip that is off screen
+    // scrolls the page, which would hide the explanation straight away
+    const isScroll = window.event?.type === "scroll";
+    if (!open && isScroll && document.activeElement === triggerRef.current) {
+      return;
+    }
+    setIsOpen(open);
+  };
+
   return (
-    <Tooltip open={isOpen} onOpenChange={setIsOpen}>
+    <Tooltip open={isOpen} onOpenChange={handleOpenChange}>
       <Badge
         asChild
         variant="outline"
@@ -34,6 +45,7 @@ const PhaChip = () => {
         className={`${CHIP} relative overflow-visible border-pha/50 bg-pha/10 text-pha before:absolute before:-inset-2`}
       >
         <TooltipTrigger
+          ref={triggerRef}
           type="button"
           onClick={(event) => {
             // Radix closes tooltips on click, so a tap would never open one

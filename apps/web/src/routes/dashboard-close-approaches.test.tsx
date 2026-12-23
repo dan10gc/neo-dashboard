@@ -288,6 +288,24 @@ describe.each([
       );
     });
 
+    it("stays open when keyboard focus scrolls the chip into view", async () => {
+      renderApp();
+      await findSection();
+      fireEvent.click(button("Show all 40"));
+      window.scrollTo(0, 0);
+      act(() => button("PHA only").focus({ preventScroll: true }));
+      expect(chip().getBoundingClientRect().top).toBeGreaterThan(viewport[1]);
+
+      await userEvent.keyboard("{Tab}");
+      expect(chip()).toHaveFocus();
+      await findExplanation();
+      // Long enough for the scroll event to arrive
+      await act(() => new Promise((done) => setTimeout(done, 200)));
+
+      expect(window.scrollY).toBeGreaterThan(0);
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    });
+
     it("opens on tap and closes on a tap elsewhere", async () => {
       await renderPhas();
       const tap = (element: Element) => {
