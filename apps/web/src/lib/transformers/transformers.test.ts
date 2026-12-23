@@ -6,6 +6,7 @@ import {
   getCloseApproaches,
   getUpcomingCounts,
 } from "./transformers";
+import { assessCloseApproaches } from "./calculate-close-approach-alert";
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
 
@@ -143,12 +144,16 @@ describe("Transformers", () => {
       expect(approach?.kmPerSecond).toBeCloseTo(12.18, 1);
     });
 
-    it("marks only the closest PHA, which isn't the closest object", () => {
+    it("marks the PHA that the alert card names", () => {
       const closest = getCloseApproaches(mockNeoWeekResponse).filter(
         ({ isClosestPha }) => isClosestPha
       );
 
+      // Not the closest object, which is (2020 AZ1)
       expect(closest.map(({ name }) => name)).toEqual(["(2019 YZ3)"]);
+      expect(assessCloseApproaches(mockNeoWeekResponse).closestPha?.name).toBe(
+        "(2019 YZ3)"
+      );
     });
 
     it("is empty for a week without objects", () => {

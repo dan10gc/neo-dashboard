@@ -53,14 +53,14 @@ export const ApproachTable = ({ approaches, now }: ApproachesProps) => (
         <TableRow key={passKey(approach)} className="h-16">
           <TableHead
             scope="row"
-            className="pl-6 font-sans text-sm font-medium tracking-normal text-foreground normal-case"
+            className="pl-6 text-sm font-medium tracking-normal text-foreground normal-case"
           >
             {approach.name}
           </TableHead>
           <TableCell>
             <ObjectChip isPha={approach.isPha} />
           </TableCell>
-          <TableCell className="font-sans">
+          <TableCell>
             <div>{formatPassDate(approach.time)}</div>
             <div className="text-xs text-subtle">
               {formatPassStatus(approach.time, now)}
@@ -93,8 +93,8 @@ export const ApproachList = ({ approaches, now }: ApproachesProps) => (
         className="flex h-26 items-center justify-between gap-3 px-4"
       >
         <div className="min-w-0 space-y-1">
-          <div className="truncate font-medium">{approach.name}</div>
-          <div className="text-sm text-muted-foreground">
+          <div className="truncate font-mono font-medium">{approach.name}</div>
+          <div className="font-mono text-xs leading-5 whitespace-nowrap text-muted-foreground">
             {formatPassDate(approach.time)} ·{" "}
             {formatPassStatus(approach.time, now)}
           </div>

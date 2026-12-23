@@ -9,6 +9,13 @@ export const DATE_WITH_YEAR = {
   year: "numeric",
 } as const;
 
+/** Format with the day of the week, e.g. "Sat, Dec 19" */
+export const DATE_WITH_WEEKDAY = {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+} as const;
+
 /**
  * Formats an asteroid's date in the browser's language. Asteroid dates are UTC
  * calendar dates, so every user sees the same day whatever their time zone.

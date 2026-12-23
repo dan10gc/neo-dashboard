@@ -30,7 +30,8 @@ const PhaChip = () => {
       <Badge
         asChild
         variant="outline"
-        className={`${CHIP} border-pha/50 bg-pha/10 text-pha`}
+        // The pseudo-element makes it easier to tap
+        className={`${CHIP} relative overflow-visible border-pha/50 bg-pha/10 text-pha before:absolute before:-inset-2`}
       >
         <TooltipTrigger
           type="button"
@@ -45,7 +46,7 @@ const PhaChip = () => {
       </Badge>
       <TooltipContent
         collisionPadding={16}
-        className="max-w-72 border bg-popover text-popover-foreground"
+        className="max-w-72 border bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover"
       >
         <p className="mb-1 font-semibold text-pha">
           Potentially hazardous asteroid
