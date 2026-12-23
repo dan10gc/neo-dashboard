@@ -28,7 +28,7 @@ export function CloseApproachesSkeleton() {
               index >= MOBILE_ROWS && "max-lg:hidden"
             )}
           >
-            <div className="space-y-2">
+            <div className="max-lg:space-y-2">
               <Skeleton className="h-4 w-36" />
               <Skeleton className="h-4 w-44 lg:hidden" />
               <Skeleton className="h-4 w-32 lg:hidden" />
