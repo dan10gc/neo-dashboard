@@ -6,30 +6,30 @@ import type { NeoFeedResponse } from "@/types/neo";
 export interface AsteroidCountByDate {
   /** Date in ISO format (YYYY-MM-DD) */
   date: string;
-  /** Number of hazardous asteroids on this date */
-  hazardous: number;
-  /** Number of safe (non-hazardous) asteroids on this date */
-  safe: number;
+  /** Number of PHAs on this date */
+  phas: number;
+  /** Number of other objects on this date */
+  others: number;
   /** Total number of asteroids on this date */
   total: number;
 }
 
 /**
- * Aggregates asteroid counts by date with hazard status breakdown
+ * Aggregates asteroid counts by date split into PHAs and other objects
  *
  * Groups asteroids by their close approach date and categorizes them as
- * hazardous or safe. Data is sorted chronologically for chart display.
+ * PHA or other. Data is sorted chronologically for chart display.
  *
  * @param data - NeoFeedResponse object from NASA's NeoWs API
  * @returns Array of daily asteroid counts sorted by date, each containing
- *          total count and breakdown by hazard status
+ *          total count and the split into PHAs and others
  *
  * @example
  * ```ts
  * const counts = getAsteroidCountsByDate(neoData);
  * // [
- * //   { date: "2024-01-01", hazardous: 1, safe: 2, total: 3 },
- * //   { date: "2024-01-02", hazardous: 2, safe: 1, total: 3 }
+ * //   { date: "2024-01-01", phas: 1, others: 2, total: 3 },
+ * //   { date: "2024-01-02", phas: 2, others: 1, total: 3 }
  * // ]
  * ```
  */
@@ -38,15 +38,15 @@ export const getAsteroidCountsByDate = (
 ): AsteroidCountByDate[] => {
   const chartData = Object.entries(data.near_earth_objects)
     .map(([date, asteroids]) => {
-      const hazardousCount = asteroids.filter(
+      const phas = asteroids.filter(
         (asteroid) => asteroid.is_potentially_hazardous_asteroid
       ).length;
-      const safeCount = asteroids.length - hazardousCount;
+      const others = asteroids.length - phas;
 
       return {
         date,
-        hazardous: hazardousCount,
-        safe: safeCount,
+        phas,
+        others,
         total: asteroids.length,
       };
     })

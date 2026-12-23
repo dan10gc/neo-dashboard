@@ -1,37 +1,13 @@
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 
-interface ChartSkeletonProps {
-  /** The chart this stands in for. Sizes match it so the page doesn't shift. */
-  variant: "bar" | "scatter";
-}
-
-/** Invisible text that wraps at the same widths as the real label */
-function TextSkeleton({
-  className,
-  children,
-}: {
-  className?: string;
-  children: string;
-}) {
-  return (
-    <Skeleton
-      aria-hidden
-      className={cn(
-        "w-fit text-xs uppercase tracking-wider font-mono text-transparent select-none",
-        className
-      )}
-    >
-      {children}
-    </Skeleton>
-  );
-}
+import { TextSkeleton } from "./text-skeleton";
 
 // Fixed, so the bars don't jump when one skeleton replaces another
 const BAR_HEIGHTS = [55, 80, 65, 95, 45, 70, 60];
 
-export function ChartSkeleton({ variant }: ChartSkeletonProps) {
+/** Matches the size vs. speed card's size, so the page doesn't shift. */
+export function ScatterChartSkeleton() {
   return (
     <Card className="p-6">
       <div>
@@ -39,25 +15,15 @@ export function ChartSkeleton({ variant }: ChartSkeletonProps) {
         <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border">
           <Skeleton className="h-5 w-5" />
           <TextSkeleton className="text-base font-bold tracking-[0.12em]">
-            {variant === "bar"
-              ? "Close Approaches Over Time"
-              : "Size vs Velocity Distribution"}
+            Size vs Velocity Distribution
           </TextSkeleton>
         </div>
 
-        {variant === "bar" ? <BarStats /> : <ScatterStats />}
+        <ScatterStats />
 
         {/* Chart Area */}
-        <div
-          className={`bg-background/50 rounded-sm border border-border ${
-            variant === "bar" ? "p-4" : "p-2 sm:p-4"
-          }`}
-        >
-          <div
-            className={`flex items-end justify-around gap-2 px-4 ${
-              variant === "bar" ? "h-[400px]" : "h-[480px]"
-            }`}
-          >
+        <div className="bg-background/50 rounded-sm border border-border p-2 sm:p-4">
+          <div className="flex h-[480px] items-end justify-around gap-2 px-4">
             {BAR_HEIGHTS.map((height, index) => (
               <Skeleton
                 key={index}
@@ -79,27 +45,6 @@ export function ChartSkeleton({ variant }: ChartSkeletonProps) {
         </div>
       </div>
     </Card>
-  );
-}
-
-function BarStats() {
-  return (
-    <>
-      <div className="mb-6">
-        <div className="bg-background/50 p-4 rounded-sm border border-border inline-block align-top">
-          <TextSkeleton className="mb-1">
-            Average Approaches Per Day
-          </TextSkeleton>
-          <Skeleton className="h-9 w-20" />
-          <Skeleton className="h-4 w-24 mt-1" />
-        </div>
-      </div>
-
-      {/* Peak activity notice */}
-      <TextSkeleton className="w-full p-3 border border-transparent mb-6 rounded-sm normal-case tracking-normal">
-        PEAK ACTIVITY: Jan 10 with 10 approaches (1 potentially hazardous)
-      </TextSkeleton>
-    </>
   );
 }
 

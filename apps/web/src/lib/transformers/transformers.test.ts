@@ -20,16 +20,16 @@ describe("Transformers", () => {
       // 2024-01-01: 2 total, 1 hazardous, 1 safe
       expect(counts[0]).toEqual({
         date: "2024-01-01",
-        hazardous: 1,
-        safe: 1,
+        phas: 1,
+        others: 1,
         total: 2,
       });
 
       // 2024-01-02: 3 total, 2 hazardous, 1 safe
       expect(counts[1]).toEqual({
         date: "2024-01-02",
-        hazardous: 2,
-        safe: 1,
+        phas: 2,
+        others: 1,
         total: 3,
       });
     });
