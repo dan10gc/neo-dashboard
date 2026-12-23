@@ -23,7 +23,7 @@ export type AnalyticsEvents = {
   asteroid_clicked: {
     asteroid_id: string;
     asteroid_name: string;
-    source: 'table' | 'carousel' | 'watchlist' | 'chart';
+    source: 'table' | 'watchlist' | 'chart';
     is_hazardous?: boolean;
   };
 
@@ -43,13 +43,7 @@ export type AnalyticsEvents = {
     interaction_type: 'hover' | 'click';
   };
 
-  // Navigation events
-  carousel_navigation: {
-    direction: 'next' | 'previous' | 'jump';
-    from_position: number;
-    to_position: number;
-  };
-
+  // Special event banner events
   special_event_expanded: {
     event_id: string;
     event_type: string;

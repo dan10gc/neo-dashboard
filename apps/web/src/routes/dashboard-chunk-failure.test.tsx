@@ -40,7 +40,7 @@ it("shows a local fallback when one chunk fails and keeps the other sections", a
   expect(
     await screen.findByText("Close Approaches Over Time")
   ).toBeInTheDocument();
-  expect(await screen.findByText("Asteroid Catalog")).toBeInTheDocument();
+  expect(await screen.findByText("Close approaches")).toBeInTheDocument();
   expect(screen.getAllByRole("alert")).toHaveLength(1);
   expect(captureException).toHaveBeenCalledOnce();
   expect(captureException).toHaveBeenCalledWith(

@@ -43,6 +43,9 @@ describe("Dashboard dates", () => {
       </MemoryRouter>
     );
     await screen.findByRole("table");
+    // Passes are at 02:00 UTC, so the first day's has usually happened
+    const showAll = screen.queryByRole("button", { name: "Show all 7" });
+    if (showAll) fireEvent.click(showAll);
     await waitFor(() => expect(chartDates()).not.toHaveLength(0));
     return view;
   };
@@ -71,7 +74,9 @@ describe("Dashboard dates", () => {
     within(screen.getByRole("table"))
       .getAllByRole("row")
       .slice(1)
-      .map((row) => within(row).getAllByRole("cell").at(-1)?.textContent);
+      .map(
+        (row) => within(row).getAllByRole("cell")[1].firstChild?.textContent
+      );
 
   it("match the requested dates in the afternoon west of UTC", async () => {
     await setTimeZone("America/Los_Angeles");
@@ -85,8 +90,8 @@ describe("Dashboard dates", () => {
       "Dec 19", "Dec 20", "Dec 21", "Dec 22", "Dec 23", "Dec 24", "Dec 25",
     ]);
     expect(tableDates()).toEqual([
-      "Dec 19, 2026", "Dec 20, 2026", "Dec 21, 2026", "Dec 22, 2026",
-      "Dec 23, 2026", "Dec 24, 2026", "Dec 25, 2026",
+      "Sat, Dec 19", "Sun, Dec 20", "Mon, Dec 21", "Tue, Dec 22",
+      "Wed, Dec 23", "Thu, Dec 24", "Fri, Dec 25",
     ]);
   });
 
@@ -99,9 +104,8 @@ describe("Dashboard dates", () => {
     expect(requests).toEqual([{ start: "2026-12-20", end: "2026-12-26" }]);
     expect(headerDates()).toBe("Dec 20 – 26, 2026 UTC");
     expect(chartDates().at(0)).toBe("Dec 20");
-    expect(tableDates().at(0)).toBe("Dec 20, 2026");
     // Passes at 02:00 UTC, which is still Dec 19 in Los Angeles
-    expect(screen.getByText("December 20, 2026")).toBeInTheDocument();
+    expect(tableDates().at(0)).toBe("Sun, Dec 20");
   });
 
   it("keep the fetched window when a refresh fails after midnight UTC", async () => {
@@ -114,7 +118,7 @@ describe("Dashboard dates", () => {
 
     expect(headerDates()).toBe("Dec 19 – 25, 2026 UTC");
     expect(chartDates().at(0)).toBe("Dec 19");
-    expect(tableDates().at(0)).toBe("Dec 19, 2026");
+    expect(tableDates().at(0)).toBe("Sat, Dec 19");
   });
 
   // At these times, adding 6 local days to a moment near midnight UTC lands on
@@ -172,9 +176,7 @@ describe("Dashboard dates", () => {
 
     expect(headerDates()).toBe("20.–26. Dez. 2026 UTC");
     expect(chartDates().at(0)).toBe("20. Dez.");
-    expect(tableDates().at(0)).toBe("20. Dez. 2026");
-    // The Dec 20 asteroid passed at 02:00 UTC, so the next one is on Dec 21
-    expect(screen.getByText("21. Dezember 2026")).toBeInTheDocument();
+    expect(tableDates().at(0)).toBe("So., 20. Dez.");
     expect(screen.getByRole("status")).toHaveTextContent(
       /Showing data from 19\. Dez\., 23:50/
     );

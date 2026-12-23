@@ -4,7 +4,7 @@ import { assessCloseApproaches } from "@/lib/transformers";
 import {
   getAsteroidCountsByDate,
   getAsteroidTableData,
-  getNextApproaches,
+  getCloseApproaches,
   getSizeVelocityData,
 } from "@/lib/transformers/transformers";
 import { getEnvVar } from "@/lib/utils";
@@ -26,7 +26,7 @@ export interface TransformedNeoData {
   asteroidTableData: ReturnType<typeof getAsteroidTableData>;
   asteroidCountsByDate: ReturnType<typeof getAsteroidCountsByDate>;
   sizeVelocityData: ReturnType<typeof getSizeVelocityData>;
-  nextApproaches: ReturnType<typeof getNextApproaches>;
+  closeApproaches: ReturnType<typeof getCloseApproaches>;
   closeApproachAssessment: ReturnType<typeof assessCloseApproaches>;
   trackingWindow: TrackingWindow;
   data: NeoFeedResponse;
@@ -114,10 +114,10 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  *
  * @returns React Query result object containing:
  *  - data: Transformed NEO data including:
- *    - asteroidTableData: Array of asteroids for table display
+ *    - asteroidTableData: Array of asteroids for Sky Watch
  *    - asteroidCountsByDate: Daily counts grouped by hazard status
  *    - sizeVelocityData: Data points for size vs velocity scatter plot
- *    - nextApproaches: Next 5 closest approaches with countdown data
+ *    - closeApproaches: Every pass in date order, for the close approaches table
  *    - closeApproachAssessment: Alert level and stats for the alert card
  *    - trackingWindow: { startDate, endDate } for UI display
  *    - data: Raw API response
@@ -143,7 +143,7 @@ export const useNeoDataQuery = () => {
         asteroidTableData: getAsteroidTableData(data),
         asteroidCountsByDate: getAsteroidCountsByDate(data),
         sizeVelocityData: getSizeVelocityData(data),
-        nextApproaches: getNextApproaches(data),
+        closeApproaches: getCloseApproaches(data),
         closeApproachAssessment: assessCloseApproaches(data),
         trackingWindow,
         data,

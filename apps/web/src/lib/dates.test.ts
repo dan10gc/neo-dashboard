@@ -6,7 +6,12 @@ import {
   setTimeZone,
 } from "@/test/browser-settings";
 
-import { DATE_WITH_YEAR, formatUtcDateRange, formatUtcTime } from "./dates";
+import {
+  DATE_WITH_YEAR,
+  formatCountdown,
+  formatUtcDateRange,
+  formatUtcTime,
+} from "./dates";
 
 // Browsers put thin spaces around the dash
 const range = (...args: Parameters<typeof formatUtcDateRange>) =>
@@ -33,5 +38,24 @@ describe("UTC formatting", () => {
 
     expect(formatUtcTime(Date.parse("2026-12-21T00:04:09Z"))).toBe("00:04:09");
     expect(formatUtcTime(Date.parse("2026-12-21T18:30:00Z"))).toBe("18:30:00");
+  });
+});
+
+describe("formatCountdown", () => {
+  const MINUTE = 60_000;
+  const HOUR = 60 * MINUTE;
+  const DAY = 24 * HOUR;
+
+  it.each([
+    [3 * DAY + 2 * HOUR + 59 * MINUTE, "in 3 d 2 h"],
+    [DAY, "in 1 d 0 h"],
+    [DAY - MINUTE, "in 23 h 59 min"],
+    [HOUR, "in 1 h 0 min"],
+    [HOUR - MINUTE, "in 59 min"],
+    [MINUTE, "in 1 min"],
+    // Never "in 0 min": the pass hasn't happened yet
+    [1_000, "in 1 min"],
+  ])("writes %i ms as %s", (remaining, expected) => {
+    expect(formatCountdown(remaining)).toBe(expected);
   });
 });

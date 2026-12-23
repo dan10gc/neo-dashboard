@@ -115,7 +115,7 @@ export const getSizeVelocityData = (
 };
 
 /**
- * Table row data for asteroid details display
+ * One object, as Sky Watch reads it
  */
 export interface AsteroidTableRow {
   /** Unique asteroid identifier */
@@ -137,9 +137,9 @@ export interface AsteroidTableRow {
 }
 
 /**
- * Transforms asteroid data for table display
+ * Transforms asteroid data for Sky Watch
  *
- * Flattens the nested NASA API response into a table-friendly format.
+ * Flattens the nested NASA API response into one row per object.
  * For asteroids with multiple close approaches, uses the CLOSEST approach
  * (minimum miss distance). All distance and size values are formatted for
  * display.
@@ -204,97 +204,59 @@ export const getAsteroidTableData = (
   return tableData;
 };
 
-/**
- * Data structure for next close approach display
- */
-export interface NextApproachData {
+/** One object's pass, for the close approaches table */
+export interface CloseApproach {
   /** Unique asteroid identifier */
   id: string;
   /** Asteroid name/designation */
   name: string;
-  /** Whether the asteroid is potentially hazardous */
-  is_potentially_hazardous_asteroid: boolean;
+  /** Whether NASA flags the object as potentially hazardous */
+  isPha: boolean;
+  /** Whether this is the PHA pass that sets the alert level */
+  isClosestPha: boolean;
+  /** When the object is closest to Earth (Unix timestamp in ms) */
+  time: number;
+  /** Miss distance in LD */
+  lunarDistances: number;
+  /** Miss distance in AU */
+  au: number;
   /** Maximum estimated diameter in meters (rounded down) */
   diameter: number;
-  /** Velocity in kilometers per hour (rounded down) */
-  velocity: number;
-  /** Miss distance in kilometers (rounded down) */
-  miss_distance_km: number;
-  /** Miss distance in Astronomical Units */
-  miss_distance_au: number;
-  /** Date of close approach in ISO format (YYYY-MM-DD) */
-  close_approach_date: string;
-  /** Full date-time of close approach */
-  close_approach_date_full: string;
-  /** Unix timestamp of close approach */
-  epoch_date_close_approach: number;
+  /** Speed relative to Earth in km/s */
+  kmPerSecond: number;
 }
 
 /**
- * Gets the next 5 closest approaches, prioritizing future approaches
- *
- * Returns up to 5 asteroids sorted by approach time. If fewer than 5 future
- * approaches exist, fills remaining slots with most recent past approaches.
- * Uses close_approach_date_full for accurate time-based sorting.
+ * Lists every pass in the tracking window in date order, including those that
+ * have already happened.
  *
  * @param data - NeoFeedResponse object from NASA's NeoWs API
- * @returns Array of up to 5 next/recent approach data sorted by time
- *
- * @example
- * ```ts
- * const nextApproaches = getNextApproaches(neoData);
- * // Returns 5 asteroids, prioritizing upcoming approaches
- * ```
  */
-export const getNextApproaches = (
-  data: NeoFeedResponse
-): NextApproachData[] => {
-  const now = Date.now();
-
-  // Flatten all asteroids with their approach data
-  const allApproaches: NextApproachData[] = Object.values(
-    data.near_earth_objects
-  )
+export const getCloseApproaches = (data: NeoFeedResponse): CloseApproach[] => {
+  const passes = Object.values(data.near_earth_objects)
     .flat()
     .flatMap((neo) =>
       neo.close_approach_data.map((approach) => ({
         id: neo.id,
         name: neo.name,
-        is_potentially_hazardous_asteroid:
-          neo.is_potentially_hazardous_asteroid,
+        isPha: neo.is_potentially_hazardous_asteroid,
+        time: approach.epoch_date_close_approach,
+        lunarDistances: Number(approach.miss_distance.lunar),
+        au: Number(approach.miss_distance.astronomical),
         diameter: Math.floor(
           neo.estimated_diameter.meters.estimated_diameter_max
         ),
-        velocity: Math.floor(
-          parseFloat(approach.relative_velocity.kilometers_per_hour)
-        ),
-        miss_distance_km: Math.floor(
-          parseFloat(approach.miss_distance.kilometers)
-        ),
-        miss_distance_au: parseFloat(approach.miss_distance.astronomical),
-        close_approach_date: approach.close_approach_date,
-        close_approach_date_full: approach.close_approach_date_full,
-        epoch_date_close_approach: approach.epoch_date_close_approach,
+        kmPerSecond: Number(approach.relative_velocity.kilometers_per_second),
       }))
     );
 
-  // Split into future and past approaches
-  const futureApproaches = allApproaches
-    .filter((approach) => approach.epoch_date_close_approach > now)
-    .sort((a, b) => a.epoch_date_close_approach - b.epoch_date_close_approach)
-    .slice(0, 5);
+  const [closestPha] = passes
+    .filter((pass) => pass.isPha)
+    .sort((a, b) => a.au - b.au);
 
-  // If less than 5 future approaches, fill with past approaches
-  if (futureApproaches.length < 5) {
-    const pastApproaches = allApproaches
-      .filter((approach) => approach.epoch_date_close_approach <= now)
-      .sort((a, b) => b.epoch_date_close_approach - a.epoch_date_close_approach)
-      .slice(0, 5 - futureApproaches.length);
-
-    return [...futureApproaches, ...pastApproaches];
-  }
-
-  return futureApproaches;
+  return passes
+    .map((pass) => ({ ...pass, isClosestPha: pass === closestPha }))
+    .sort((a, b) => a.time - b.time);
 };
 
 export interface UpcomingCounts {

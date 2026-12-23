@@ -12,7 +12,7 @@ const chunkRequested = vi.fn();
 const renderLoadedDashboard = async () => {
   renderDashboard();
   expect(
-    await screen.findByText("Next Close Approaches")
+    await screen.findByText("Close approaches")
   ).toBeInTheDocument();
   await act(() => vi.dynamicImportSettled());
 };
@@ -52,6 +52,6 @@ describe("Dashboard Sky Watch chunk", () => {
       await screen.findByText("This section couldn't load")
     ).toBeInTheDocument();
     expect(chunkRequested).toHaveBeenCalled();
-    expect(screen.getByText("Next Close Approaches")).toBeInTheDocument();
+    expect(screen.getByText("Close approaches")).toBeInTheDocument();
   });
 });

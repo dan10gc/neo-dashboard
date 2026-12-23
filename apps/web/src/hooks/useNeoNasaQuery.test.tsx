@@ -62,8 +62,8 @@ describe("useNeoDataQuery", () => {
     expect(data?.sizeVelocityData).toBeDefined();
     expect(Array.isArray(data?.sizeVelocityData)).toBe(true);
 
-    expect(data?.nextApproaches).toBeDefined();
-    expect(Array.isArray(data?.nextApproaches)).toBe(true);
+    expect(data?.closeApproaches).toBeDefined();
+    expect(Array.isArray(data?.closeApproaches)).toBe(true);
   });
 
   it("should include the tracking window", async () => {
@@ -201,30 +201,15 @@ describe("useNeoDataQuery", () => {
     expect(firstEntry).toHaveProperty("absoluteMagnitude");
   });
 
-  it("should provide next approaches with countdown data", async () => {
+  it("should provide every close approach in date order", async () => {
     const { result } = renderHook(() => useNeoDataQuery(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    const nextApproaches = result.current.data?.nextApproaches;
-
-    expect(nextApproaches).toBeDefined();
-    expect(Array.isArray(nextApproaches)).toBe(true);
-
-    // Should have up to 5 entries (or less if fewer asteroids)
-    expect(nextApproaches!.length).toBeGreaterThan(0);
-    expect(nextApproaches!.length).toBeLessThanOrEqual(5);
-
-    // Verify structure
-    const firstEntry = nextApproaches![0];
-    expect(firstEntry).toHaveProperty("id");
-    expect(firstEntry).toHaveProperty("name");
-    expect(firstEntry).toHaveProperty("close_approach_date");
-    expect(firstEntry).toHaveProperty("close_approach_date_full");
-    expect(firstEntry).toHaveProperty("epoch_date_close_approach");
-    expect(firstEntry).toHaveProperty("miss_distance_km");
-    expect(firstEntry).toHaveProperty("miss_distance_au");
-    expect(firstEntry).toHaveProperty("is_potentially_hazardous_asteroid");
+    expect(result.current.data?.closeApproaches).toHaveLength(5);
+    expect(result.current.data?.closeApproaches[0].name).toBe(
+      "(2010 PK9)"
+    );
   });
 
   it("should provide the assessment for the alert card", async () => {

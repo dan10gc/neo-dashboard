@@ -17,17 +17,15 @@ import { cn } from "@/lib/utils";
 import type { SpecialEvent } from "@/types/special-events";
 
 import { AlertCard } from "./components/alert-card/alert-card";
-import { NextCloseApproach } from "./components/next-close-approach/next-close-approach";
 import {
   AlertCardSkeleton,
   ChartSkeleton,
-  NextApproachSkeleton,
-  TableSkeleton,
+  CloseApproachesSkeleton,
 } from "./components/skeletons";
 import { SpecialEventBanner } from "./components/special-event-banner/special-event-banner";
 import {
   ApproachBarChart,
-  AsteroidTable,
+  CloseApproaches,
   SizeVelocityScatter,
   SkyWatchSection,
 } from "./lazy-sections";
@@ -87,7 +85,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
 
   // Stagger animation for the sections
   // Skip animation for skeletons (instant), only animate real content
-  const trail = useTrail(5, {
+  const trail = useTrail(4, {
     from: { opacity: 0, transform: "translateY(20px)" },
     to: {
       opacity: 1,
@@ -158,16 +156,21 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
         )}
       </div>
 
-      <animated.div style={trail[2]} className="mb-12">
+      <animated.div style={trail[2]} className="mb-6">
         {isLoading ? (
-          <NextApproachSkeleton />
+          <CloseApproachesSkeleton />
         ) : (
-          <NextCloseApproach asteroidData={data?.nextApproaches || []} />
+          <LazySection
+            name="close-approaches"
+            skeleton={<CloseApproachesSkeleton />}
+          >
+            <CloseApproaches approaches={data?.closeApproaches ?? []} />
+          </LazySection>
         )}
       </animated.div>
 
       {/* Chart Sections */}
-      <div className="space-y-8 mb-12">
+      <div className="space-y-6">
         <animated.div style={trail[3]}>
           {isLoading ? (
             <ChartSkeleton variant="bar" />
@@ -198,19 +201,6 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           )}
         </animated.div>
       </div>
-
-      {/* Table Section */}
-      <animated.div style={trail[4]}>
-        {isLoading ? (
-          <TableSkeleton />
-        ) : (
-          <LazySection name="asteroid-table" skeleton={<TableSkeleton />}>
-            <Card className="p-6">
-              <AsteroidTable data={data?.asteroidTableData || []} />
-            </Card>
-          </LazySection>
-        )}
-      </animated.div>
     </>
   );
 };
