@@ -3,7 +3,7 @@ import type { NeoFeedResponse } from "@/types/neo";
 import { type CloseApproach, getCloseApproaches } from "./transformers";
 
 /** 1 LD in AU, by the conversion behind the feed's own lunar distances */
-const LUNAR_DISTANCE_AU = 1 / 389;
+export const LUNAR_DISTANCE_AU = 1 / 389;
 
 /**
  * The alert levels, from the closest to the furthest pass. A level applies when

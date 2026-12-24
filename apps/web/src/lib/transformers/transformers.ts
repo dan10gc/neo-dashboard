@@ -58,7 +58,7 @@ export const getAsteroidCountsByDate = (
 /**
  * One object, as Sky Watch reads it
  */
-export interface AsteroidTableRow {
+export interface SkyWatchAsteroid {
   /** Unique asteroid identifier */
   id: string;
   /** Asteroid name/designation */
@@ -80,18 +80,18 @@ export interface AsteroidTableRow {
 /**
  * Transforms asteroid data for Sky Watch
  *
- * Flattens the nested NASA API response into one row per object.
+ * Flattens the nested NASA API response into one entry per object.
  * For asteroids with multiple close approaches, uses the CLOSEST approach
  * (minimum miss distance). All distance and size values are formatted for
  * display.
  *
  * @param data - NeoFeedResponse object from NASA's NeoWs API
- * @returns Array of table rows, each containing formatted asteroid data including
+ * @returns Array of objects, each containing formatted asteroid data including
  *          identification, physical properties, and closest approach details
  *
  * @example
  * ```ts
- * const tableData = getAsteroidTableData(neoData);
+ * const asteroids = getSkyWatchAsteroids(neoData);
  * // [
  * //   {
  * //     id: "2000433",
@@ -106,10 +106,10 @@ export interface AsteroidTableRow {
  * // ]
  * ```
  */
-export const getAsteroidTableData = (
+export const getSkyWatchAsteroids = (
   data: NeoFeedResponse
-): AsteroidTableRow[] => {
-  const tableData = Object.values(data.near_earth_objects)
+): SkyWatchAsteroid[] => {
+  return Object.values(data.near_earth_objects)
     .flat()
     .map((neo) => {
       // Find the closest approach by minimum miss distance
@@ -141,8 +141,6 @@ export const getAsteroidTableData = (
         close_approach_date: closestApproach.close_approach_date,
       };
     });
-
-  return tableData;
 };
 
 /** One object's pass, for the close approaches table and size vs. speed chart */

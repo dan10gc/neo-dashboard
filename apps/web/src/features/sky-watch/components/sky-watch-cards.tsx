@@ -1,282 +1,212 @@
-import { MapPin, Telescope } from "lucide-react";
+import { MapPin, MapPinOff } from "lucide-react";
+import type { ReactNode, Ref } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 import type { VisibilitySummary } from "../hooks/useAsteroidVisibility";
-import type { ObserverLocation } from "../hooks/useObserverLocation";
+import type {
+  LocationState,
+  ObserverLocation,
+} from "../hooks/useObserverLocation";
 
+import { PhaLabel } from "./pha-label";
 import { SkyWatchCardHeader } from "./sky-watch-card-header";
+
+const LOCATION_PROBLEMS: Partial<Record<LocationState, string>> = {
+  denied:
+    "Location access is blocked. Allow it in your browser's site settings, then try again.",
+  error: "We couldn't get your location. Try again.",
+};
 
 interface SkyWatchCardsProps {
   location: ObserverLocation | null;
+  locationState: LocationState;
   visibilitySummary?: VisibilitySummary | null;
+  /** The card's button, whichever one it currently has */
+  buttonRef?: Ref<HTMLButtonElement>;
   onLocationRequest: () => void;
   onViewDetails: () => void;
 }
 
-export const LocationNotSetCard = ({
+export function SkyWatchCards({
+  location,
+  locationState,
+  visibilitySummary,
+  buttonRef,
   onLocationRequest,
   onViewDetails,
-}: {
-  onLocationRequest: () => void;
-  onViewDetails: () => void;
-}) => {
-  return (
-    <div className="flex flex-col h-full">
-      <SkyWatchCardHeader location={null} />
+}: SkyWatchCardsProps) {
+  const hasVisibleObjects = Boolean(visibilitySummary?.visibleCount);
+  const isLoading = !location && locationState === "loading";
 
-        {/* Content */}
-        <div className="flex-1 flex flex-col justify-center space-y-6 py-4">
-          {/* Icon */}
-          <div className="flex justify-center">
-            <div className="relative">
-              <Telescope className="h-12 w-12 text-bracket" />
-              <div className="absolute -top-1 -right-1 h-3 w-3 bg-bracket rounded-full animate-pulse border border-border"></div>
-            </div>
-          </div>
-
-          {/* Status Message */}
-          <div className="text-center space-y-2">
-            <div className="inline-block bg-background/50 px-4 py-2 rounded-sm border border-border">
-              <p className="text-muted-foreground text-xs uppercase tracking-wider font-mono">
-                Location Required
-              </p>
-            </div>
-            <p className="text-muted-foreground text-xs">
-              Enable positioning for visibility tracking
-            </p>
-          </div>
-
-          {/* CTA Buttons */}
-          <div className="space-y-2">
-            <Button
-              onClick={onViewDetails}
-              className="w-full"
-            >
-              See What's Visible
-            </Button>
-            <Button
-              onClick={onLocationRequest}
-              variant="outline"
-              className="w-full"
-            >
-              <MapPin className="h-3 w-3 mr-2" />
-              Enable Location
-            </Button>
-          </div>
-
-          {/* Info */}
-          <div className="text-center">
-            <p className="text-subtle text-xs">
-              Real-time observable object tracking
-            </p>
-          </div>
-        </div>
-    </div>
-  );
-};
-
-const VisibleObjects = ({
-  location,
-  visibilitySummary,
-  onViewDetails,
-}: {
-  location: ObserverLocation;
-  visibilitySummary: VisibilitySummary;
-  onViewDetails: () => void;
-}) => {
+  const renderContent = () => {
+    if (!location) return <NoLocation locationState={locationState} />;
     if (!visibilitySummary) return null;
-
-    const {
-      visibleCount,
-      peakViewingStart,
-      peakViewingEnd,
-      moonPhase,
-      moonCondition,
-      telescopeCount,
-      binocularsCount,
-      bestAsteroid,
-    } = visibilitySummary;
-
-    return (
-      <div className="flex flex-col h-full">
-        <SkyWatchCardHeader location={location} />
-
-        {/* Main Content */}
-        <div className="flex-1 space-y-4">
-          {/* Visible Count */}
-          <div className="text-center bg-background/50 border border-border rounded-sm py-4">
-            <div className="text-foreground text-3xl font-bold font-mono">
-              {visibleCount}
-            </div>
-            <div className="eyebrow text-[10px] mt-1">
-              Objects Observable Tonight
-            </div>
-          </div>
-
-          {/* Viewing Window */}
-          <div className="bg-background/50 px-4 py-3 rounded-sm border border-border">
-            <div className="eyebrow text-[10px] mb-1">
-              Optimal Viewing Window
-            </div>
-            <div className="text-foreground font-mono text-xs">
-              {peakViewingStart} - {peakViewingEnd}
-            </div>
-          </div>
-
-          {/* Conditions */}
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between font-mono">
-              <span className="font-mono text-subtle uppercase">Moon:</span>
-              <span className="text-muted-foreground">{moonPhase}</span>
-            </div>
-            <div className="flex justify-between font-mono">
-              <span className="font-mono text-subtle uppercase">Conditions:</span>
-              <span className="text-muted-foreground">{moonCondition}</span>
-            </div>
-          </div>
-
-          {/* Equipment */}
-          {(telescopeCount > 0 || binocularsCount > 0) && (
-            <div className="bg-background/50 px-4 py-3 rounded-sm border border-border">
-              <div className="eyebrow text-[10px] mb-2">
-                Equipment Required
-              </div>
-              <div className="space-y-1 text-xs font-mono">
-                {telescopeCount > 0 && (
-                  <div className="text-muted-foreground">
-                    [{telescopeCount}] TELESCOPE (8"+)
-                  </div>
-                )}
-                {binocularsCount > 0 && (
-                  <div className="text-muted-foreground">
-                    [{binocularsCount}] BINOCULARS
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* CTA */}
-          <Button
-            onClick={onViewDetails}
-            className="w-full"
-          >
-            View Observable Objects
-          </Button>
-
-          {/* Best Object */}
-          {bestAsteroid && (
-            <div className="text-center pt-2 border-t border-border">
-              <div className="eyebrow text-[10px] mb-1">
-                Primary Target
-              </div>
-              <div className="text-foreground text-xs font-mono">
-                {bestAsteroid.name} 
-                <span className="text-subtle ml-2">
-                  MAG {bestAsteroid.magnitude.toFixed(1)}
-                </span>
-                {bestAsteroid.isPotentiallyHazardous && (
-                  <span className="ml-2 text-pha text-[10px]">⚠ PHA</span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+    return hasVisibleObjects ? (
+      <VisibleObjects visibilitySummary={visibilitySummary} />
+    ) : (
+      <NoVisibleObjects visibilitySummary={visibilitySummary} />
     );
+  };
+
+  const renderLabel = () => {
+    if (location) {
+      return hasVisibleObjects
+        ? "View Observable Objects"
+        : "View 7-Day Forecast";
+    }
+    return (
+      <>
+        <MapPin aria-hidden />
+        {isLoading ? "Getting your location…" : "Use my location"}
+      </>
+    );
+  };
+
+  const handleClick = () => {
+    if (isLoading) return;
+    if (location) onViewDetails();
+    else onLocationRequest();
+  };
+
+  return (
+    <Card className="p-6">
+      <SkyWatchCardHeader location={location} />
+      {renderContent()}
+      {/* One button for every state, so it keeps the keyboard focus when the
+          state changes. `disabled` would lose the focus too. */}
+      <Button
+        ref={buttonRef}
+        size="lg"
+        aria-disabled={isLoading}
+        onClick={handleClick}
+        className="mt-auto w-full aria-disabled:cursor-default aria-disabled:opacity-60"
+      >
+        {renderLabel()}
+      </Button>
+    </Card>
+  );
 }
 
-const NoObjectsVisible = ({
-  visibilitySummary,
-  location,
-  onViewDetails,
-}: {
-  visibilitySummary?: VisibilitySummary | null;
-  location: ObserverLocation;
-  onViewDetails: () => void;
-}) => {
-    if (!visibilitySummary) return null;
+function NoLocation({ locationState }: { locationState: LocationState }) {
+  const problem = LOCATION_PROBLEMS[locationState];
 
+  return (
+    <div className="text-base leading-relaxed text-pretty text-muted-foreground">
+      {!problem && (
+        <p>
+          See which of this week&apos;s asteroids are above your horizon after
+          dark. Your location stays in this browser.
+        </p>
+      )}
+      {/* Always here, as screen readers only announce changes to it */}
+      <div role="status">
+        {problem && (
+          <p className="flex gap-3 text-foreground">
+            <MapPinOff
+              aria-hidden
+              className="mt-1 size-5 shrink-0 text-subtle"
+            />
+            {problem}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface VisibilityStateProps {
+  visibilitySummary: VisibilitySummary;
+}
+
+function VisibleObjects({ visibilitySummary }: VisibilityStateProps) {
+  const {
+    visibleCount,
+    peakViewingStart,
+    peakViewingEnd,
+    moonPhase,
+    moonCondition,
+    telescopeCount,
+    binocularsCount,
+    bestAsteroid,
+  } = visibilitySummary;
+
+  return (
+    <>
+      <div>
+        <p className="font-mono text-4xl font-bold text-foreground">
+          {visibleCount}
+        </p>
+        <p className="eyebrow mt-1">Objects observable tonight</p>
+      </div>
+
+      <dl className="space-y-2 text-sm">
+        <Fact label="Best viewing">
+          {peakViewingStart} – {peakViewingEnd}
+        </Fact>
+        <Fact label="Moon">{moonPhase}</Fact>
+        <Fact label="Conditions">
+          <span className="capitalize">{moonCondition.toLowerCase()}</span>
+        </Fact>
+        {telescopeCount > 0 && (
+          <Fact label="Telescope (8&quot;+)">{telescopeCount}</Fact>
+        )}
+        {binocularsCount > 0 && (
+          <Fact label="Binoculars">{binocularsCount}</Fact>
+        )}
+        {bestAsteroid && (
+          <Fact label="Primary target">
+            {bestAsteroid.name}{" "}
+            <span className="whitespace-nowrap text-subtle">
+              mag {bestAsteroid.magnitude.toFixed(1)}
+            </span>
+            {bestAsteroid.isPotentiallyHazardous && (
+              <>
+                {" "}
+                <PhaLabel />
+              </>
+            )}
+          </Fact>
+        )}
+      </dl>
+    </>
+  );
+}
+
+function NoVisibleObjects({ visibilitySummary }: VisibilityStateProps) {
   const { moonPhase, moonCondition, nextOpportunity } = visibilitySummary;
 
   return (
-    <div className="flex flex-col h-full">
-      <SkyWatchCardHeader location={location} />
+    <>
+      <p className="text-base leading-relaxed text-muted-foreground">
+        No observable objects in the current viewing window.
+      </p>
 
-        {/* Content */}
-        <div className="flex-1 flex flex-col justify-center space-y-6">
-          {/* Status */}
-          <div className="text-center bg-background/50 border border-border rounded-sm py-4">
-            <div className="eyebrow">
-              No Observable Objects
-            </div>
-            <div className="eyebrow text-[10px] mt-1">
-              Current Viewing Window
-            </div>
-          </div>
+      <dl className="space-y-2 text-sm">
+        <Fact label="Moon">{moonPhase}</Fact>
+        <Fact label="Conditions">
+          <span className="capitalize">{moonCondition.toLowerCase()}</span>
+        </Fact>
+        {nextOpportunity && (
+          <Fact label="Next opportunity">
+            {nextOpportunity.date}, {nextOpportunity.time}
+            <br />
+            {nextOpportunity.asteroidName}
+            <br />
+            <span className="text-subtle">{nextOpportunity.equipment}</span>
+          </Fact>
+        )}
+      </dl>
+    </>
+  );
+}
 
-          {/* Next Opportunity */}
-          {nextOpportunity && (
-            <div className="bg-background/50 px-4 py-3 rounded-sm border border-border">
-              <div className="eyebrow text-[10px] mb-2">
-                Next Opportunity
-              </div>
-              <div className="space-y-1">
-                <div className="font-mono text-foreground font-bold text-sm">
-                  {nextOpportunity.date.toUpperCase()}
-                </div>
-                <div className="text-muted-foreground font-mono text-xs">
-                  {nextOpportunity.asteroidName} @ {nextOpportunity.time}
-                </div>
-                <div className="eyebrow text-[10px]">
-                  {nextOpportunity.equipment}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* CTA */}
-          <Button
-            onClick={onViewDetails}
-            className="w-full"
-          >
-            View 7-Day Forecast
-          </Button>
-
-          {/* Conditions */}
-          <div className="text-center">
-            <div className="eyebrow text-[10px]">
-              {moonPhase} - {moonCondition} Conditions
-            </div>
-          </div>
-        </div>
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <dt className="eyebrow shrink-0">{label}</dt>
+      <dd className="text-right font-mono text-foreground">{children}</dd>
     </div>
   );
-};
-
-export const SkyWatchCards = ({
-  location,
-  visibilitySummary,
-  onLocationRequest,
-  onViewDetails,
-}: SkyWatchCardsProps) => {
-  const renderState = () => {
-    // State 1: No location set
-    if (!location) {
-      return <LocationNotSetCard onLocationRequest={onLocationRequest} onViewDetails={onViewDetails} />;
-    }
-    // State 2: Location set, objects visible
-    if (visibilitySummary && visibilitySummary.visibleCount > 0) {
-      return <VisibleObjects location={location} visibilitySummary={visibilitySummary} onViewDetails={onViewDetails} />;
-    }
-    // State 3: Location set, no objects visible
-    return <NoObjectsVisible visibilitySummary={visibilitySummary} location={location} onViewDetails={onViewDetails} />;
-  };
-  return (
-    <Card className="p-6">
-      {renderState()}
-    </Card>
-  );
-};
+}

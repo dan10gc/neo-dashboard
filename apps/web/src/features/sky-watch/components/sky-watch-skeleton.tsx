@@ -15,44 +15,24 @@ export function SkyWatchSkeleton() {
   const [location] = useState(loadLocationFromStorage);
 
   return (
-    <Card className="p-6">
-      <div className="flex flex-col h-full">
-        <SkyWatchCardHeader location={location} />
-        {location ? <NoObjectsBody /> : <NoLocationBody />}
-      </div>
+    <Card data-testid="sky-watch-skeleton" className="p-6">
+      <SkyWatchCardHeader location={location} />
+      {/* The card's text, so it wraps at the same widths */}
+      <Skeleton
+        aria-hidden
+        className="w-fit text-base leading-relaxed text-pretty text-transparent select-none"
+      >
+        {location
+          ? "No observable objects in the current viewing window."
+          : "See which of this week's asteroids are above your horizon after dark. Your location stays in this browser."}
+      </Skeleton>
+      {location && (
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-full" />
+        </div>
+      )}
+      <Skeleton className="mt-auto h-10 w-full" />
     </Card>
-  );
-}
-
-function NoObjectsBody() {
-  return (
-    <div className="space-y-6">
-      <Skeleton className="h-[69px] w-full rounded-sm" />
-      <Skeleton className="h-9 w-full rounded-sm" />
-      <Skeleton className="h-[15px] w-40 mx-auto" />
-    </div>
-  );
-}
-
-function NoLocationBody() {
-  return (
-    <div className="space-y-6 py-4">
-      <Skeleton className="h-12 w-12 mx-auto rounded-full" />
-      <div className="space-y-2">
-        <Skeleton className="h-[34px] w-40 mx-auto rounded-sm" />
-        {/* The card's text, so it wraps at the same widths */}
-        <Skeleton
-          aria-hidden
-          className="text-center text-xs text-transparent select-none"
-        >
-          Enable positioning for visibility tracking
-        </Skeleton>
-      </div>
-      <div className="space-y-2">
-        <Skeleton className="h-9 w-full rounded-sm" />
-        <Skeleton className="h-9 w-full rounded-sm" />
-      </div>
-      <Skeleton className="h-4 w-48 mx-auto" />
-    </div>
   );
 }

@@ -1,6 +1,6 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 
-import type { AsteroidTableRow } from "@/lib/transformers/transformers";
+import type { SkyWatchAsteroid } from "@/lib/transformers/transformers";
 
 import { useAsteroidVisibility } from "../hooks/useAsteroidVisibility";
 import { useMoonInfo } from "../hooks/useMoonInfo";
@@ -12,7 +12,7 @@ import { SkyWatchSheet } from "./sky-watch-sheet";
 const REFRESH_INTERVAL = 60 * 1000;
 
 interface SkyWatchSectionProps {
-  asteroids: AsteroidTableRow[] | undefined;
+  asteroids: SkyWatchAsteroid[] | undefined;
 }
 
 /** The Sky Watch card and its sheet, with the state they share. */
@@ -20,6 +20,16 @@ export function SkyWatchSection({ asteroids }: SkyWatchSectionProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const { location, locationState, requestLocation, clearLocation } =
     useObserverLocation();
+
+  // The sheet needs a location, which can also be cleared in another tab.
+  // Without this it would open again as soon as there is a new location.
+  if (!location && sheetOpen) setSheetOpen(false);
+
+  const cardButtonRef = useRef<HTMLButtonElement>(null);
+  const focusCard = (event: Event) => {
+    event.preventDefault();
+    cardButtonRef.current?.focus();
+  };
 
   // Visibility depends on whether it is dark right now, so keep it up to date
   const [, refresh] = useReducer((count: number) => count + 1, 0);
@@ -48,21 +58,24 @@ export function SkyWatchSection({ asteroids }: SkyWatchSectionProps) {
     <>
       <SkyWatchCards
         location={location}
+        locationState={locationState}
         visibilitySummary={visibilitySummary}
+        buttonRef={cardButtonRef}
         onLocationRequest={requestLocation}
         onViewDetails={() => setSheetOpen(true)}
       />
-      <SkyWatchSheet
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        location={location}
-        locationState={locationState}
-        visibleAsteroids={visibilitySummary?.visibleAsteroids || []}
-        moonPhase={moonPhase}
-        moonCondition={moonCondition}
-        onRequestLocation={requestLocation}
-        onClearLocation={clearLocation}
-      />
+      {location && (
+        <SkyWatchSheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          location={location}
+          visibleAsteroids={visibilitySummary?.visibleAsteroids || []}
+          moonPhase={moonPhase}
+          moonCondition={moonCondition}
+          onClearLocation={clearLocation}
+          onCloseAutoFocus={focusCard}
+        />
+      )}
     </>
   );
 }

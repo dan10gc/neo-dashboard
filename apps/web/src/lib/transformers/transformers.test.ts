@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getAsteroidCountsByDate,
-  getAsteroidTableData,
+  getSkyWatchAsteroids,
   getCloseApproaches,
   getUpcomingCounts,
 } from "./transformers";
@@ -121,22 +121,22 @@ describe("Transformers", () => {
     });
   });
 
-  describe("getAsteroidTableData", () => {
-    it("should transform data for table display", () => {
-      const tableData = getAsteroidTableData(mockNeoResponse);
+  describe("getSkyWatchAsteroids", () => {
+    it("should transform data for Sky Watch", () => {
+      const asteroids = getSkyWatchAsteroids(mockNeoResponse);
 
-      expect(tableData).toHaveLength(5);
+      expect(asteroids).toHaveLength(5);
 
       // Check first asteroid
-      const firstRow = tableData[0];
-      expect(firstRow).toHaveProperty("id");
-      expect(firstRow).toHaveProperty("name");
-      expect(firstRow).toHaveProperty("is_potentially_hazardous_asteroid");
-      expect(firstRow).toHaveProperty("diameter");
-      expect(firstRow).toHaveProperty("velocity");
-      expect(firstRow).toHaveProperty("miss_distance_km");
-      expect(firstRow).toHaveProperty("miss_distance_au");
-      expect(firstRow).toHaveProperty("close_approach_date");
+      const firstAsteroid = asteroids[0];
+      expect(firstAsteroid).toHaveProperty("id");
+      expect(firstAsteroid).toHaveProperty("name");
+      expect(firstAsteroid).toHaveProperty("is_potentially_hazardous_asteroid");
+      expect(firstAsteroid).toHaveProperty("diameter");
+      expect(firstAsteroid).toHaveProperty("velocity");
+      expect(firstAsteroid).toHaveProperty("miss_distance_km");
+      expect(firstAsteroid).toHaveProperty("miss_distance_au");
+      expect(firstAsteroid).toHaveProperty("close_approach_date");
     });
 
     it("should use the closest approach for each asteroid", () => {
@@ -174,38 +174,38 @@ describe("Transformers", () => {
         },
       };
 
-      const tableData = getAsteroidTableData(multiApproachData);
+      const asteroids = getSkyWatchAsteroids(multiApproachData);
       // Should use the closer approach (30000000 km)
-      expect(tableData[0].miss_distance_km).toBe(30000000);
+      expect(asteroids[0].miss_distance_km).toBe(30000000);
     });
 
     it("should format numerical values correctly", () => {
-      const tableData = getAsteroidTableData(mockNeoResponse);
+      const asteroids = getSkyWatchAsteroids(mockNeoResponse);
 
       // All diameter and velocity should be integers (Math.floor)
-      tableData.forEach((row) => {
+      asteroids.forEach((row) => {
         expect(Number.isInteger(row.diameter)).toBe(true);
         expect(Number.isInteger(row.velocity)).toBe(true);
         expect(Number.isInteger(row.miss_distance_km)).toBe(true);
       });
 
       // miss_distance_au should be a number
-      tableData.forEach((row) => {
+      asteroids.forEach((row) => {
         expect(typeof row.miss_distance_au).toBe("number");
       });
     });
 
     it("should preserve hazard status", () => {
-      const tableData = getAsteroidTableData(mockNeoResponse);
+      const asteroids = getSkyWatchAsteroids(mockNeoResponse);
 
       // Check hazardous asteroids
-      const hazardous = tableData.filter(
+      const hazardous = asteroids.filter(
         (row) => row.is_potentially_hazardous_asteroid
       );
       expect(hazardous.length).toBe(3);
 
       // Check safe asteroids
-      const safe = tableData.filter(
+      const safe = asteroids.filter(
         (row) => !row.is_potentially_hazardous_asteroid
       );
       expect(safe.length).toBe(2);
