@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useId } from "react";
 import {
   Bar,
   BarChart,
@@ -11,14 +11,13 @@ import {
 
 import { Card } from "@/components/ui/card";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
-import { trackEvent } from "@/lib/analytics";
 import { DATE_WITH_WEEKDAY, formatUtcDate } from "@/lib/dates";
 import type { AsteroidCountByDate } from "@/lib/transformers/transformers";
 
-import { ChartContainer } from "./chart-container";
+import { useChartTracking } from "../hooks/useChartTracking";
 
-const AXIS_STYLE = { fontFamily: "var(--font-mono)" };
-const AXIS_TICK = { fill: "var(--subtle)", fontSize: 11 };
+import { AXIS_STYLE, AXIS_TICK } from "./chart-axis";
+import { ChartContainer } from "./chart-container";
 
 interface ApproachBarChartProps {
   /** One entry per UTC day of the tracking window, in date order */
@@ -27,30 +26,13 @@ interface ApproachBarChartProps {
 
 export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
   const headingId = useId();
-  const hasTrackedHover = useRef(false);
+  const tracking = useChartTracking("approaches_bar");
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
   const hasData = data.length > 0;
   const average = hasData
     ? data.reduce((sum, { total }) => sum + total, 0) / data.length
     : 0;
-
-  const handleChartClick = () => {
-    trackEvent("chart_interaction", {
-      chart_type: "approaches_bar",
-      interaction_type: "click",
-    });
-  };
-
-  const handleChartMouseMove = () => {
-    // Only the first hover is tracked
-    if (hasTrackedHover.current) return;
-    trackEvent("chart_interaction", {
-      chart_type: "approaches_bar",
-      interaction_type: "hover",
-    });
-    hasTrackedHover.current = true;
-  };
 
   return (
     <Card role="region" aria-labelledby={headingId} className="gap-5 p-4 lg:p-6">
@@ -67,8 +49,7 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
             <BarChart
               data={data}
               margin={{ top: 5, right: 0, bottom: 0, left: 0 }}
-              onClick={handleChartClick}
-              onMouseMove={handleChartMouseMove}
+              {...tracking}
             >
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis

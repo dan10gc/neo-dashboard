@@ -94,11 +94,14 @@ describe("units", () => {
 
   describe("formatSize", () => {
     it.each([
+      [0.4, "<1 m"],
+      [8.59, "8 m"],
       [28, "28 m"],
       [999, "999 m"],
+      [999.9, "999 m"],
       [1000, "1.0 km"],
       [70710, "70.7 km"],
-    ])("should format %d meters as %s", (meters, formatted) => {
+    ])("should format %f meters as %s", (meters, formatted) => {
       expect(formatSize(meters)).toBe(formatted);
     });
   });

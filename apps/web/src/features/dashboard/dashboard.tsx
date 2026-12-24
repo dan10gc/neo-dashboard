@@ -3,7 +3,6 @@ import { skipToken, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { LazySection } from "@/components/lazy-section";
-import { Card } from "@/components/ui/card";
 import { SkyWatchSkeleton } from "@/features/sky-watch/components/sky-watch-skeleton";
 import { useSkyWatchEnabled } from "@/features/sky-watch/hooks/useSkyWatchEnabled";
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
@@ -170,9 +169,9 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
         )}
       </animated.div>
 
-      {/* Chart Sections */}
-      <div className="space-y-6">
-        <animated.div style={trail[3]}>
+      {/* Each cell is a grid too, so both charts fill the row's height */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <animated.div style={trail[3]} className="grid min-w-0 grid-cols-1">
           {isLoading ? (
             <ApproachBarChartSkeleton />
           ) : (
@@ -185,7 +184,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
           )}
         </animated.div>
 
-        <animated.div style={trail[3]}>
+        <animated.div style={trail[3]} className="grid min-w-0 grid-cols-1">
           {isLoading ? (
             <ScatterChartSkeleton />
           ) : (
@@ -193,9 +192,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
               name="size-velocity-scatter"
               skeleton={<ScatterChartSkeleton />}
             >
-              <Card className="p-6">
-                <SizeVelocityScatter data={data?.sizeVelocityData} />
-              </Card>
+              <SizeVelocityScatter approaches={data?.closeApproaches ?? []} />
             </LazySection>
           )}
         </animated.div>

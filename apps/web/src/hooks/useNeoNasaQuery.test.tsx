@@ -59,9 +59,6 @@ describe("useNeoDataQuery", () => {
     expect(data?.asteroidCountsByDate).toBeDefined();
     expect(Array.isArray(data?.asteroidCountsByDate)).toBe(true);
 
-    expect(data?.sizeVelocityData).toBeDefined();
-    expect(Array.isArray(data?.sizeVelocityData)).toBe(true);
-
     expect(data?.closeApproaches).toBeDefined();
     expect(Array.isArray(data?.closeApproaches)).toBe(true);
   });
@@ -179,26 +176,6 @@ describe("useNeoDataQuery", () => {
     const firstEntry = countsByDate![0];
     expect(firstEntry).toHaveProperty("date");
     expect(firstEntry).toHaveProperty("total");
-  });
-
-  it("should provide size vs velocity data", async () => {
-    const { result } = renderHook(() => useNeoDataQuery(), { wrapper });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    const sizeVelocityData = result.current.data?.sizeVelocityData;
-
-    expect(sizeVelocityData).toBeDefined();
-    expect(Array.isArray(sizeVelocityData)).toBe(true);
-    expect(sizeVelocityData!.length).toBe(5); // Should match total asteroids
-
-    // Verify structure
-    const firstEntry = sizeVelocityData![0];
-    expect(firstEntry).toHaveProperty("diameter");
-    expect(firstEntry).toHaveProperty("velocity");
-    expect(firstEntry).toHaveProperty("name");
-    expect(firstEntry).toHaveProperty("hazardous");
-    expect(firstEntry).toHaveProperty("absoluteMagnitude");
   });
 
   it("should provide every close approach in date order", async () => {

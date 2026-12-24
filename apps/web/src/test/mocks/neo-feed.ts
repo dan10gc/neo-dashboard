@@ -25,7 +25,7 @@ const asteroidPassingOn = (date: string, day: number): NearEarthObject => {
     ...asteroid,
     id: date,
     name: `Asteroid ${date}`,
-    // A different size each day, as the scatter chart expects distinct points
+    // A different size each day
     estimated_diameter: {
       kilometers: diameterRange(meters / 1000),
       meters: diameterRange(meters),

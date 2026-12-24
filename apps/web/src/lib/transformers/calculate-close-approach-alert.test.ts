@@ -120,13 +120,13 @@ describe("assessCloseApproaches", () => {
       totalPhas: 3,
       closestPha: expect.objectContaining({
         name: "(2019 YZ3)",
-        diameter: 334,
+        diameter: expect.closeTo(334.23, 2),
         lunarDistances: 22.8487852319,
         time: Date.parse("2026-12-25T19:16:00Z"),
       }),
       closestObject: expect.objectContaining({
         name: "(2020 AZ1)",
-        diameter: 28,
+        diameter: expect.closeTo(28.45, 2),
         lunarDistances: 22.2993464609,
         time: Date.parse("2026-12-22T14:26:00Z"),
       }),

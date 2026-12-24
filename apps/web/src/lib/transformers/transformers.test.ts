@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   getAsteroidCountsByDate,
-  getSizeVelocityData,
   getAsteroidTableData,
   getCloseApproaches,
   getUpcomingCounts,
@@ -74,48 +73,6 @@ describe("Transformers", () => {
     });
   });
 
-  describe("getSizeVelocityData", () => {
-    it("should extract diameter, velocity (km/s), and absolute magnitude for each asteroid", () => {
-      const data = getSizeVelocityData(mockNeoResponse);
-
-      expect(data).toHaveLength(5);
-
-      // Check first asteroid (433 Eros)
-      expect(data[0]).toEqual({
-        name: "433 Eros (A898 PA)",
-        diameter: 49507, // Math.floor of estimated_diameter_max
-        velocity: 5.54, // km/s rounded to 2 decimals
-        hazardous: false,
-        absoluteMagnitude: 10.31,
-      });
-
-      // Check hazardous asteroid ((2010 PK9))
-      expect(data[1]).toEqual({
-        name: "(2010 PK9)",
-        diameter: 322,
-        velocity: 18.75, // km/s rounded to 2 decimals
-        hazardous: true,
-        absoluteMagnitude: 21.1,
-      });
-    });
-
-    it("should handle asteroids with multiple close approaches", () => {
-      const data = getSizeVelocityData(mockNeoResponse);
-      // Should use first close approach data
-      expect(data[0].velocity).toBe(5.54); // From first approach (in km/s)
-    });
-
-    it("should include absolute magnitude from NASA data", () => {
-      const data = getSizeVelocityData(mockNeoResponse);
-
-      // Verify all asteroids have absolute magnitude
-      data.forEach((asteroid) => {
-        expect(asteroid.absoluteMagnitude).toBeDefined();
-        expect(typeof asteroid.absoluteMagnitude).toBe("number");
-      });
-    });
-  });
-
   describe("getCloseApproaches", () => {
     it("lists every tracked object in the order they pass", () => {
       const approaches = getCloseApproaches(mockNeoWeekResponse);
@@ -137,8 +94,9 @@ describe("Transformers", () => {
       expect(approach).toMatchObject({
         isPha: true,
         time: Date.parse("2026-12-24T07:40:00Z"),
-        diameter: 1479,
       });
+      // Not rounded, so the size vs. speed chart can place objects under 1 m
+      expect(approach?.diameter).toBeCloseTo(1479.24, 2);
       expect(approach?.lunarDistances).toBeCloseTo(39.38, 2);
       expect(approach?.au).toBeCloseTo(0.1012, 4);
       expect(approach?.kmPerSecond).toBeCloseTo(12.18, 1);
