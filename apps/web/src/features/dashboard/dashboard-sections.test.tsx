@@ -40,10 +40,27 @@ const settle = async () => {
   await act(() => vi.advanceTimersByTimeAsync(5_000));
 };
 
+const oneAsteroid = {
+  skyWatchAsteroids: [
+    {
+      id: "1",
+      name: "(2026 AA)",
+      miss_distance_au: 0.001,
+      close_approach_date: "2026-01-16",
+    },
+  ],
+} as TransformedNeoData;
+
+const saveNewYork = () =>
+  localStorage.setItem(
+    "neo-dashboard-observer-location",
+    JSON.stringify({ latitude: 40.7128, longitude: -74.006 })
+  );
+
 describe("Dashboard charts and table", () => {
-  const renderSettledDashboard = async () => {
+  const renderSettledDashboard = async (data?: TransformedNeoData) => {
     vi.useFakeTimers();
-    renderDashboard();
+    renderDashboard(data);
     await settle();
     expect(screen.getByText("Close approaches")).toBeInTheDocument();
     sectionRenders.count = 0;
@@ -58,10 +75,11 @@ describe("Dashboard charts and table", () => {
   });
 
   it("do not re-render when the Sky Watch sheet opens", async () => {
+    saveNewYork();
     vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
-    await renderSettledDashboard();
+    await renderSettledDashboard(oneAsteroid);
 
-    fireEvent.click(screen.getByRole("button", { name: "See What's Visible" }));
+    fireEvent.click(screen.getByRole("button", { name: "View 7-Day Forecast" }));
 
     expect(
       screen.getByRole("dialog", { name: "Sky Watch" })
@@ -72,31 +90,18 @@ describe("Dashboard charts and table", () => {
 
 describe("Dashboard Sky Watch card", () => {
   it("finds visible objects once it gets dark, without other updates", async () => {
-    const newYork = { latitude: 40.7128, longitude: -74.006 };
-    localStorage.setItem(
-      "neo-dashboard-observer-location",
-      JSON.stringify(newYork)
-    );
+    saveNewYork();
     vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
     // 4pm in New York
     vi.useFakeTimers({ now: new Date("2026-01-15T21:00:00Z") });
-    renderDashboard({
-      skyWatchAsteroids: [
-        {
-          id: "1",
-          name: "(2026 AA)",
-          miss_distance_au: 0.001,
-          close_approach_date: "2026-01-16",
-        },
-      ],
-    } as TransformedNeoData);
+    renderDashboard(oneAsteroid);
     await settle();
-    expect(screen.getByText("No Observable Objects")).toBeInTheDocument();
+    expect(screen.getByText(/^No observable objects/)).toBeInTheDocument();
 
     // 8pm
     vi.setSystemTime(new Date("2026-01-16T01:00:00Z"));
     await act(() => vi.advanceTimersByTimeAsync(60_000));
 
-    expect(screen.getByText("Objects Observable Tonight")).toBeInTheDocument();
+    expect(screen.getByText("Objects observable tonight")).toBeInTheDocument();
   });
 });

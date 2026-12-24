@@ -1,5 +1,6 @@
-import { AlertCircle, Clock, Telescope } from "lucide-react";
+import type { ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -9,378 +10,289 @@ import {
 } from "@/components/ui/sheet";
 
 import type { VisibleAsteroid } from "../hooks/useAsteroidVisibility";
-import type { LocationState } from "../hooks/useObserverLocation";
+import type { ObserverLocation } from "../hooks/useObserverLocation";
 
-import { LocationPermissionCard } from "./location-permission-card";
+import { Coordinates } from "./coordinates";
+import { PhaLabel } from "./pha-label";
 
 interface SkyWatchSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  location: { latitude: number; longitude: number } | null;
-  locationState: LocationState;
+  location: ObserverLocation;
   visibleAsteroids: VisibleAsteroid[];
   moonPhase: string;
   moonCondition: string;
-  onRequestLocation: () => void;
-  onClearLocation?: () => void;
+  onClearLocation: () => void;
+  /** Moves the focus back to the page, as the sheet has no trigger of its own */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
-/**
- * Format date for display
- */
-function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-US", {
+/** Lists what is visible tonight in detail. Only for when a location is set. */
+export function SkyWatchSheet({
+  open,
+  onOpenChange,
+  location,
+  visibleAsteroids,
+  moonPhase,
+  moonCondition,
+  onClearLocation,
+  onCloseAutoFocus,
+}: SkyWatchSheetProps) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        onCloseAutoFocus={onCloseAutoFocus}
+        className="w-full space-y-6 overflow-y-auto bg-card sm:max-w-2xl"
+      >
+        <SheetHeader>
+          <SheetTitle className="section-title text-xl">Sky Watch</SheetTitle>
+          <SheetDescription>Observable asteroids tonight</SheetDescription>
+        </SheetHeader>
+
+        <Section title="Your location">
+          <div className="flex items-center justify-between gap-4">
+            <Coordinates location={location} />
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Clear location"
+              onClick={onClearLocation}
+            >
+              Clear
+            </Button>
+          </div>
+        </Section>
+
+        <Section title="Observing conditions">
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            <Fact label="Date">{formatDate(new Date())}</Fact>
+            <Fact label="Moon phase">{moonPhase}</Fact>
+            <Fact label="Conditions">
+              <span className="capitalize">{moonCondition.toLowerCase()}</span>
+            </Fact>
+          </dl>
+        </Section>
+
+        <Section
+          title="Observable tonight"
+          detail={`${visibleAsteroids.length} ${
+            visibleAsteroids.length === 1 ? "object" : "objects"
+          }`}
+        >
+          {visibleAsteroids.length === 0 ? (
+            <NoVisibleAsteroids moonPhase={moonPhase} />
+          ) : (
+            <ul className="divide-y divide-border">
+              {visibleAsteroids.map((asteroid) => (
+                <AsteroidDetails key={asteroid.id} asteroid={asteroid} />
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <div className="space-y-4 border-t pt-6">
+          <p className="text-sm text-subtle">
+            Magnitude scale: lower values are brighter objects. The naked eye
+            limit is about 6.0 mag, and objects above 10 mag need a telescope.
+          </p>
+          <ObservationTips />
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+const formatDate = (date: Date) =>
+  date.toLocaleDateString("en-US", {
     weekday: "long",
     month: "short",
     day: "numeric",
     year: "numeric",
   });
+
+const formatTime = (date: Date) =>
+  date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+
+function AsteroidDetails({ asteroid }: { asteroid: VisibleAsteroid }) {
+  return (
+    <li className="py-5 first:pt-0 last:pb-0">
+      <h4 className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold text-foreground">
+        {asteroid.name}
+        {asteroid.isPotentiallyHazardous && <PhaLabel />}
+      </h4>
+      <dl className="grid grid-cols-2 gap-4 text-sm">
+        <Fact
+          label="Magnitude"
+          hint={
+            <>
+              <p className="mb-1 font-semibold text-foreground">
+                Magnitude scale
+              </p>
+              <p>&lt;6: Naked eye</p>
+              <p>6–10: Binoculars</p>
+              <p>10–14: Telescope (8&quot;+)</p>
+              <p>&gt;14: Large scope (12&quot;+)</p>
+            </>
+          }
+        >
+          {asteroid.magnitude.toFixed(1)}
+        </Fact>
+        <Fact
+          label="Equipment"
+          hint={
+            <>
+              <p className="mb-1 font-semibold text-foreground">
+                Required equipment
+              </p>
+              <p>
+                Minimum aperture needed for reliable observation at this
+                magnitude
+              </p>
+            </>
+          }
+        >
+          <span className="capitalize">{asteroid.equipment.toLowerCase()}</span>
+        </Fact>
+        {asteroid.bestViewingTime && (
+          <Fact label="Optimal time">
+            {formatTime(asteroid.bestViewingTime)}
+          </Fact>
+        )}
+        {asteroid.altitude !== null && (
+          <Fact label="Altitude">
+            {asteroid.altitude.toFixed(0)}° above horizon
+          </Fact>
+        )}
+        {asteroid.distance !== null && (
+          <Fact label="Distance">{asteroid.distance.toFixed(4)} AU</Fact>
+        )}
+      </dl>
+    </li>
+  );
 }
 
-/**
- * Observation Tips Section
- */
+function NoVisibleAsteroids({ moonPhase }: { moonPhase: string }) {
+  return (
+    <div className="space-y-5">
+      <p className="text-foreground">No observable objects tonight.</p>
+      <TipList
+        title="Analysis"
+        tips={[
+          `Moon: ${moonPhase} (glare interference)`,
+          "All asteroids below magnitude threshold (<15 mag)",
+          "Optimal viewing requires darker conditions",
+        ]}
+      />
+      <TipList
+        title="Next opportunity"
+        tips={["Check back during new moon phase for best visibility"]}
+      />
+      <TipList
+        title="Best viewing conditions"
+        tips={[
+          "New moon phase (0-25% illumination)",
+          "PHAs are typically brighter targets",
+          "Close approaches (<0.1 AU) increase brightness",
+        ]}
+      />
+    </div>
+  );
+}
+
 function ObservationTips() {
   return (
-    <details className="group mt-6 border-t border-border pt-4">
-      <summary className="eyebrow cursor-pointer hover:text-foreground font-bold">
-        Observation Tips ▼
+    <details>
+      <summary className="eyebrow cursor-pointer font-bold hover:text-foreground">
+        Observation tips
       </summary>
-
-      <div className="mt-3 space-y-3">
-        {/* Best Conditions */}
-        <div>
-          <div className="font-mono text-[10px] text-foreground font-bold uppercase tracking-wider mb-2">
-            Best Conditions
-          </div>
-          <ul className="space-y-1 text-[10px] text-muted-foreground">
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>New moon phase (0-25% illumination)</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>Clear, dark skies away from city lights</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>After midnight for darkest skies</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>Allow 20-30 minutes for eyes to adjust</span>
-            </li>
-          </ul>
-        </div>
-
-        {/* Equipment Guide */}
-        <div>
-          <div className="font-mono text-[10px] text-foreground font-bold uppercase tracking-wider mb-2">
-            Equipment Guide
-          </div>
-          <ul className="space-y-1 text-[10px] text-muted-foreground">
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>Mag &lt;6: Naked eye (exceptional)</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>Mag 6-10: Binoculars sufficient</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>Mag 10-14: 8" telescope recommended</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>Mag &gt;14: 12"+ telescope required</span>
-            </li>
-          </ul>
-        </div>
-
-        {/* Tracking Tips */}
-        <div>
-          <div className="font-mono text-[10px] text-foreground font-bold uppercase tracking-wider mb-2">
-            Tracking Tips
-          </div>
-          <ul className="space-y-1 text-[10px] text-muted-foreground">
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>Asteroids move slowly against star background</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>Use red flashlight to preserve night vision</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-subtle">•</span>
-              <span>PHAs are typically brighter than average</span>
-            </li>
-          </ul>
-        </div>
+      <div className="mt-4 space-y-5">
+        <TipList
+          title="Best conditions"
+          tips={[
+            "New moon phase (0-25% illumination)",
+            "Clear, dark skies away from city lights",
+            "After midnight for darkest skies",
+            "Allow 20-30 minutes for eyes to adjust",
+          ]}
+        />
+        <TipList
+          title="Equipment guide"
+          tips={[
+            "Mag <6: Naked eye (exceptional)",
+            "Mag 6-10: Binoculars sufficient",
+            'Mag 10-14: 8" telescope recommended',
+            'Mag >14: 12"+ telescope required',
+          ]}
+        />
+        <TipList
+          title="Tracking tips"
+          tips={[
+            "Asteroids move slowly against star background",
+            "Use red flashlight to preserve night vision",
+            "PHAs are typically brighter than average",
+          ]}
+        />
       </div>
     </details>
   );
 }
 
-/**
- * Sky Watch Sheet - Detailed asteroid visibility list
- */
-export function SkyWatchSheet({
-  open,
-  onOpenChange,
-  location,
-  locationState,
-  visibleAsteroids,
-  moonPhase,
-  moonCondition,
-  onRequestLocation,
-  onClearLocation,
-}: SkyWatchSheetProps) {
-  const today = new Date();
-  const hasLocation = locationState === "granted" && location;
+interface SectionProps {
+  title: string;
+  /** Shown at the end of the title's row */
+  detail?: string;
+  children: ReactNode;
+}
 
+function Section({ title, detail, children }: SectionProps) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-2xl bg-card border-l border-border overflow-y-auto"
-      >
-        {/* Header */}
-        <SheetHeader className="border-b border-border pb-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-bracket/10 border border-bracket/50">
-              <Telescope className="h-6 w-6 text-bracket" />
-            </div>
-            <div>
-              <SheetTitle className="font-mono text-foreground text-xl font-bold uppercase tracking-wider">
-                Sky Watch
-              </SheetTitle>
-              <SheetDescription className="eyebrow mt-1">
-                Observable Asteroids Tonight
-              </SheetDescription>
-            </div>
-          </div>
-        </SheetHeader>
+    <section className="border-t pt-6">
+      <div className="mb-4 flex items-baseline justify-between gap-4">
+        <h3 className="section-title text-sm">{title}</h3>
+        {detail && <span className="text-sm text-subtle">{detail}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
 
-        {/* Location Permission Card */}
-        <div className="mb-6">
-          <LocationPermissionCard
-            locationState={locationState}
-            location={location || undefined}
-            onRequestPermission={onRequestLocation}
-            onClearLocation={onClearLocation}
-          />
-        </div>
+interface FactProps {
+  label: string;
+  /** Explains the value on hover */
+  hint?: ReactNode;
+  children: ReactNode;
+}
 
-        {/* Content when NO location permission */}
-        {!hasLocation && (
-          <div className="bg-background/50 border border-border rounded-lg p-8 text-center">
-            <AlertCircle className="h-12 w-12 mx-auto mb-4 text-subtle" />
-            <h3 className="font-mono text-muted-foreground font-bold text-sm uppercase tracking-wider mb-2">
-              Location Required
-            </h3>
-            <p className="text-subtle text-xs max-w-xs mx-auto leading-relaxed">
-              Enable location access above to see which asteroids are visible from your area tonight.
-            </p>
+function Fact({ label, hint, children }: FactProps) {
+  return (
+    <div className="group relative">
+      <dt className="eyebrow">{label}</dt>
+      <dd className="mt-1 text-foreground">
+        {children}
+        {hint && (
+          <div className="absolute bottom-full left-0 z-10 mb-2 hidden w-48 rounded-md border bg-popover p-3 text-xs text-muted-foreground group-hover:block">
+            {hint}
           </div>
         )}
-        
+      </dd>
+    </div>
+  );
+}
 
-        {/* Content when location IS granted */}
-        {hasLocation && (
-          <>
-            {/* Observing Conditions */}
-            <div className="bg-background/50 border border-border p-4 rounded-sm">
-              <div className="eyebrow mb-3">
-                Observing Conditions
-              </div>
-              <div className="grid grid-cols-2 gap-4 text-[10px] font-mono">
-                <div>
-                  <div className="text-subtle">DATE</div>
-                  <div className="text-muted-foreground">{formatDate(today)}</div>
-                </div>
-                <div>
-                  <div className="text-subtle">MOON PHASE</div>
-                  <div className="text-muted-foreground">{moonPhase}</div>
-                </div>
-                <div className="col-span-2">
-                  <div className="text-subtle">CONDITIONS</div>
-                  <div className="font-bold text-foreground">
-                    {moonCondition}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Asteroid List */}
-            <div className="space-y-4 mt-6">
-              <div className="flex items-center gap-2 pb-2 border-b border-border">
-                <Clock className="h-4 w-4 text-bracket" />
-                <h3 className="section-title">
-                  Observable Tonight
-                </h3>
-                <span className="ml-auto text-xs text-subtle font-mono">
-                  {visibleAsteroids.length} OBJECTS
-                </span>
-              </div>
-
-              {visibleAsteroids.length === 0 ? (
-                // Enhanced Empty State
-                <div className="bg-background/50 border border-border p-6 rounded-sm">
-                  <div className="font-mono text-foreground font-bold text-sm uppercase mb-4 text-center">
-                    No Observable Objects Tonight
-                  </div>
-
-                  {/* Why nothing visible */}
-                  <div className="mb-4">
-                    <div className="font-mono text-subtle text-xs mb-2 uppercase tracking-wider">
-                      Analysis
-                    </div>
-                    <ul className="text-subtle text-[10px] space-y-1">
-                      <li>• Moon: {moonPhase} (glare interference)</li>
-                      <li>• All asteroids below magnitude threshold (&lt;15 mag)</li>
-                      <li>• Optimal viewing requires darker conditions</li>
-                    </ul>
-                  </div>
-
-                  {/* Next opportunity placeholder */}
-                  <div className="mb-4">
-                    <div className="font-mono text-subtle text-xs mb-2 uppercase tracking-wider">
-                      Next Opportunity
-                    </div>
-                    <div className="text-subtle text-[10px]">
-                      Check back during new moon phase for best visibility
-                    </div>
-                  </div>
-
-                  {/* Inline tips for empty state */}
-                  <div className="bg-background/50 border border-border p-3 rounded-sm">
-                    <div className="font-mono text-foreground text-[10px] font-bold uppercase tracking-wider mb-2">
-                      Best Viewing Conditions
-                    </div>
-                    <ul className="space-y-1 text-[10px] text-muted-foreground">
-                      <li className="flex items-start gap-2">
-                        <span className="text-subtle">•</span>
-                        <span>New moon phase (0-25% illumination)</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-subtle">•</span>
-                        <span>PHAs are typically brighter targets</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-subtle">•</span>
-                        <span>Close approaches (&lt;0.1 AU) increase brightness</span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              ) : (
-                // List of visible asteroids
-                <div className="space-y-4">
-                  {visibleAsteroids.map((asteroid, index) => (
-                    <div
-                      key={asteroid.id}
-                      className="bg-background/50 border border-border p-4 rounded-sm hover:border-link transition-colors"
-                    >
-                      {/* Asteroid Header */}
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="text-foreground font-mono text-xs">
-                              [{index + 1}]
-                            </span>
-                            <span className="font-mono text-muted-foreground font-bold text-sm uppercase tracking-wide">
-                              {asteroid.name}
-                            </span>
-                            {asteroid.isPotentiallyHazardous && (
-                              <span className="text-[10px] text-pha border border-pha/50 bg-pha/10 px-2 py-0.5 rounded font-mono">
-                                PHA
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Asteroid Details */}
-                      <div className="grid grid-cols-2 gap-3 text-[10px] font-mono">
-                        <div>
-                          <div className="text-subtle mb-1">MAGNITUDE</div>
-                          <div className="text-muted-foreground relative group">
-                            MAG {asteroid.magnitude.toFixed(1)}
-                            {/* Tooltip on magnitude */}
-                            <div className="absolute bottom-full left-0 mb-2 hidden group-hover:block bg-secondary border border-border p-2 rounded-sm text-[10px] text-muted-foreground w-48 z-10">
-                              <div className="font-bold text-foreground mb-1">Magnitude Scale</div>
-                              <div className="space-y-0.5">
-                                <div>&lt;6: Naked eye</div>
-                                <div>6-10: Binoculars</div>
-                                <div>10-14: Telescope (8"+)</div>
-                                <div>&gt;14: Large scope (12"+)</div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-subtle mb-1">EQUIPMENT</div>
-                          <div className="text-muted-foreground relative group">
-                            {asteroid.equipment}
-                            {/* Tooltip on equipment */}
-                            <div className="absolute bottom-full right-0 mb-2 hidden group-hover:block bg-secondary border border-border p-2 rounded-sm text-[10px] text-muted-foreground w-48 z-10">
-                              <div className="font-bold text-foreground mb-1">Required Equipment</div>
-                              <div>Minimum aperture needed for reliable observation at this magnitude</div>
-                            </div>
-                          </div>
-                        </div>
-                        {asteroid.bestViewingTime && (
-                          <div className="col-span-2">
-                            <div className="text-subtle mb-1">OPTIMAL TIME</div>
-                            <div className="text-muted-foreground">
-                              {asteroid.bestViewingTime.toLocaleTimeString("en-US", {
-                                hour: "numeric",
-                                minute: "2-digit",
-                                hour12: true,
-                              })}
-                            </div>
-                          </div>
-                        )}
-                        {asteroid.altitude !== null && (
-                          <div>
-                            <div className="text-subtle mb-1">ALTITUDE</div>
-                            <div className="text-muted-foreground">
-                              {asteroid.altitude.toFixed(0)}° ABOVE HORIZON
-                            </div>
-                          </div>
-                        )}
-                        {asteroid.distance !== null && (
-                          <div>
-                            <div className="text-subtle mb-1">DISTANCE</div>
-                            <div className="text-muted-foreground">
-                              {asteroid.distance.toFixed(4)} AU
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Footer Info with Magnitude Scale */}
-            <div className="mt-6 pt-4 border-t border-border">
-              <div className="bg-background/50 border border-border p-3 rounded-sm mb-4">
-                <div className="text-[10px] text-subtle">
-                  ⓘ MAGNITUDE SCALE: Lower values = brighter objects. Naked eye limit ~6.0 mag.
-                  Telescope required for objects &gt;10 mag.
-                </div>
-              </div>
-
-              {/* Observation Tips */}
-              <ObservationTips />
-            </div>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+function TipList({ title, tips }: { title: string; tips: string[] }) {
+  return (
+    <div>
+      <h4 className="eyebrow mb-2">{title}</h4>
+      <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-subtle">
+        {tips.map((tip) => (
+          <li key={tip}>{tip}</li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -35,6 +35,9 @@ describe("App appearance", () => {
 
   afterEach(async () => {
     onlineManager.setOnline(true);
+    localStorage.clear();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     await page.viewport(414, 896);
   });
 
@@ -47,9 +50,40 @@ describe("App appearance", () => {
       fireEvent.click(await screen.findByLabelText("Expand details"));
 
       expect(findLowContrastText()).toEqual([]);
+    });
 
-      fireEvent.click(screen.getByText("See What's Visible"));
-      await screen.findByText("Observable Asteroids Tonight");
+    it("on the Sky Watch card when access is denied", async () => {
+      vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
+      vi.spyOn(navigator.geolocation, "getCurrentPosition").mockImplementation(
+        (_, onError) =>
+          onError!({
+            code: GeolocationPositionError.PERMISSION_DENIED,
+          } as GeolocationPositionError)
+      );
+      await renderLoadedDashboard();
+      fireEvent.click(await screen.findByText("Use my location"));
+      await screen.findByText(/Location access is blocked/);
+
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it("on the Sky Watch card and panel with a location", async () => {
+      vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
+      localStorage.setItem(
+        "neo-dashboard-observer-location",
+        JSON.stringify({ latitude: 40.7128, longitude: -74.006 })
+      );
+      // Evening in New York
+      vi.useFakeTimers({
+        now: new Date("2026-12-22T01:00:00Z"),
+        toFake: ["Date"],
+      });
+      await renderLoadedDashboard();
+      const viewObjects = await screen.findByText("View Observable Objects");
+      expect(findLowContrastText()).toEqual([]);
+
+      fireEvent.click(viewObjects);
+      await screen.findByText("Observable asteroids tonight");
       expect(findLowContrastText()).toEqual([]);
     });
 
@@ -61,9 +95,11 @@ describe("App appearance", () => {
         name: mockSpecialEvent3.name,
       });
       // The approaches per day chart's legend has the same words
-      expect(
-        within(title.parentElement!).getByText("Potentially hazardous")
-      ).toBeVisible();
+      const badge = within(title.parentElement!).getByText(
+        "Potentially hazardous"
+      );
+      // The banner can take a moment to slide in
+      await waitFor(() => expect(badge).toBeVisible());
 
       expect(findLowContrastText()).toEqual([]);
     });

@@ -200,7 +200,7 @@ describe("Dashboard alert card and Sky Watch row", () => {
 
   const rect = (element: Element) => element.getBoundingClientRect();
   const skyWatchCard = async () =>
-    (await screen.findByText("Location Required")).closest(
+    (await screen.findByText("Use my location")).closest(
       "[data-slot=card]"
     )!;
   const placeholder = () => screen.queryByTestId("alert-card-skeleton");
@@ -269,7 +269,7 @@ describe("Dashboard alert card and Sky Watch row", () => {
     await waitFor(() => expect(queryCard()).toBeInTheDocument(), {
       timeout: 1_500,
     });
-    expect(screen.queryByText("Location Required")).not.toBeInTheDocument();
+    expect(screen.queryByText("What can I see tonight?")).not.toBeInTheDocument();
   });
 
   it.each([
