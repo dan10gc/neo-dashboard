@@ -5,7 +5,6 @@ import {
   getAsteroidCountsByDate,
   getAsteroidTableData,
   getCloseApproaches,
-  getSizeVelocityData,
 } from "@/lib/transformers/transformers";
 import { getEnvVar } from "@/lib/utils";
 import type { NeoFeedResponse } from "@/types/neo";
@@ -25,7 +24,6 @@ interface NeoFeed {
 export interface TransformedNeoData {
   asteroidTableData: ReturnType<typeof getAsteroidTableData>;
   asteroidCountsByDate: ReturnType<typeof getAsteroidCountsByDate>;
-  sizeVelocityData: ReturnType<typeof getSizeVelocityData>;
   closeApproaches: ReturnType<typeof getCloseApproaches>;
   closeApproachAssessment: ReturnType<typeof assessCloseApproaches>;
   trackingWindow: TrackingWindow;
@@ -115,8 +113,7 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  *  - data: Transformed NEO data including:
  *    - asteroidTableData: Array of asteroids for Sky Watch
  *    - asteroidCountsByDate: Daily counts of PHAs and other objects
- *    - sizeVelocityData: Data points for size vs velocity scatter plot
- *    - closeApproaches: Every pass in date order, for the close approaches table
+ *    - closeApproaches: Every pass in date order, for the table and size vs. speed chart
  *    - closeApproachAssessment: Alert level and stats for the alert card
  *    - trackingWindow: { startDate, endDate } for UI display
  *    - data: Raw API response
@@ -141,7 +138,6 @@ export const useNeoDataQuery = () => {
       return {
         asteroidTableData: getAsteroidTableData(data),
         asteroidCountsByDate: getAsteroidCountsByDate(data),
-        sizeVelocityData: getSizeVelocityData(data),
         closeApproaches: getCloseApproaches(data),
         closeApproachAssessment: assessCloseApproaches(data),
         trackingWindow,

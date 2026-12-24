@@ -56,65 +56,6 @@ export const getAsteroidCountsByDate = (
 };
 
 /**
- * Scatter chart data point for size vs velocity visualization
- */
-export interface SizeVelocityDataPoint {
-  /** Asteroid name/designation */
-  name: string;
-  /** Maximum estimated diameter in meters (rounded down) */
-  diameter: number;
-  /** Velocity in kilometers per second (rounded to 2 decimals) */
-  velocity: number;
-  /** Whether the asteroid is potentially hazardous */
-  hazardous: boolean;
-  /** Absolute magnitude H (brightness measurement) */
-  absoluteMagnitude: number;
-}
-
-/**
- * Extracts size and velocity data for scatter chart visualization
- *
- * Creates a dataset showing the relationship between asteroid diameter
- * and velocity. Uses the first close approach data for each asteroid.
- * Diameter is rounded down to integers, velocity is in km/s with 2 decimals.
- *
- * @param data - NeoFeedResponse object from NASA's NeoWs API
- * @returns Array of data points containing diameter, velocity (km/s), absolute magnitude,
- *          and hazard status for each asteroid
- *
- * @example
- * ```ts
- * const scatterData = getSizeVelocityData(neoData);
- *  [
- *    { name: "433 Eros", diameter: 49507, velocity: 5.54, hazardous: false, absoluteMagnitude: 10.31 },
- *    { name: "(2010 PK9)", diameter: 322, velocity: 18.75, hazardous: true, absoluteMagnitude: 21.1 }
- *  ]
- * ```
- */
-export const getSizeVelocityData = (
-  data: NeoFeedResponse
-): SizeVelocityDataPoint[] => {
-  const scatterData = Object.values(data.near_earth_objects)
-    .flat()
-    .map((neo) => {
-      const closeApproach = neo.close_approach_data[0];
-      return {
-        name: neo.name,
-        diameter: Math.floor(
-          neo.estimated_diameter.meters.estimated_diameter_max
-        ),
-        velocity: Number(
-          Number(closeApproach.relative_velocity.kilometers_per_second).toFixed(2)
-        ),
-        hazardous: neo.is_potentially_hazardous_asteroid,
-        absoluteMagnitude: neo.absolute_magnitude_h,
-      };
-    });
-
-  return scatterData;
-};
-
-/**
  * One object, as Sky Watch reads it
  */
 export interface AsteroidTableRow {
@@ -204,7 +145,7 @@ export const getAsteroidTableData = (
   return tableData;
 };
 
-/** One object's pass, for the close approaches table */
+/** One object's pass, for the close approaches table and size vs. speed chart */
 export interface CloseApproach {
   /** Unique asteroid identifier */
   id: string;
@@ -220,7 +161,7 @@ export interface CloseApproach {
   lunarDistances: number;
   /** Miss distance in AU */
   au: number;
-  /** Maximum estimated diameter in meters (rounded down) */
+  /** Maximum estimated diameter in meters */
   diameter: number;
   /** Speed relative to Earth in km/s */
   kmPerSecond: number;
@@ -243,9 +184,7 @@ export const getCloseApproaches = (data: NeoFeedResponse): CloseApproach[] => {
         time: approach.epoch_date_close_approach,
         lunarDistances: Number(approach.miss_distance.lunar),
         au: Number(approach.miss_distance.astronomical),
-        diameter: Math.floor(
-          neo.estimated_diameter.meters.estimated_diameter_max
-        ),
+        diameter: neo.estimated_diameter.meters.estimated_diameter_max,
         kmPerSecond: Number(approach.relative_velocity.kilometers_per_second),
       }))
     );

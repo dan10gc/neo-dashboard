@@ -109,9 +109,9 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
    - Fetches 7-day forward-looking window of NEO close approaches from NASA API
    - TanStack Query handles caching (5 minutes stale time) and refetches every 30 minutes while the page is visible
    - Data transformation via `src/lib/transformers/` produces multiple derived datasets:
-     - Close approaches in date order, for the table
+     - Close approaches in date order, for the table and the size vs. speed chart
      - Object data for Sky Watch
-     - Chart data for visualizations (bar charts, scatter plots)
+     - Counts per day, for the approaches per day chart
      - Alert level and stats for the alert card
 
 3. **Path Aliasing**: Use `@/` prefix for imports (e.g., `@/components/ui/button`)

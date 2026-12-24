@@ -1,358 +1,359 @@
-import { animated, useSpring } from "@react-spring/web";
-import { ChartScatter, Diameter, Gauge } from "lucide-react";
-import { useRef } from "react";
+import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import {
   CartesianGrid,
-  ResponsiveContainer,
   Scatter,
   ScatterChart,
-  Tooltip,
   XAxis,
   YAxis,
-  ZAxis,
 } from "recharts";
 
+import { Card } from "@/components/ui/card";
+import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { trackEvent } from "@/lib/analytics";
-import type { SizeVelocityDataPoint } from "@/lib/transformers/transformers";
+import type { CloseApproach } from "@/lib/transformers/transformers";
+import { formatSize } from "@/lib/units";
 
+import { ChartContainer } from "./chart-container";
+import { formatSpeed } from "./close-approaches/format";
 
+const HEIGHT = 280;
+const MARGIN = { top: 5, right: 20, bottom: 0, left: 0 };
+const Y_AXIS_WIDTH = 28;
+const X_AXIS_HEIGHT = 30;
 
-// Recharts tooltip types
-interface TooltipPayload {
-  name: string;
-  value: number;
-  payload: SizeVelocityDataPoint;
-}
+const AXIS_STYLE = { fontFamily: "var(--font-mono)" };
+const AXIS_TICK = { fill: "var(--subtle)", fontSize: 11 };
 
-interface SizeVelocityTooltipProps {
-  active?: boolean;
-  payload?: TooltipPayload[];
-}
+/** In meters */
+const SIZE_STEPS = [10, 100, 1_000, 10_000, 100_000];
+const SPEED_STEP = 10;
 
-// Animated number component
-function AnimatedNumber({
-  value,
-  duration = 1000,
-}: {
-  value: number;
-  duration?: number;
-}) {
-  const { number } = useSpring({
-    from: { number: 0 },
-    to: { number: value },
-    config: { duration },
-  });
-
-  return (
-    <animated.span>
-      {number.to((n) => Math.floor(n).toLocaleString())}
-    </animated.span>
-  );
-}
-
-export const SizeVelocityTooltip = ({ active, payload }: SizeVelocityTooltipProps) => {
-  if (active && payload && payload.length) {
-    // Remove duplicates and group by unique asteroids
-    const uniqueAsteroids = payload.reduce((acc, p) => {
-      const key = p.payload.name;
-      if (!acc.find((item) => item.payload.name === key)) {
-        acc.push(p);
-      }
-      return acc;
-    }, [] as TooltipPayload[]);
-
-    // If multiple unique asteroids, show all of them
-    if (uniqueAsteroids.length > 1) {
-      return (
-        <div className="bg-popover border border-border rounded-sm p-3 font-mono text-xs max-w-xs">
-          <p className="font-mono text-muted-foreground text-[10px] mb-2 uppercase tracking-wider">
-            Multiple Objects ({uniqueAsteroids.length})
-          </p>
-          <div className="space-y-3">
-            {uniqueAsteroids.map((p, idx: number) => {
-              const data = p.payload;
-              const isHazardous = data.hazardous;
-              return (
-                <div
-                  key={idx}
-                  className="pb-3 border-b border-border last:border-b-0 last:pb-0"
-                >
-                  <p className="font-mono text-foreground font-bold mb-1 uppercase tracking-wider text-[10px]">
-                    {data.name}
-                  </p>
-                  <div className="space-y-0.5 text-[10px]">
-                    <p className="text-foreground">
-                      <span className="text-subtle">Diameter:</span>{" "}
-                      {data.diameter.toLocaleString()} m
-                    </p>
-                    <p className="text-foreground">
-                      <span className="text-subtle">Velocity:</span>{" "}
-                      {data.velocity.toLocaleString()} km/s
-                    </p>
-                    <p className="text-foreground">
-                      <span className="text-subtle">Abs. Magnitude:</span>{" "}
-                      {data.absoluteMagnitude.toFixed(1)} H
-                    </p>
-                  </div>
-                  <div
-                    className={`mt-1 pt-1 border-t border-border font-bold text-[10px] ${
-                      isHazardous ? "text-pha" : "text-other-foreground"
-                    }`}
-                  >
-                    {isHazardous ? "⚠ POTENTIALLY HAZARDOUS" : "✓ NON-HAZARDOUS"}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      );
-    }
-
-    // Single asteroid
-    const asteroidData = payload[0].payload;
-    const isHazardous = asteroidData.hazardous;
-
-    return (
-      <div className="bg-popover border border-border rounded-sm p-3 font-mono text-xs">
-        <p className="font-mono text-foreground font-bold mb-2 uppercase tracking-wider">
-          {asteroidData.name}
-        </p>
-        <div className="space-y-1">
-          <p className="text-foreground">
-            <span className="text-subtle">Diameter:</span>{" "}
-            {asteroidData.diameter.toLocaleString()} m
-          </p>
-          <p className="text-foreground">
-            <span className="text-subtle">Velocity:</span>{" "}
-            {asteroidData.velocity.toLocaleString()} km/s
-          </p>
-          <p className="text-foreground">
-            <span className="text-subtle">Abs. Magnitude:</span>{" "}
-            {asteroidData.absoluteMagnitude.toFixed(1)} H
-          </p>
-        </div>
-        <div
-          className={`mt-2 pt-2 border-t border-border font-bold ${
-            isHazardous ? "text-pha" : "text-other-foreground"
-          }`}
-        >
-          {isHazardous ? "⚠ POTENTIALLY HAZARDOUS" : "✓ NON-HAZARDOUS"}
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
+/** How close the mouse or a tap has to be to a point, in pixels */
+const PICK_RADIUS = 24;
+const TOOLTIP_WIDTH = 192;
+/** Between a point and its tooltip */
+const TOOLTIP_GAP = 14;
 
 interface SizeVelocityScatterProps {
-  data?: SizeVelocityDataPoint[];
+  /** Every pass in the tracking window */
+  approaches: CloseApproach[];
 }
 
-export const SizeVelocityScatter = ({ data }: SizeVelocityScatterProps) => {
+export const SizeVelocityScatter = ({
+  approaches,
+}: SizeVelocityScatterProps) => {
+  const headingId = useId();
   const hasTrackedHover = useRef(false);
 
-  if (!data || data.length === 0) {
-    return (
-      <div className="h-64 flex items-center justify-center text-subtle">
-        No data available
-      </div>
-    );
-  }
-
-  // Filter out zero or near-zero diameter values (< 1m) for logarithmic scale
-  // Log scale cannot handle zero or negative values
-  const MIN_DIAMETER = 1;
-  const validData = data.filter((item) => item.diameter >= MIN_DIAMETER);
-
-  if (validData.length === 0) {
-    return (
-      <div className="h-64 flex items-center justify-center text-subtle">
-        No data available (all diameters below minimum threshold)
-      </div>
-    );
-  }
-
-  // Split data by hazard status
-  const safeAsteroids = validData.filter((item) => !item.hazardous);
-  const hazardousAsteroids = validData.filter((item) => item.hazardous);
-
-  // Calculate statistics using valid data only
-  const largestAsteroid = validData.reduce(
-    (max, item) => (item.diameter > max.diameter ? item : max),
-    validData[0]
-  );
-  const fastestAsteroid = validData.reduce(
-    (max, item) => (item.velocity > max.velocity ? item : max),
-    validData[0]
-  );
-
-  // Track chart interactions
   const handleChartClick = () => {
-    trackEvent('chart_interaction', {
-      chart_type: 'size_velocity_scatter',
-      interaction_type: 'click',
+    trackEvent("chart_interaction", {
+      chart_type: "size_velocity_scatter",
+      interaction_type: "click",
     });
   };
 
   const handleChartMouseMove = () => {
-    // Track hover (debounced by only tracking once)
-    if (!hasTrackedHover.current) {
-      trackEvent('chart_interaction', {
-        chart_type: 'size_velocity_scatter',
-        interaction_type: 'hover',
-      });
-      hasTrackedHover.current = true;
-    }
+    // Only the first hover is tracked
+    if (hasTrackedHover.current) return;
+    trackEvent("chart_interaction", {
+      chart_type: "size_velocity_scatter",
+      interaction_type: "hover",
+    });
+    hasTrackedHover.current = true;
   };
 
+  // The log scale has no place for a size of 0
+  const plotted = approaches.filter(({ diameter }) => diameter > 0);
+
   return (
-    <div>
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border">
-        <ChartScatter className="h-5 w-5 text-bracket" />
-        <h2 className="section-title">
-          Size vs Velocity Distribution
-        </h2>
+    <Card role="region" aria-labelledby={headingId} className="gap-5 p-4 lg:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 id={headingId} className="section-title">
+          Size vs. speed
+        </h3>
+        {plotted.length > 0 && (
+          <p className="text-xs text-subtle lg:text-sm">
+            diameter on a log scale
+          </p>
+        )}
       </div>
 
-      {/* Statistics Grid - Only Unique Metrics */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        {/* Largest */}
-        <div className="bg-background/50 p-3 sm:p-4 rounded-sm border border-border">
-          <div className="flex items-center gap-1 mb-1">
-            <Diameter className="h-3 w-3 text-bracket" />
-            <div className="eyebrow">
-              Largest Object
-            </div>
+      {plotted.length > 0 ? (
+        <>
+          <div onClick={handleChartClick} onMouseMove={handleChartMouseMove}>
+            <ChartContainer height={HEIGHT}>
+              <Plot approaches={plotted} />
+            </ChartContainer>
           </div>
-          <div className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground font-mono break-words">
-            <AnimatedNumber value={largestAsteroid.diameter} />
+          <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 text-xs text-muted-foreground lg:text-sm">
+            <p>Speed, km/s ↑ · Diameter →</p>
+            <Legend />
           </div>
-          <div className="font-mono text-xs text-subtle mt-1">meters diameter</div>
-          <div
-            className="font-mono text-xs text-subtle mt-2 truncate"
-            title={largestAsteroid.name}
-          >
-            {largestAsteroid.name}
-          </div>
-        </div>
+        </>
+      ) : (
+        <p className="py-12 text-center text-sm text-muted-foreground">
+          No objects pass near Earth this week
+        </p>
+      )}
+    </Card>
+  );
+};
 
-        {/* Fastest */}
-        <div className="bg-background/50 p-3 sm:p-4 rounded-sm border border-border">
-          <div className="flex items-center gap-1 mb-1">
-            <Gauge className="h-3 w-3 text-bracket" />
-            <div className="eyebrow">
-              Fastest Object
-            </div>
-          </div>
-          <div className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground font-mono break-words">
-            <AnimatedNumber value={fastestAsteroid.velocity} />
-          </div>
-          <div className="font-mono text-xs text-subtle mt-1">km/s velocity</div>
-          <div
-            className="font-mono text-xs text-subtle mt-2 truncate"
-            title={fastestAsteroid.name}
-          >
-            {fastestAsteroid.name}
-          </div>
-        </div>
-      </div>
+interface Domains {
+  size: [min: number, max: number];
+  speed: [min: number, max: number];
+}
 
-      {/* Chart */}
-      <div className="bg-background/50 p-2 sm:p-4 rounded-sm border border-border">
-        <ResponsiveContainer width="100%" height={480}>
-          <ScatterChart
-            margin={{ top: 20, right: 10, bottom: 60, left: 10 }}
-            onClick={handleChartClick}
-            onMouseMove={handleChartMouseMove}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis
-              type="number"
-              dataKey="diameter"
-              name="Diameter"
-              unit=" m"
-              scale="log"
-              domain={[1, 'auto']}
-              allowDataOverflow={false}
-              stroke="var(--border)"
-              tick={{ fill: "var(--subtle)", fontSize: 11 }}
-              tickLine={{ stroke: "var(--border)" }}
-              style={{ fontFamily: "var(--font-mono)" }}
-              label={{
-                value: "DIAMETER (METERS) - LOG SCALE",
-                position: "bottom",
-                offset: 40,
-                style: {
-                  fill: "var(--subtle)",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  fontWeight: "bold",
-                },
-              }}
-            />
-            <YAxis
-              type="number"
-              dataKey="velocity"
-              name="Velocity"
-              unit=" km/s"
-              stroke="var(--border)"
-              tick={{ fill: "var(--subtle)", fontSize: 11 }}
-              tickLine={{ stroke: "var(--border)" }}
-              style={{ fontFamily: "var(--font-mono)" }}
-              label={{
-                value: "VELOCITY (KM/S)",
-                angle: -90,
-                position: "insideLeft",
-                style: {
-                  fill: "var(--subtle)",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  fontWeight: "bold",
-                },
-              }}
-            />
-            <ZAxis range={[60, 500]} />
-            <Tooltip
-              content={<SizeVelocityTooltip />}
-              cursor={{ strokeDasharray: "3 3", stroke: "var(--border)" }}
-            />
-            <Scatter
-              name="Non-Hazardous"
-              data={safeAsteroids}
-              fill="var(--other)"
-              fillOpacity={0.7}
-              stroke="var(--other)"
-              strokeWidth={1}
-            />
-            <Scatter
-              name="Potentially Hazardous"
-              data={hazardousAsteroids}
-              fill="var(--pha)"
-              fillOpacity={0.8}
-              stroke="var(--pha)"
-              strokeWidth={1}
-            />
-          </ScatterChart>
-        </ResponsiveContainer>
+/** Leaves room around the outermost points, so none are cut off */
+const getDomains = (approaches: CloseApproach[]): Domains => {
+  const sizes = approaches.map(({ diameter }) => diameter);
+  const topSpeed = Math.max(...approaches.map((a) => a.kmPerSecond));
 
-        {/* Legend */}
-        <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-border">
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-other rounded-full border border-other"></div>
-            <span className="text-xs text-muted-foreground uppercase tracking-wider font-mono">
-              Non-Hazardous
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-pha rounded-full border border-pha"></div>
-            <span className="text-xs text-muted-foreground uppercase tracking-wider font-mono">
-              Potentially Hazardous
-            </span>
-          </div>
-        </div>
+  return {
+    size: [
+      Math.min(7, Math.min(...sizes) / 1.3),
+      Math.max(130_000, Math.max(...sizes) * 1.3),
+    ],
+    speed: [
+      0,
+      Math.max(30, Math.ceil((topSpeed * 1.05) / SPEED_STEP) * SPEED_STEP),
+    ],
+  };
+};
+
+/** Where a chart of this width draws a point, in pixels from its top left */
+const getPosition = (
+  { diameter, kmPerSecond }: CloseApproach,
+  { size, speed }: Domains,
+  chartWidth: number
+) => {
+  const plotWidth = chartWidth - Y_AXIS_WIDTH - MARGIN.left - MARGIN.right;
+  const plotHeight = HEIGHT - X_AXIS_HEIGHT - MARGIN.top - MARGIN.bottom;
+  const across = Math.log(diameter / size[0]) / Math.log(size[1] / size[0]);
+  const up = kmPerSecond / speed[1];
+
+  return {
+    x: MARGIN.left + Y_AXIS_WIDTH + across * plotWidth,
+    y: MARGIN.top + (1 - up) * plotHeight,
+  };
+};
+
+/** An object can pass more than once in a week */
+const passKey = ({ id, time }: CloseApproach) => `${id}-${time}`;
+
+/**
+ * Recharts only reacts to the point under the mouse, which is too small to tap,
+ * so this picks the nearest one itself.
+ */
+function Plot({ approaches }: SizeVelocityScatterProps) {
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const ref = useRef<HTMLDivElement>(null);
+  const [selection, setSelection] = useState<{
+    key: string;
+    chartWidth: number;
+  } | null>(null);
+
+  const domains = getDomains(approaches);
+  const speedSteps = Array.from(
+    { length: domains.speed[1] / SPEED_STEP + 1 },
+    (_, step) => step * SPEED_STEP
+  );
+  const selected =
+    selection && approaches.find((a) => passKey(a) === selection.key);
+
+  const selectNearest = (event: MouseEvent<HTMLDivElement>) => {
+    const { left, top, width } = event.currentTarget.getBoundingClientRect();
+    const distances = approaches.map((approach) => {
+      const { x, y } = getPosition(approach, domains, width);
+      return Math.hypot(event.clientX - left - x, event.clientY - top - y);
+    });
+    const nearest = Math.min(...distances);
+    const key = passKey(approaches[distances.indexOf(nearest)]);
+
+    setSelection((current) => {
+      if (nearest > PICK_RADIUS) return null;
+      return current?.key === key ? current : { key, chartWidth: width };
+    });
+  };
+
+  // A touch screen has no mouse to leave the chart, so a tap elsewhere closes it
+  const isOpen = selection !== null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOutside = ({ target }: PointerEvent) => {
+      if (!ref.current?.contains(target as Node)) setSelection(null);
+    };
+    document.addEventListener("pointerup", closeOutside);
+    return () => document.removeEventListener("pointerup", closeOutside);
+  }, [isOpen]);
+
+  return (
+    <div
+      ref={ref}
+      // Recharts puts the chart in a box without a width
+      className="relative w-max"
+      onMouseMove={selectNearest}
+      onClick={selectNearest}
+      onMouseLeave={() => setSelection(null)}
+    >
+      <ScatterChart margin={MARGIN} accessibilityLayer={false}>
+        <CartesianGrid stroke="var(--border)" />
+        <XAxis
+          type="number"
+          dataKey="diameter"
+          scale="log"
+          domain={domains.size}
+          ticks={SIZE_STEPS}
+          tickFormatter={(meters: number) =>
+            meters < 1_000 ? `${meters} m` : `${meters / 1_000} km`
+          }
+          interval={0}
+          height={X_AXIS_HEIGHT}
+          stroke="var(--border)"
+          tick={AXIS_TICK}
+          tickLine={false}
+          style={AXIS_STYLE}
+        />
+        <YAxis
+          type="number"
+          dataKey="kmPerSecond"
+          domain={domains.speed}
+          ticks={speedSteps}
+          width={Y_AXIS_WIDTH}
+          axisLine={false}
+          tick={AXIS_TICK}
+          tickLine={false}
+          style={AXIS_STYLE}
+        />
+        <Scatter
+          data={approaches.filter(({ isPha }) => !isPha)}
+          shape={OtherPoint}
+          isAnimationActive={false}
+        />
+        {/* Last, so PHAs are drawn on top */}
+        <Scatter
+          data={approaches.filter(({ isPha }) => isPha)}
+          shape={isDesktop ? LabelledPhaPoint : PhaPoint}
+          isAnimationActive={false}
+        />
+      </ScatterChart>
+      {selected && (
+        <Details
+          approach={selected}
+          position={getPosition(selected, domains, selection.chartWidth)}
+          chartWidth={selection.chartWidth}
+        />
+      )}
+    </div>
+  );
+}
+
+interface DetailsProps {
+  approach: CloseApproach;
+  position: { x: number; y: number };
+  chartWidth: number;
+}
+
+/** A ring around the point, and a tooltip above or below it */
+function Details({ approach, position: { x, y }, chartWidth }: DetailsProps) {
+  const isInTopHalf = y < HEIGHT / 2;
+
+  return (
+    <div className="pointer-events-none">
+      <div
+        data-testid="selected-point"
+        className="absolute size-5 -translate-1/2 rounded-full border-2 border-foreground"
+        style={{ left: x, top: y }}
+      />
+      <div
+        role="tooltip"
+        className="absolute z-10 rounded-xs border border-border bg-popover p-2.5 font-mono text-[11px] leading-5 text-foreground"
+        style={{
+          width: TOOLTIP_WIDTH,
+          left: Math.min(
+            Math.max(x - TOOLTIP_WIDTH / 2, 0),
+            chartWidth - TOOLTIP_WIDTH
+          ),
+          ...(isInTopHalf
+            ? { top: y + TOOLTIP_GAP }
+            : { bottom: HEIGHT - y + TOOLTIP_GAP }),
+        }}
+      >
+        <p className="font-bold">{approach.name}</p>
+        <p>Diameter: {formatSize(approach.diameter)}</p>
+        <p>Speed: {formatSpeed(approach.kmPerSecond)}</p>
+        {approach.isPha ? (
+          <p className="text-pha">◆ Potentially hazardous</p>
+        ) : (
+          <p className="text-other-foreground">● Other</p>
+        )}
       </div>
     </div>
   );
+}
+
+interface PointProps {
+  cx?: number;
+  cy?: number;
+  payload?: CloseApproach;
+}
+
+const OtherPoint = ({ cx = 0, cy = 0 }: PointProps) => (
+  <circle
+    cx={cx}
+    cy={cy}
+    r={5}
+    fill="var(--other)"
+    // Separates points that overlap
+    stroke="var(--card)"
+  />
+);
+
+const PhaPoint = ({ cx = 0, cy = 0 }: PointProps) => (
+  <path
+    d={`M${cx},${cy - 7}l7,7l-7,7l-7,-7z`}
+    fill="var(--pha)"
+    stroke="var(--card)"
+  />
+);
+
+/** Names the PHA that the alert card names */
+const LabelledPhaPoint = ({ cx = 0, cy = 0, payload }: PointProps) => {
+  // There is no room on the right of the largest objects
+  const isLabelOnLeft = payload !== undefined && payload.diameter > 5_000;
+
+  return (
+    <>
+      <PhaPoint cx={cx} cy={cy} />
+      {payload?.isClosestPha && (
+        <text
+          x={isLabelOnLeft ? cx - 12 : cx + 12}
+          y={cy}
+          textAnchor={isLabelOnLeft ? "end" : "start"}
+          dominantBaseline="central"
+          fill="var(--pha)"
+          fontSize={12}
+          // Keeps the name readable over other points
+          stroke="var(--card)"
+          strokeWidth={4}
+          paintOrder="stroke"
+        >
+          {payload.name}
+        </text>
+      )}
+    </>
+  );
 };
+
+const Legend = () => (
+  <ul className="flex flex-wrap gap-x-6 gap-y-2">
+    <li className="flex items-center gap-2">
+      <span className="size-2.5 rotate-45 bg-pha" />
+      Potentially hazardous
+    </li>
+    <li className="flex items-center gap-2">
+      <span className="size-2.5 rounded-full bg-other" />
+      Other
+    </li>
+  </ul>
+);
