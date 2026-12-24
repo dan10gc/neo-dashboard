@@ -22,8 +22,8 @@ export const resetSkyWatchFlagWait = () => {
  * the flag takes longer than a second, for example because PostHog is blocked,
  * it stays off until the next visit, so the layout doesn't change once shown.
  *
- * Set `VITE_FEATURE_SKY_WATCH=true` (e.g. in `.env.local`) to force it on
- * locally without touching PostHog.
+ * `VITE_FEATURE_SKY_WATCH=true` forces it on. `.env.development` sets this, so it
+ * is always on in local development.
  */
 export function useSkyWatchEnabled(): boolean | undefined {
   const flagEnabled = useFeatureFlagEnabled(SKY_WATCH_FLAG);

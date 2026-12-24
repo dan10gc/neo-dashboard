@@ -102,7 +102,7 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
 
 1. **Feature-based organization** (`src/features/`):
    - `dashboard/` - Main dashboard with NEO visualizations
-   - `sky-watch/` - Which objects are visible from the user's location, behind the `sky-watch` feature flag
+   - `sky-watch/` - Which objects are visible from the user's location, behind the `sky-watch` feature flag. Always on in local development (`.env.development`)
 
 2. **Data Flow**:
    - `useNeoDataQuery` hook (in `src/hooks/useNeoNasaQuery.ts`) is the primary data fetcher
