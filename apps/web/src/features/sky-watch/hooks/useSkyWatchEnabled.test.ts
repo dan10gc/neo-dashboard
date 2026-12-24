@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   resetSkyWatchFlagWait,
@@ -75,6 +75,24 @@ describe("useSkyWatchEnabled", () => {
     const nextVisit = renderHook(() => useSkyWatchEnabled());
 
     expect(nextVisit.result.current).toBe(false);
+  });
+
+  describe("in local development", () => {
+    beforeEach(() => {
+      vi.stubEnv("MODE", "development");
+      mockUseFeatureFlagEnabled.mockReturnValue(false);
+    });
+
+    it("is on whatever the PostHog flag says", () => {
+      const { result } = renderHook(() => useSkyWatchEnabled());
+      expect(result.current).toBe(true);
+    });
+
+    it("follows the flag with VITE_FEATURE_SKY_WATCH=false", () => {
+      vi.stubEnv("VITE_FEATURE_SKY_WATCH", "false");
+      const { result } = renderHook(() => useSkyWatchEnabled());
+      expect(result.current).toBe(false);
+    });
   });
 
   it("is forced on by VITE_FEATURE_SKY_WATCH=true", () => {
