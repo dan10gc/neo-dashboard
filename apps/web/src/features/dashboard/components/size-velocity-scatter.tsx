@@ -5,14 +5,17 @@ import {
   ScatterChart,
   XAxis,
   YAxis,
+  usePlotArea,
 } from "recharts";
 
 import { Card } from "@/components/ui/card";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
-import { trackEvent } from "@/lib/analytics";
 import type { CloseApproach } from "@/lib/transformers/transformers";
 import { formatSize } from "@/lib/units";
 
+import { useChartTracking } from "../hooks/useChartTracking";
+
+import { AXIS_STYLE, AXIS_TICK } from "./chart-axis";
 import { ChartContainer } from "./chart-container";
 import { formatSpeed } from "./close-approaches/format";
 
@@ -21,12 +24,18 @@ const MARGIN = { top: 5, right: 20, bottom: 0, left: 0 };
 const Y_AXIS_WIDTH = 28;
 const X_AXIS_HEIGHT = 30;
 
-const AXIS_STYLE = { fontFamily: "var(--font-mono)" };
-const AXIS_TICK = { fill: "var(--subtle)", fontSize: 11 };
 
 /** In meters */
 const SIZE_STEPS = [10, 100, 1_000, 10_000, 100_000];
 const SPEED_STEP = 10;
+
+/** The usual ends of the axes. The size axis has room for 10 m and 100 km. */
+const MIN_SIZE = 7;
+const MAX_SIZE = 130_000;
+const MAX_SPEED = 30;
+/** Room beyond the outermost points */
+const SIZE_PADDING = 1.3;
+const SPEED_PADDING = 1.05;
 
 /** How close the mouse or a tap has to be to a point, in pixels */
 const PICK_RADIUS = 24;
@@ -43,24 +52,7 @@ export const SizeVelocityScatter = ({
   approaches,
 }: SizeVelocityScatterProps) => {
   const headingId = useId();
-  const hasTrackedHover = useRef(false);
-
-  const handleChartClick = () => {
-    trackEvent("chart_interaction", {
-      chart_type: "size_velocity_scatter",
-      interaction_type: "click",
-    });
-  };
-
-  const handleChartMouseMove = () => {
-    // Only the first hover is tracked
-    if (hasTrackedHover.current) return;
-    trackEvent("chart_interaction", {
-      chart_type: "size_velocity_scatter",
-      interaction_type: "hover",
-    });
-    hasTrackedHover.current = true;
-  };
+  const tracking = useChartTracking("size_velocity_scatter");
 
   // The log scale has no place for a size of 0
   const plotted = approaches.filter(({ diameter }) => diameter > 0);
@@ -80,7 +72,7 @@ export const SizeVelocityScatter = ({
 
       {plotted.length > 0 ? (
         <>
-          <div onClick={handleChartClick} onMouseMove={handleChartMouseMove}>
+          <div {...tracking}>
             <ChartContainer height={HEIGHT}>
               <Plot approaches={plotted} />
             </ChartContainer>
@@ -111,12 +103,15 @@ const getDomains = (approaches: CloseApproach[]): Domains => {
 
   return {
     size: [
-      Math.min(7, Math.min(...sizes) / 1.3),
-      Math.max(130_000, Math.max(...sizes) * 1.3),
+      Math.min(MIN_SIZE, Math.min(...sizes) / SIZE_PADDING),
+      Math.max(MAX_SIZE, Math.max(...sizes) * SIZE_PADDING),
     ],
     speed: [
       0,
-      Math.max(30, Math.ceil((topSpeed * 1.05) / SPEED_STEP) * SPEED_STEP),
+      Math.max(
+        MAX_SPEED,
+        Math.ceil((topSpeed * SPEED_PADDING) / SPEED_STEP) * SPEED_STEP
+      ),
     ],
   };
 };
@@ -233,7 +228,9 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
         {/* Last, so PHAs are drawn on top */}
         <Scatter
           data={approaches.filter(({ isPha }) => isPha)}
-          shape={isDesktop ? LabelledPhaPoint : PhaPoint}
+          shape={(props: PointProps) =>
+            isDesktop ? <LabelledPhaPoint {...props} /> : <PhaPoint {...props} />
+          }
           isAnimationActive={false}
         />
       </ScatterChart>
@@ -319,8 +316,9 @@ const PhaPoint = ({ cx = 0, cy = 0 }: PointProps) => (
 
 /** Names the PHA that the alert card names */
 const LabelledPhaPoint = ({ cx = 0, cy = 0, payload }: PointProps) => {
-  // There is no room on the right of the largest objects
-  const isLabelOnLeft = payload !== undefined && payload.diameter > 5_000;
+  const plot = usePlotArea();
+  // The label goes on the side with more room
+  const isLabelOnLeft = plot !== undefined && cx > plot.x + plot.width / 2;
 
   return (
     <>
@@ -333,6 +331,7 @@ const LabelledPhaPoint = ({ cx = 0, cy = 0, payload }: PointProps) => {
           dominantBaseline="central"
           fill="var(--pha)"
           fontSize={12}
+          style={AXIS_STYLE}
           // Keeps the name readable over other points
           stroke="var(--card)"
           strokeWidth={4}

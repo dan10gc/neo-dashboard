@@ -76,6 +76,16 @@ const findPoints = async (section: HTMLElement, count = 40) => {
 
 const box = (element: Element) => element.getBoundingClientRect();
 
+const plotOf = (section: HTMLElement) =>
+  section.querySelector(".recharts-cartesian-grid")!;
+
+const expectInside = (inner: Element, outer: Element) => {
+  expect(box(inner).left).toBeGreaterThanOrEqual(box(outer).left);
+  expect(box(inner).right).toBeLessThanOrEqual(box(outer).right);
+  expect(box(inner).top).toBeGreaterThanOrEqual(box(outer).top);
+  expect(box(inner).bottom).toBeLessThanOrEqual(box(outer).bottom);
+};
+
 const ticks = (section: HTMLElement, axis: "xAxis" | "yAxis") => [
   ...section.querySelectorAll(
     `.recharts-${axis} .recharts-cartesian-axis-tick-value`
@@ -152,21 +162,15 @@ describe.each([
     renderApp();
     const section = await findSection();
     const points = await findPoints(section);
-    const plot = box(section.querySelector(".recharts-cartesian-grid")!);
 
-    for (const point of points.map(box)) {
-      expect(point.left).toBeGreaterThanOrEqual(plot.left);
-      expect(point.right).toBeLessThanOrEqual(plot.right);
-      expect(point.top).toBeGreaterThanOrEqual(plot.top);
-      expect(point.bottom).toBeLessThanOrEqual(plot.bottom);
-    }
+    for (const point of points) expectInside(point, plotOf(section));
   });
 
   it("keeps axis labels outside the plot", async () => {
     renderApp();
     const section = await findSection();
     await findPoints(section);
-    const plot = box(section.querySelector(".recharts-cartesian-grid")!);
+    const plot = box(plotOf(section));
 
     for (const tick of ticks(section, "yAxis")) {
       expect(box(tick).right).toBeLessThanOrEqual(plot.left);
@@ -225,8 +229,6 @@ describe.each([
   });
 });
 
-const PLOT_CLASS = ".recharts-cartesian-grid";
-
 const center = (element: Element) => {
   const { left, top, width, height } = box(element);
   return { x: left + width / 2, y: top + height / 2 };
@@ -248,13 +250,6 @@ const findPhas = async (section: HTMLElement) =>
   (await findPoints(section))
     .filter((point) => point.tagName === "path")
     .sort((a, b) => box(a).left - box(b).left);
-
-const expectInside = (inner: Element, outer: Element) => {
-  expect(box(inner).left).toBeGreaterThanOrEqual(box(outer).left);
-  expect(box(inner).right).toBeLessThanOrEqual(box(outer).right);
-  expect(box(inner).top).toBeGreaterThanOrEqual(box(outer).top);
-  expect(box(inner).bottom).toBeLessThanOrEqual(box(outer).bottom);
-};
 
 describe.each([
   { layout: "desktop", viewport: DESKTOP },
@@ -310,7 +305,7 @@ describe.each([
     renderApp();
     const section = await findSection();
     const { x, y } = center((await findPhas(section))[2]);
-    const plot = box(section.querySelector(PLOT_CLASS)!);
+    const plot = box(plotOf(section));
 
     tap(section, plot.right - 5, plot.top + 5);
     expect(queryDetails()).toBeNull();
@@ -424,6 +419,25 @@ describe("Size vs. speed name label", () => {
     renderApp();
     const section = await findSection();
     await waitFor(() => expect(queryLabels(section)).toEqual(["(2019 YZ3)"]));
+  });
+
+  it("shows a long name in full beside a large object", async () => {
+    // The narrowest desktop, with a tiny object that pushes the rest right
+    await page.viewport(1024, 800);
+    const week = weekWithSizes({ "(2013 UX2)": 0.4, "(2019 YZ3)": 4_500 });
+    const name = "4179 Toutatis (1989 AC)";
+    for (const neo of Object.values(week.near_earth_objects).flat()) {
+      if (neo.name === "(2019 YZ3)") neo.name = name;
+    }
+    mockFeed(week);
+    renderApp();
+    const section = await findSection();
+    await findPoints(section);
+
+    expectInside(
+      within(section).getByText(name),
+      section.querySelector(".recharts-surface")!
+    );
   });
 
   it("isn't there on mobile", async () => {
