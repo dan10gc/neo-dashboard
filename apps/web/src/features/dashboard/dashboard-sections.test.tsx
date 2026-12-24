@@ -81,7 +81,7 @@ describe("Dashboard Sky Watch card", () => {
     // 4pm in New York
     vi.useFakeTimers({ now: new Date("2026-01-15T21:00:00Z") });
     renderDashboard({
-      asteroidTableData: [
+      skyWatchAsteroids: [
         {
           id: "1",
           name: "(2026 AA)",

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
 
-import type { AsteroidTableRow } from "@/lib/transformers/transformers";
+import type { SkyWatchAsteroid } from "@/lib/transformers/transformers";
 
 import { useAsteroidVisibility } from "../hooks/useAsteroidVisibility";
 import { useMoonInfo } from "../hooks/useMoonInfo";
@@ -12,7 +12,7 @@ import { SkyWatchSheet } from "./sky-watch-sheet";
 const REFRESH_INTERVAL = 60 * 1000;
 
 interface SkyWatchSectionProps {
-  asteroids: AsteroidTableRow[] | undefined;
+  asteroids: SkyWatchAsteroid[] | undefined;
 }
 
 /** The Sky Watch card and its sheet, with the state they share. */

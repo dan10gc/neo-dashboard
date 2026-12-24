@@ -41,7 +41,7 @@ describe("useNeoDataQuery", () => {
 
     // Verify the data is transformed correctly
     expect(result.current.data).toBeDefined();
-    expect(result.current.data?.asteroidTableData).toHaveLength(5); // Based on mockNeoResponse element_count
+    expect(result.current.data?.skyWatchAsteroids).toHaveLength(5); // Based on mockNeoResponse element_count
   });
 
   it("should include transformed data structures", async () => {
@@ -53,8 +53,8 @@ describe("useNeoDataQuery", () => {
     expect(data).toBeDefined();
 
     // Verify all transformed data structures are present
-    expect(data?.asteroidTableData).toBeDefined();
-    expect(Array.isArray(data?.asteroidTableData)).toBe(true);
+    expect(data?.skyWatchAsteroids).toBeDefined();
+    expect(Array.isArray(data?.skyWatchAsteroids)).toBe(true);
 
     expect(data?.asteroidCountsByDate).toBeDefined();
     expect(Array.isArray(data?.asteroidCountsByDate)).toBe(true);
@@ -142,21 +142,21 @@ describe("useNeoDataQuery", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    const tableData = result.current.data?.asteroidTableData;
+    const asteroids = result.current.data?.skyWatchAsteroids;
 
-    expect(tableData).toBeDefined();
-    expect(tableData!.length).toBeGreaterThan(0);
+    expect(asteroids).toBeDefined();
+    expect(asteroids!.length).toBeGreaterThan(0);
 
     // Verify each row has expected properties
-    const firstRow = tableData![0];
-    expect(firstRow).toHaveProperty("id");
-    expect(firstRow).toHaveProperty("name");
-    expect(firstRow).toHaveProperty("close_approach_date");
-    expect(firstRow).toHaveProperty("velocity");
-    expect(firstRow).toHaveProperty("miss_distance_km");
-    expect(firstRow).toHaveProperty("miss_distance_au");
-    expect(firstRow).toHaveProperty("diameter");
-    expect(firstRow).toHaveProperty("is_potentially_hazardous_asteroid");
+    const firstAsteroid = asteroids![0];
+    expect(firstAsteroid).toHaveProperty("id");
+    expect(firstAsteroid).toHaveProperty("name");
+    expect(firstAsteroid).toHaveProperty("close_approach_date");
+    expect(firstAsteroid).toHaveProperty("velocity");
+    expect(firstAsteroid).toHaveProperty("miss_distance_km");
+    expect(firstAsteroid).toHaveProperty("miss_distance_au");
+    expect(firstAsteroid).toHaveProperty("diameter");
+    expect(firstAsteroid).toHaveProperty("is_potentially_hazardous_asteroid");
   });
 
   it("should provide asteroid counts by date", async () => {

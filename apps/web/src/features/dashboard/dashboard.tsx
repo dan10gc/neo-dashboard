@@ -153,7 +153,7 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
               <SkyWatchSkeleton />
             ) : (
               <LazySection name="sky-watch" skeleton={<SkyWatchSkeleton />}>
-                <SkyWatchSection asteroids={data?.asteroidTableData} />
+                <SkyWatchSection asteroids={data?.skyWatchAsteroids} />
               </LazySection>
             )}
           </animated.div>

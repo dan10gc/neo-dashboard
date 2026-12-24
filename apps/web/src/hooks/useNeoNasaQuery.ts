@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { assessCloseApproaches } from "@/lib/transformers";
 import {
   getAsteroidCountsByDate,
-  getAsteroidTableData,
   getCloseApproaches,
+  getSkyWatchAsteroids,
 } from "@/lib/transformers/transformers";
 import { getEnvVar } from "@/lib/utils";
 import type { NeoFeedResponse } from "@/types/neo";
@@ -22,7 +22,7 @@ interface NeoFeed {
 }
 
 export interface TransformedNeoData {
-  asteroidTableData: ReturnType<typeof getAsteroidTableData>;
+  skyWatchAsteroids: ReturnType<typeof getSkyWatchAsteroids>;
   asteroidCountsByDate: ReturnType<typeof getAsteroidCountsByDate>;
   closeApproaches: ReturnType<typeof getCloseApproaches>;
   closeApproachAssessment: ReturnType<typeof assessCloseApproaches>;
@@ -111,7 +111,7 @@ const fetchNeoData = async (): Promise<NeoFeed> => {
  *
  * @returns React Query result object containing:
  *  - data: Transformed NEO data including:
- *    - asteroidTableData: Array of asteroids for Sky Watch
+ *    - skyWatchAsteroids: Array of asteroids for Sky Watch
  *    - asteroidCountsByDate: Daily counts of PHAs and other objects
  *    - closeApproaches: Every pass in date order, for the table and size vs. speed chart
  *    - closeApproachAssessment: Alert level and stats for the alert card
@@ -136,7 +136,7 @@ export const useNeoDataQuery = () => {
     refetchInterval: 1000 * 60 * 30,
     select({ trackingWindow, response: data }) {
       return {
-        asteroidTableData: getAsteroidTableData(data),
+        skyWatchAsteroids: getSkyWatchAsteroids(data),
         asteroidCountsByDate: getAsteroidCountsByDate(data),
         closeApproaches: getCloseApproaches(data),
         closeApproachAssessment: assessCloseApproaches(data),

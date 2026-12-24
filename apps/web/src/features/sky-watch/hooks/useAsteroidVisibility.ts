@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import type { AsteroidTableRow } from "@/lib/transformers/transformers";
+import type { SkyWatchAsteroid } from "@/lib/transformers/transformers";
 
 import { countByEquipment, getRequiredEquipment } from "../lib/equipment-matcher";
 import {
@@ -43,7 +43,7 @@ export interface VisibilitySummary {
  * Hook to calculate asteroid visibility from observer's location
  */
 export function useAsteroidVisibility(
-  asteroids: AsteroidTableRow[] | undefined,
+  asteroids: SkyWatchAsteroid[] | undefined,
   observerLocation: ObserverLocation | null,
   observationDate: Date,
   moonPhase: string,
