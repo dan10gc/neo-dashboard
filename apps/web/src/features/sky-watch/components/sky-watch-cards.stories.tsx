@@ -89,6 +89,11 @@ export const PhaAsPrimaryTarget: Story = {
   },
 };
 
+/** There is no data, or the calculation failed. The panel can still be opened */
+export const VisibilityUnknown: Story = {
+  args: { location: LOS_ANGELES, locationState: "granted" },
+};
+
 export const NoObjectsVisible: Story = {
   args: {
     location: LOS_ANGELES,

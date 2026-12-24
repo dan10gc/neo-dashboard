@@ -122,7 +122,7 @@ describe("Transformers", () => {
   });
 
   describe("getSkyWatchAsteroids", () => {
-    it("should transform data for table display", () => {
+    it("should transform data for Sky Watch", () => {
       const asteroids = getSkyWatchAsteroids(mockNeoResponse);
 
       expect(asteroids).toHaveLength(5);

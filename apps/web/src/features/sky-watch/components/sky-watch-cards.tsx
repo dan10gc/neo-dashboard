@@ -37,97 +37,90 @@ export function SkyWatchCards({
   onLocationRequest,
   onViewDetails,
 }: SkyWatchCardsProps) {
-  const renderState = () => {
-    if (!location) {
-      return (
-        <NoLocation
-          locationState={locationState}
-          buttonRef={buttonRef}
-          onLocationRequest={onLocationRequest}
-        />
-      );
-    }
-    if (!visibilitySummary) return null;
+  const hasVisibleObjects = Boolean(visibilitySummary?.visibleCount);
+  const isLoading = !location && locationState === "loading";
 
-    const State =
-      visibilitySummary.visibleCount > 0 ? VisibleObjects : NoVisibleObjects;
-    return (
-      <State
-        visibilitySummary={visibilitySummary}
-        buttonRef={buttonRef}
-        onViewDetails={onViewDetails}
-      />
+  const renderContent = () => {
+    if (!location) return <NoLocation locationState={locationState} />;
+    if (!visibilitySummary) return null;
+    return hasVisibleObjects ? (
+      <VisibleObjects visibilitySummary={visibilitySummary} />
+    ) : (
+      <NoVisibleObjects visibilitySummary={visibilitySummary} />
     );
+  };
+
+  const renderLabel = () => {
+    if (location) {
+      return hasVisibleObjects
+        ? "View Observable Objects"
+        : "View 7-Day Forecast";
+    }
+    return (
+      <>
+        <MapPin aria-hidden />
+        {isLoading ? "Getting your location…" : "Use my location"}
+      </>
+    );
+  };
+
+  const handleClick = () => {
+    if (isLoading) return;
+    if (location) onViewDetails();
+    else onLocationRequest();
   };
 
   return (
     <Card className="p-6">
       <SkyWatchCardHeader location={location} />
-      {renderState()}
+      {renderContent()}
+      {/* One button for every state, so it keeps the keyboard focus when the
+          state changes. `disabled` would lose the focus too. */}
+      <Button
+        ref={buttonRef}
+        size="lg"
+        aria-disabled={isLoading}
+        onClick={handleClick}
+        className="mt-auto w-full aria-disabled:cursor-default aria-disabled:opacity-60"
+      >
+        {renderLabel()}
+      </Button>
     </Card>
   );
 }
 
-function NoLocation({
-  locationState,
-  buttonRef,
-  onLocationRequest,
-}: Pick<
-  SkyWatchCardsProps,
-  "locationState" | "buttonRef" | "onLocationRequest"
->) {
-  const isLoading = locationState === "loading";
+function NoLocation({ locationState }: { locationState: LocationState }) {
   const problem = LOCATION_PROBLEMS[locationState];
 
   return (
-    <>
-      <div className="text-base leading-relaxed text-pretty text-muted-foreground">
-        {!problem && (
-          <p>
-            See which of this week&apos;s asteroids are above your horizon after
-            dark. Your location stays in this browser.
+    <div className="text-base leading-relaxed text-pretty text-muted-foreground">
+      {!problem && (
+        <p>
+          See which of this week&apos;s asteroids are above your horizon after
+          dark. Your location stays in this browser.
+        </p>
+      )}
+      {/* Always here, as screen readers only announce changes to it */}
+      <div role="status">
+        {problem && (
+          <p className="flex gap-3 text-foreground">
+            <MapPinOff
+              aria-hidden
+              className="mt-1 size-5 shrink-0 text-subtle"
+            />
+            {problem}
           </p>
         )}
-        {/* Always here, as screen readers only announce changes to it */}
-        <div role="status">
-          {problem && (
-            <p className="flex gap-3 text-foreground">
-              <MapPinOff
-                aria-hidden
-                className="mt-1 size-5 shrink-0 text-subtle"
-              />
-              {problem}
-            </p>
-          )}
-        </div>
       </div>
-
-      <Button
-        ref={buttonRef}
-        size="lg"
-        // Not `disabled`, which would lose the keyboard focus
-        aria-disabled={isLoading}
-        onClick={isLoading ? undefined : onLocationRequest}
-        className="mt-auto w-full aria-disabled:cursor-default aria-disabled:opacity-60"
-      >
-        <MapPin aria-hidden />
-        {isLoading ? "Getting your location…" : "Use my location"}
-      </Button>
-    </>
+    </div>
   );
 }
 
 interface VisibilityStateProps {
   visibilitySummary: VisibilitySummary;
-  buttonRef?: Ref<HTMLButtonElement>;
-  onViewDetails: () => void;
 }
 
-function VisibleObjects({
-  visibilitySummary,
-  buttonRef,
-  onViewDetails,
-}: VisibilityStateProps) {
+function VisibleObjects({ visibilitySummary }: VisibilityStateProps) {
   const {
     visibleCount,
     peakViewingStart,
@@ -177,24 +170,11 @@ function VisibleObjects({
           </Fact>
         )}
       </dl>
-
-      <Button
-        ref={buttonRef}
-        size="lg"
-        onClick={onViewDetails}
-        className="mt-auto w-full"
-      >
-        View Observable Objects
-      </Button>
     </>
   );
 }
 
-function NoVisibleObjects({
-  visibilitySummary,
-  buttonRef,
-  onViewDetails,
-}: VisibilityStateProps) {
+function NoVisibleObjects({ visibilitySummary }: VisibilityStateProps) {
   const { moonPhase, moonCondition, nextOpportunity } = visibilitySummary;
 
   return (
@@ -218,15 +198,6 @@ function NoVisibleObjects({
           </Fact>
         )}
       </dl>
-
-      <Button
-        ref={buttonRef}
-        size="lg"
-        onClick={onViewDetails}
-        className="mt-auto w-full"
-      >
-        View 7-Day Forecast
-      </Button>
     </>
   );
 }
@@ -235,7 +206,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
       <dt className="eyebrow shrink-0">{label}</dt>
-      <dd className="text-right text-foreground">{children}</dd>
+      <dd className="text-right font-mono text-foreground">{children}</dd>
     </div>
   );
 }

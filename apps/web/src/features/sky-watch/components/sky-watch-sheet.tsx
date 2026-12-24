@@ -8,6 +8,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { LUNAR_DISTANCE_AU } from "@/lib/transformers";
+import { formatAu } from "@/lib/units";
 
 import type { VisibleAsteroid } from "../hooks/useAsteroidVisibility";
 import type { ObserverLocation } from "../hooks/useObserverLocation";
@@ -169,7 +171,12 @@ function AsteroidDetails({ asteroid }: { asteroid: VisibleAsteroid }) {
           </Fact>
         )}
         {asteroid.distance !== null && (
-          <Fact label="Distance">{asteroid.distance.toFixed(4)} AU</Fact>
+          <Fact label="Miss distance">
+            {(asteroid.distance / LUNAR_DISTANCE_AU).toFixed(1)} LD
+            <span className="hidden text-xs text-subtle sm:block">
+              {formatAu(asteroid.distance)}
+            </span>
+          </Fact>
         )}
       </dl>
     </li>
@@ -272,10 +279,10 @@ function Fact({ label, hint, children }: FactProps) {
   return (
     <div className="group relative">
       <dt className="eyebrow">{label}</dt>
-      <dd className="mt-1 text-foreground">
+      <dd className="mt-1 font-mono text-foreground">
         {children}
         {hint && (
-          <div className="absolute bottom-full left-0 z-10 mb-2 hidden w-48 rounded-md border bg-popover p-3 text-xs text-muted-foreground group-hover:block">
+          <div className="absolute bottom-full left-0 z-10 mb-2 hidden w-full max-w-48 rounded-md border bg-popover p-3 font-sans text-xs text-muted-foreground group-hover:block">
             {hint}
           </div>
         )}

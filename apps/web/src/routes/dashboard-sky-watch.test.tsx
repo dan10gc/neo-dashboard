@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import { MOBILE, renderApp } from "@/test/app";
+import { DESKTOP, MOBILE, renderApp } from "@/test/app";
 import { resetBrowserSettingsAfterEach } from "@/test/browser-settings";
 import { setupDashboardTests } from "@/test/dashboard";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
@@ -110,6 +110,7 @@ describe("Dashboard Sky Watch card", () => {
     it("shows what is visible once access is allowed", async () => {
       const { allow } = mockGeolocation();
       const card = await renderAtNight();
+      locationButton(card).focus();
       fireEvent.click(locationButton(card));
 
       await allow();
@@ -117,7 +118,7 @@ describe("Dashboard Sky Watch card", () => {
       expect(within(card).getByText(NEW_YORK_TEXT)).toBeVisible();
       expect(
         within(card).getByRole("button", { name: "View Observable Objects" })
-      ).toBeVisible();
+      ).toHaveFocus();
       expect(within(card).queryByText(INTRO)).not.toBeInTheDocument();
     });
 
@@ -160,12 +161,23 @@ describe("Dashboard Sky Watch card", () => {
     it("marks PHAs by shape and text in the panel", async () => {
       const panel = await openPanel();
 
-      const labels = within(panel).getAllByText("PHA");
-      expect(labels[0]).toHaveTextContent("◆ PHA");
-      // Not on the other objects
-      expect(labels.length).toBeLessThan(
-        within(panel).getAllByRole("heading", { level: 4 }).length
-      );
+      const heading = (name: string) =>
+        within(panel).getByRole("heading", { name: new RegExp(name) });
+      expect(heading("2019 YZ3")).toHaveTextContent("◆ PHA");
+      expect(heading("2020 AZ1")).not.toHaveTextContent("PHA");
+    });
+
+    it("gives miss distances in LD, with AU on desktop only", async () => {
+      await page.viewport(...DESKTOP);
+      const panel = await openPanel();
+
+      // (2020 AZ1), the closest object of the week
+      expect(within(panel).getByText("22.3 LD")).toBeVisible();
+      const au = within(panel).getByText("0.0573 AU");
+      expect(au).toBeVisible();
+
+      await act(() => page.viewport(...MOBILE));
+      expect(au).not.toBeVisible();
     });
 
     it("closes the panel when the location is cleared", async () => {

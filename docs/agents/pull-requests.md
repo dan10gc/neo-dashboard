@@ -34,7 +34,7 @@ Dan checks the result by eye before the PR is marked ready.
 | `event-banner` | A special event for a PHA |
 | `failed-section` | "This section couldn't load". Needs the extra command below |
 
-1. Check out the base in a separate worktree, and serve it and your branch on different ports: `cd apps/web && npx vite --port <port> --strictPort`. Sky Watch is on. To turn it off, start the server with `VITE_FEATURE_SKY_WATCH=false`.
+1. Check out the base in a separate worktree, and serve it and your branch on different ports: `cd apps/web && npx vite --port <port> --strictPort`. `apps/web/.env.development` turns Sky Watch on. For a base without that file, start the server with `VITE_FEATURE_SKY_WATCH=true`. To turn it off, use `VITE_FEATURE_SKY_WATCH=false`.
 
 2. Generate each scenario once, from your branch, and use that file for both before and after. It works on a base that doesn't have the script.
 
