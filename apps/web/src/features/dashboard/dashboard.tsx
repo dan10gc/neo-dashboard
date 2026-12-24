@@ -23,6 +23,7 @@ import {
   ScatterChartSkeleton,
 } from "./components/skeletons";
 import { SpecialEventBanner } from "./components/special-event-banner/special-event-banner";
+import { UnitSwitch } from "./components/unit-switch";
 import {
   ApproachBarChart,
   CloseApproaches,
@@ -124,7 +125,10 @@ export const Dashboard = ({ data, isLoading }: DashboardProps) => {
         </animated.div>
       )}
 
-      <h2 className="section-title mb-5 sm:text-lg">This week near Earth</h2>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <h2 className="section-title sm:text-lg">This week near Earth</h2>
+        <UnitSwitch />
+      </div>
 
       {/* The alert card, with Sky Watch beside it when that is on */}
       <div

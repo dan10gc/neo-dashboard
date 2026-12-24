@@ -218,10 +218,11 @@ describe("Dashboard alert card and Sky Watch row", () => {
     renderApp();
     const card = await findCard();
 
-    const heading = screen.getByRole("heading", {
-      name: "This week near Earth",
+    // The table always has the full width
+    const table = await screen.findByRole("region", {
+      name: "Close approaches",
     });
-    expect(rect(card).width).toBe(rect(heading).width);
+    expect(rect(card).width).toBe(rect(table).width);
     expect(screen.queryByText("Quick Surveillance Stats")).not.toBeInTheDocument();
     expect(screen.queryByText(/systems nominal/i)).not.toBeInTheDocument();
   });

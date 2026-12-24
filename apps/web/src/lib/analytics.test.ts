@@ -104,15 +104,13 @@ describe("analytics", () => {
 
     it("should track unit_changed event", () => {
       trackEvent("unit_changed", {
-        unit_type: "distance",
-        old_value: "AU",
-        new_value: "km",
+        old_value: "metric",
+        new_value: "imperial",
       });
 
       expect(posthog.capture).toHaveBeenCalledWith("unit_changed", {
-        unit_type: "distance",
-        old_value: "AU",
-        new_value: "km",
+        old_value: "metric",
+        new_value: "imperial",
       });
     });
 

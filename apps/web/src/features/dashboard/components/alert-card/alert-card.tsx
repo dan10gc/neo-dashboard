@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { Card } from "@/components/ui/card";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { trackEvent } from "@/lib/analytics";
 import { DATE_WITH_WEEKDAY, formatUtcDate } from "@/lib/dates";
 import { levelStyle } from "@/lib/level-style";
@@ -10,7 +11,7 @@ import {
   type CloseApproachAssessment,
   type ClosePass,
 } from "@/lib/transformers";
-import { formatSize } from "@/lib/units";
+import { SPEED_UNITS, convertSpeed, formatSize } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
 const MAX_SCORE = ALERT_LEVELS.length;
@@ -22,6 +23,7 @@ interface AlertCardProps {
 /** Explains the week at a glance: the alert level, why it was chosen and four stats. */
 export function AlertCard({ assessment }: AlertCardProps) {
   const { level, closestObject, fastestKmPerSecond } = assessment;
+  const { unitSystem } = useUnitSystem();
 
   const trackLearnMore = () =>
     trackEvent("close_approach_learn_more_clicked", {
@@ -73,8 +75,10 @@ export function AlertCard({ assessment }: AlertCardProps) {
         <Stat label="Closest object" unit="LD">
           {closestObject?.lunarDistances.toFixed(1)}
         </Stat>
-        <Stat label="Fastest object" unit="km/s">
-          {fastestKmPerSecond?.toFixed(1)}
+        <Stat label="Fastest object" unit={SPEED_UNITS[unitSystem]}>
+          {fastestKmPerSecond === undefined
+            ? undefined
+            : convertSpeed(fastestKmPerSecond, unitSystem).toFixed(1)}
         </Stat>
       </dl>
     </Card>
@@ -133,10 +137,15 @@ function Explanation({ assessment }: AlertCardProps) {
 }
 
 function PassSummary({ pass }: { pass: ClosePass }) {
+  const { unitSystem } = useUnitSystem();
+
   return (
     <>
       <strong className="font-semibold text-foreground">{pass.name}</strong>,{" "}
-      <span className="whitespace-nowrap">{formatSize(pass.diameter)}</span>,{" "}
+      <span className="whitespace-nowrap">
+        {formatSize(pass.diameter, unitSystem)}
+      </span>
+      ,{" "}
       <span className="text-(--level)">
         {pass.lunarDistances.toFixed(1)} lunar distances
       </span>

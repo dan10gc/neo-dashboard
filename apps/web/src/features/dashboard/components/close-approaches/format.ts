@@ -6,6 +6,3 @@ export const formatPassDate = (time: number) =>
 
 export const formatPassStatus = (time: number, now: number) =>
   time > now ? formatCountdown(time - now) : "passed";
-
-export const formatSpeed = (kmPerSecond: number) =>
-  `${kmPerSecond.toFixed(1)} km/s`;

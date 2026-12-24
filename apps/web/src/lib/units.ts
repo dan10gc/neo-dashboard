@@ -1,83 +1,44 @@
-export type DiameterUnit = 'km' | 'mi' | 'm';
-export type DistanceUnit = 'AU' | 'LD' | 'km';
+export type UnitSystem = "metric" | "imperial";
 
-// Conversion constants
-const KM_TO_MILES = 0.621371;
-const KM_TO_METERS = 1000;
-const AU_TO_KM = 149597871;
-const AU_TO_LD = 389.17; // 1 AU ≈ 389 Lunar Distances
+export const METERS_PER_FOOT = 0.3048;
+export const METERS_PER_MILE = 1609.344;
+const METERS_PER_KM = 1000;
+export const KM_PER_MILE = METERS_PER_MILE / METERS_PER_KM;
 
-/**
- * Format diameter value in the specified unit
- * @param km - Diameter in kilometers
- * @param unit - Target unit (km, mi, m)
- * @returns Formatted string with value and unit label
- */
-export const formatDiameter = (km: number, unit: DiameterUnit): string => {
-  const conversions = {
-    km: { value: km, label: 'km', decimals: 1 },
-    mi: { value: km * KM_TO_MILES, label: 'mi', decimals: 1 },
-    m: { value: km * KM_TO_METERS, label: 'm', decimals: 0 }
-  };
+export const SPEED_UNITS: Record<UnitSystem, string> = {
+  metric: "km/s",
+  imperial: "mi/s",
+};
 
-  const { value, label, decimals } = conversions[unit];
+const SIZE_UNITS = {
+  metric: { small: "m", large: "km", smallInMeters: 1, largeInMeters: METERS_PER_KM },
+  imperial: {
+    small: "ft",
+    large: "mi",
+    smallInMeters: METERS_PER_FOOT,
+    largeInMeters: METERS_PER_MILE,
+  },
+};
 
-  // Format large numbers with commas
-  if (value > 1000) {
-    return `${value.toLocaleString(undefined, {
-      maximumFractionDigits: decimals,
-      minimumFractionDigits: decimals
-    })} ${label}`;
+/** Rounded down in m or ft, or with one decimal from 1 km or 1 mile */
+export const formatSize = (meters: number, system: UnitSystem): string => {
+  const { small, large, smallInMeters, largeInMeters } = SIZE_UNITS[system];
+
+  if (meters < smallInMeters) return `<1 ${small}`;
+  if (meters >= largeInMeters) {
+    return `${(meters / largeInMeters).toFixed(1)} ${large}`;
   }
-
-  return `${value.toFixed(decimals)} ${label}`;
+  // Always a comma: "4.921 ft", as some languages write it, looks like 5 ft
+  const rounded = Math.floor(meters / smallInMeters).toLocaleString("en-US");
+  return `${rounded} ${small}`;
 };
 
-/** Format a size in meters, rounded down, or in kilometers from 1,000 m */
-export const formatSize = (meters: number): string => {
-  if (meters < 1) return '<1 m';
-  return formatDiameter(
-    Math.floor(meters) / KM_TO_METERS,
-    meters >= KM_TO_METERS ? 'km' : 'm'
-  );
-};
+/** The speed in km/s or mi/s */
+export const convertSpeed = (kmPerSecond: number, system: UnitSystem) =>
+  system === "metric" ? kmPerSecond : kmPerSecond / KM_PER_MILE;
 
-/**
- * Format distance value in the specified unit
- * @param au - Distance in astronomical units
- * @param unit - Target unit (AU, LD, km)
- * @returns Formatted string with value and unit label
- */
-export const formatDistance = (au: number, unit: DistanceUnit): string => {
-  const conversions = {
-    AU: { value: au, label: 'AU', decimals: 4 },
-    LD: { value: au * AU_TO_LD, label: 'LD', decimals: 2 },
-    km: { value: au * AU_TO_KM, label: 'km', decimals: 0 }
-  };
+export const formatSpeed = (kmPerSecond: number, system: UnitSystem) =>
+  `${convertSpeed(kmPerSecond, system).toFixed(1)} ${SPEED_UNITS[system]}`;
 
-  const { value, label, decimals } = conversions[unit];
-
-  // Format large numbers with commas
-  if (value > 1000) {
-    return `${value.toLocaleString(undefined, {
-      maximumFractionDigits: decimals,
-      minimumFractionDigits: decimals
-    })} ${label}`;
-  }
-
-  return `${value.toFixed(decimals)} ${label}`;
-};
-
-/**
- * Get human-readable label for distance unit
- * @param unit - Distance unit
- * @returns Human-readable label
- */
-export const getDistanceUnitLabel = (unit: DistanceUnit): string => {
-  const labels = {
-    AU: 'astronomical units',
-    LD: 'lunar distances',
-    km: 'kilometers'
-  };
-  return labels[unit];
-};
+/** Miss distances are the same in both systems */
+export const formatAu = (au: number) => `${au.toFixed(4)} AU`;
