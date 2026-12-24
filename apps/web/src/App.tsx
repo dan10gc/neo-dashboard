@@ -5,6 +5,7 @@ import { ErrorBoundary } from "./components/error-boundary";
 import { SectionError } from "./components/section-error";
 import { UnitSystemProvider } from "./components/unit-system-provider";
 import { DashboardRoute } from "./routes/dashboard";
+import { NotFound } from "./routes/not-found";
 import { Root } from "./routes/root";
 
 const CloseApproachInfo = lazy(() =>
@@ -34,6 +35,7 @@ function App() {
               </ErrorBoundary>
             }
           />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </UnitSystemProvider>

@@ -164,6 +164,20 @@ describe("Footer", () => {
     });
   });
 
+  describe("Navigation Links - Unknown Page", () => {
+    it("should track 'Understanding Alerts' clicks as coming from the not-found page", () => {
+      renderFooter("/asteroids/2019-ok");
+
+      const link = screen.getByRole("link", { name: /Understanding Alerts/i });
+      fireEvent.click(link);
+
+      expect(mockPostHogCapture).toHaveBeenCalledWith("understanding_alerts_clicked", {
+        source: "footer",
+        from_page: "not_found",
+      });
+    });
+  });
+
   describe("Responsive Layout", () => {
     it("should render navigation section with proper styling", () => {
       renderFooter("/");
