@@ -4,5 +4,4 @@
 User-agent: *
 Allow: /
 
-# Sitemap location (update if sitemap is added later)
-# Sitemap: https://neomonitor.app/sitemap.xml
+Sitemap: https://neomonitor.app/sitemap.xml
