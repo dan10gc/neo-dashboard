@@ -7,14 +7,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { CloseApproach } from "@/lib/transformers/transformers";
-import { formatDistance, formatSize } from "@/lib/units";
+import { type UnitSystem, formatAu, formatSize, formatSpeed } from "@/lib/units";
 
-import { formatPassDate, formatPassStatus, formatSpeed } from "./format";
+import { formatPassDate, formatPassStatus } from "./format";
 import { ObjectChip } from "./object-chip";
 
 interface ApproachesProps {
   approaches: CloseApproach[];
   now: number;
+  unitSystem: UnitSystem;
 }
 
 /** An object can pass more than once in a week */
@@ -33,7 +34,11 @@ const Distance = ({ approach }: { approach: CloseApproach }) => {
 };
 
 /** The desktop layout */
-export const ApproachTable = ({ approaches, now }: ApproachesProps) => (
+export const ApproachTable = ({
+  approaches,
+  now,
+  unitSystem,
+}: ApproachesProps) => (
   <Table aria-label="Close approaches">
     <TableHeader>
       <TableRow className="hover:bg-transparent">
@@ -69,14 +74,14 @@ export const ApproachTable = ({ approaches, now }: ApproachesProps) => (
           <TableCell className="text-right">
             <Distance approach={approach} />
             <div className="text-xs text-subtle">
-              {formatDistance(approach.au, "AU")}
+              {formatAu(approach.au)}
             </div>
           </TableCell>
           <TableCell className="text-right">
-            {formatSize(approach.diameter)}
+            {formatSize(approach.diameter, unitSystem)}
           </TableCell>
           <TableCell className="pr-6 text-right">
-            {formatSpeed(approach.kmPerSecond)}
+            {formatSpeed(approach.kmPerSecond, unitSystem)}
           </TableCell>
         </TableRow>
       ))}
@@ -85,7 +90,11 @@ export const ApproachTable = ({ approaches, now }: ApproachesProps) => (
 );
 
 /** The mobile layout */
-export const ApproachList = ({ approaches, now }: ApproachesProps) => (
+export const ApproachList = ({
+  approaches,
+  now,
+  unitSystem,
+}: ApproachesProps) => (
   <ul className="divide-y divide-border">
     {approaches.map((approach) => (
       <li
@@ -99,8 +108,8 @@ export const ApproachList = ({ approaches, now }: ApproachesProps) => (
             {formatPassStatus(approach.time, now)}
           </div>
           <div className="font-mono text-sm text-subtle">
-            {formatSize(approach.diameter)} ·{" "}
-            {formatSpeed(approach.kmPerSecond)}
+            {formatSize(approach.diameter, unitSystem)} ·{" "}
+            {formatSpeed(approach.kmPerSecond, unitSystem)}
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2 font-mono text-sm">

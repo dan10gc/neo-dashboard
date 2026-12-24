@@ -8,6 +8,7 @@
 import posthog from 'posthog-js';
 
 import type { AlertLevel } from './transformers';
+import type { UnitSystem } from './units';
 
 // ============================================================================
 // Event Types & Properties
@@ -67,9 +68,8 @@ export type AnalyticsEvents = {
   };
 
   unit_changed: {
-    unit_type: 'distance' | 'velocity' | 'size';
-    old_value: string;
-    new_value: string;
+    old_value: UnitSystem;
+    new_value: UnitSystem;
   };
 
   notifications_toggled: {

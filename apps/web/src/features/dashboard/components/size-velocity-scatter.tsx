@@ -10,29 +10,65 @@ import {
 
 import { Card } from "@/components/ui/card";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
 import type { CloseApproach } from "@/lib/transformers/transformers";
-import { formatSize } from "@/lib/units";
+import {
+  KM_PER_MILE,
+  METERS_PER_FOOT,
+  METERS_PER_MILE,
+  SPEED_UNITS,
+  type UnitSystem,
+  convertSpeed,
+  formatSize,
+  formatSpeed,
+} from "@/lib/units";
 
 import { useChartTracking } from "../hooks/useChartTracking";
 
 import { AXIS_STYLE, AXIS_TICK } from "./chart-axis";
 import { ChartContainer } from "./chart-container";
-import { formatSpeed } from "./close-approaches/format";
 
 const HEIGHT = 280;
 const MARGIN = { top: 5, right: 20, bottom: 0, left: 0 };
 const Y_AXIS_WIDTH = 28;
 const X_AXIS_HEIGHT = 30;
 
+interface SizeStep {
+  meters: number;
+  label: string;
+  /** Left out where its label would touch the one beside it */
+  needsRoom?: boolean;
+}
 
-/** In meters */
-const SIZE_STEPS = [10, 100, 1_000, 10_000, 100_000];
-const SPEED_STEP = 10;
+/** Round numbers in each system. Points are always placed in m and km/s. */
+const SIZE_STEPS: Record<UnitSystem, SizeStep[]> = {
+  metric: [
+    { meters: 10, label: "10 m" },
+    { meters: 100, label: "100 m" },
+    { meters: 1_000, label: "1 km" },
+    { meters: 10_000, label: "10 km" },
+    { meters: 100_000, label: "100 km" },
+  ],
+  imperial: [
+    { meters: 100 * METERS_PER_FOOT, label: "100 ft" },
+    { meters: 1_000 * METERS_PER_FOOT, label: "1,000 ft", needsRoom: true },
+    { meters: METERS_PER_MILE, label: "1 mi" },
+    { meters: 10 * METERS_PER_MILE, label: "10 mi" },
+    { meters: 50 * METERS_PER_MILE, label: "50 mi", needsRoom: true },
+  ],
+};
 
-/** The usual ends of the axes. The size axis has room for 10 m and 100 km. */
+/** In km/s. `max` is the usual end of the axis. */
+const SPEED_AXIS: Record<UnitSystem, { step: number; max: number }> = {
+  metric: { step: 10, max: 30 },
+  imperial: { step: 5 * KM_PER_MILE, max: 20 * KM_PER_MILE },
+};
+
+/** The usual ends of the size axis, with room for 10 m and 100 km */
 const MIN_SIZE = 7;
 const MAX_SIZE = 130_000;
-const MAX_SPEED = 30;
+/** Below this, a mobile axis is too long to fit every step's label */
+const MIN_SIZE_WITH_ALL_STEPS = 3;
 /** Room beyond the outermost points */
 const SIZE_PADDING = 1.3;
 const SPEED_PADDING = 1.05;
@@ -53,6 +89,7 @@ export const SizeVelocityScatter = ({
 }: SizeVelocityScatterProps) => {
   const headingId = useId();
   const tracking = useChartTracking("size_velocity_scatter");
+  const { unitSystem } = useUnitSystem();
 
   // The log scale has no place for a size of 0
   const plotted = approaches.filter(({ diameter }) => diameter > 0);
@@ -74,11 +111,11 @@ export const SizeVelocityScatter = ({
         <>
           <div {...tracking}>
             <ChartContainer height={HEIGHT}>
-              <Plot approaches={plotted} />
+              <Plot approaches={plotted} unitSystem={unitSystem} />
             </ChartContainer>
           </div>
           <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 text-xs text-muted-foreground lg:text-sm">
-            <p>Speed, km/s ↑ · Diameter →</p>
+            <p>Speed, {SPEED_UNITS[unitSystem]} ↑ · Diameter →</p>
             <Legend />
           </div>
         </>
@@ -97,7 +134,11 @@ interface Domains {
 }
 
 /** Leaves room around the outermost points, so none are cut off */
-const getDomains = (approaches: CloseApproach[]): Domains => {
+const getDomains = (
+  approaches: CloseApproach[],
+  unitSystem: UnitSystem
+): Domains => {
+  const { step, max } = SPEED_AXIS[unitSystem];
   const sizes = approaches.map(({ diameter }) => diameter);
   const topSpeed = Math.max(...approaches.map((a) => a.kmPerSecond));
 
@@ -109,8 +150,8 @@ const getDomains = (approaches: CloseApproach[]): Domains => {
     speed: [
       0,
       Math.max(
-        MAX_SPEED,
-        Math.ceil((topSpeed * SPEED_PADDING) / SPEED_STEP) * SPEED_STEP
+        max,
+        Math.ceil((topSpeed * SPEED_PADDING) / step) * step
       ),
     ],
   };
@@ -136,11 +177,15 @@ const getPosition = (
 /** An object can pass more than once in a week */
 const passKey = ({ id, time }: CloseApproach) => `${id}-${time}`;
 
+interface PlotProps extends SizeVelocityScatterProps {
+  unitSystem: UnitSystem;
+}
+
 /**
  * Recharts only reacts to the point under the mouse, which is too small to tap,
  * so this picks the nearest one itself, and handles the arrow keys.
  */
-function Plot({ approaches }: SizeVelocityScatterProps) {
+function Plot({ approaches, unitSystem }: PlotProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const ref = useRef<HTMLDivElement>(null);
   const [selection, setSelection] = useState<{
@@ -148,10 +193,16 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
     chartWidth: number;
   } | null>(null);
 
-  const domains = getDomains(approaches);
+  const domains = getDomains(approaches, unitSystem);
+  // A tiny object makes the axis longer, which is a tight fit on mobile
+  const hasRoom = isDesktop || domains.size[0] > MIN_SIZE_WITH_ALL_STEPS;
+  const sizeSteps = SIZE_STEPS[unitSystem].filter(
+    ({ needsRoom }) => hasRoom || !needsRoom
+  );
+  const speedStep = SPEED_AXIS[unitSystem].step;
   const speedSteps = Array.from(
-    { length: domains.speed[1] / SPEED_STEP + 1 },
-    (_, step) => step * SPEED_STEP
+    { length: Math.round(domains.speed[1] / speedStep) + 1 },
+    (_, step) => step * speedStep
   );
   const selected =
     selection && approaches.find((a) => passKey(a) === selection.key);
@@ -219,9 +270,9 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
           dataKey="diameter"
           scale="log"
           domain={domains.size}
-          ticks={SIZE_STEPS}
+          ticks={sizeSteps.map(({ meters }) => meters)}
           tickFormatter={(meters: number) =>
-            meters < 1_000 ? `${meters} m` : `${meters / 1_000} km`
+            sizeSteps.find((step) => step.meters === meters)?.label ?? ""
           }
           interval={0}
           height={X_AXIS_HEIGHT}
@@ -235,6 +286,9 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
           dataKey="kmPerSecond"
           domain={domains.speed}
           ticks={speedSteps}
+          tickFormatter={(kmPerSecond: number) =>
+            convertSpeed(kmPerSecond, unitSystem).toFixed(0)
+          }
           width={Y_AXIS_WIDTH}
           axisLine={false}
           tick={AXIS_TICK}
@@ -260,6 +314,7 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
         {selected && (
           <Details
             approach={selected}
+            unitSystem={unitSystem}
             position={getPosition(selected, domains, selection.chartWidth)}
             chartWidth={selection.chartWidth}
           />
@@ -271,12 +326,18 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
 
 interface DetailsProps {
   approach: CloseApproach;
+  unitSystem: UnitSystem;
   position: { x: number; y: number };
   chartWidth: number;
 }
 
 /** A ring around the point, and a tooltip above or below it */
-function Details({ approach, position: { x, y }, chartWidth }: DetailsProps) {
+function Details({
+  approach,
+  unitSystem,
+  position: { x, y },
+  chartWidth,
+}: DetailsProps) {
   const isInTopHalf = y < HEIGHT / 2;
 
   return (
@@ -301,8 +362,8 @@ function Details({ approach, position: { x, y }, chartWidth }: DetailsProps) {
         }}
       >
         <p className="font-bold">{approach.name}</p>
-        <p>Diameter: {formatSize(approach.diameter)}</p>
-        <p>Speed: {formatSpeed(approach.kmPerSecond)}</p>
+        <p>Diameter: {formatSize(approach.diameter, unitSystem)}</p>
+        <p>Speed: {formatSpeed(approach.kmPerSecond, unitSystem)}</p>
         {approach.isPha ? (
           <p className="text-pha">◆ Potentially hazardous</p>
         ) : (

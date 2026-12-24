@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { useCurrentMinute } from "@/hooks/useNow";
+import { useUnitSystem } from "@/hooks/useUnitSystem";
 import type { CloseApproach } from "@/lib/transformers/transformers";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,7 @@ export const CloseApproaches = ({ approaches }: CloseApproachesProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const now = useCurrentMinute();
+  const { unitSystem } = useUnitSystem();
   const [showsAll, setShowsAll] = useState(false);
   const [phaOnly, setPhaOnly] = useState(false);
 
@@ -89,7 +91,7 @@ export const CloseApproaches = ({ approaches }: CloseApproachesProps) => {
       </div>
 
       {rows.length > 0 ? (
-        <Rows approaches={rows} now={now} />
+        <Rows approaches={rows} now={now} unitSystem={unitSystem} />
       ) : (
         <p className="px-6 py-12 text-center text-sm text-muted-foreground">
           {getEmptyMessage()}

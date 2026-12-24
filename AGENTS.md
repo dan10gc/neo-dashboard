@@ -132,8 +132,8 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
    - Event types defined in `AnalyticsEvents` type
 
 6. **Units**:
-   - Sizes are metric and miss distances are in LD. There is no unit choice yet
-   - The `useUnitPreferences` hook isn't used by the app
+   - One metric/imperial choice changes size and speed on the whole page. Read it with `useUnitSystem`, and format with `formatSize` and `formatSpeed` from `src/lib/units.ts`
+   - Data stays in metric until it is shown. Miss distances are always in LD, with AU below them on desktop
 
 ### Server App Architecture
 
