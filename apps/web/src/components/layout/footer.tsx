@@ -34,7 +34,7 @@ export const Footer = () => {
               onClick={() => {
                 posthog?.capture('understanding_alerts_clicked', {
                   source: 'footer',
-                  from_page: 'dashboard'
+                  from_page: location.pathname === '/' ? 'dashboard' : 'not_found'
                 });
               }}
               className="flex items-center gap-2 text-muted-foreground hover:text-link transition-colors group"
