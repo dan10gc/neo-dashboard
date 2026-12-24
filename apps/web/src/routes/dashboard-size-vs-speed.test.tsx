@@ -407,6 +407,40 @@ describe("Size vs. speed when the screen gets narrower", () => {
   );
 });
 
+describe("Size vs. speed by keyboard", () => {
+  setupWeek(DESKTOP);
+
+  it("goes through the objects by size with the arrow keys", async () => {
+    renderApp();
+    const section = await findSection();
+    await findPoints(section);
+    const chart = within(section).getByRole("application", {
+      name: /arrow keys/,
+    });
+    act(() => chart.focus());
+    expect(chart).toHaveFocus();
+    expect(queryDetails()).toBeNull();
+
+    // The largest object is last
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(queryDetails()).toHaveTextContent("33342 (1998 WT24)");
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(queryDetails()).toHaveTextContent("(2000 FX13)");
+    fireEvent.keyDown(chart, { key: "ArrowRight" });
+    expect(queryDetails()).toHaveTextContent("33342 (1998 WT24)");
+    // From the last to the first
+    fireEvent.keyDown(chart, { key: "ArrowRight" });
+    expect(queryDetails()).toHaveTextContent("Diameter: 8 m");
+
+    fireEvent.keyDown(chart, { key: "Escape" });
+    expect(queryDetails()).toBeNull();
+    fireEvent.keyDown(chart, { key: "ArrowRight" });
+    expect(queryDetails()).not.toBeNull();
+    act(() => chart.blur());
+    expect(queryDetails()).toBeNull();
+  });
+});
+
 describe("Size vs. speed name label", () => {
   setupWeek(DESKTOP);
 

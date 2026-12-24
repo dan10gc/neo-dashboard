@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import {
   CartesianGrid,
   Scatter,
@@ -138,7 +138,7 @@ const passKey = ({ id, time }: CloseApproach) => `${id}-${time}`;
 
 /**
  * Recharts only reacts to the point under the mouse, which is too small to tap,
- * so this picks the nearest one itself.
+ * so this picks the nearest one itself, and handles the arrow keys.
  */
 function Plot({ approaches }: SizeVelocityScatterProps) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -171,6 +171,22 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
     });
   };
 
+  const selectByKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") setSelection(null);
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+
+    const bySize = [...approaches].sort((a, b) => a.diameter - b.diameter);
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const start = step === 1 ? -1 : bySize.length;
+    const from = selected ? bySize.indexOf(selected) : start;
+    const next = bySize.at((from + step) % bySize.length)!;
+    setSelection({
+      key: passKey(next),
+      chartWidth: event.currentTarget.getBoundingClientRect().width,
+    });
+  };
+
   // A touch screen has no mouse to leave the chart, so a tap elsewhere closes it
   const isOpen = selection !== null;
   useEffect(() => {
@@ -186,7 +202,12 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
     <div
       ref={ref}
       // Recharts puts the chart in a box without a width
-      className="relative w-max"
+      className="relative w-max rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
+      tabIndex={0}
+      role="application"
+      aria-label="Objects by size and speed. Use the left and right arrow keys to go through them."
+      onKeyDown={selectByKey}
+      onBlur={() => setSelection(null)}
       onMouseMove={selectNearest}
       onClick={selectNearest}
       onMouseLeave={() => setSelection(null)}
@@ -234,13 +255,16 @@ function Plot({ approaches }: SizeVelocityScatterProps) {
           isAnimationActive={false}
         />
       </ScatterChart>
-      {selected && (
-        <Details
-          approach={selected}
-          position={getPosition(selected, domains, selection.chartWidth)}
-          chartWidth={selection.chartWidth}
-        />
-      )}
+      {/* Always there, so screen readers announce what appears in it */}
+      <div aria-live="polite">
+        {selected && (
+          <Details
+            approach={selected}
+            position={getPosition(selected, domains, selection.chartWidth)}
+            chartWidth={selection.chartWidth}
+          />
+        )}
+      </div>
     </div>
   );
 }
