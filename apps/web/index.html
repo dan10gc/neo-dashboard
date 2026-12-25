@@ -18,27 +18,42 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400..600&display=swap"
     />
 
-    <!-- Primary Meta Tags -->
-    <title>
-      NEO Monitor - Real-time Near Earth Objects Tracking | NASA API
-    </title>
-    <meta
-      name="title"
-      content="NEO Monitor - Real-time Near Earth Objects Tracking | NASA API"
-    />
+    <!-- Every page shares these tags. Each route adds its own canonical link. -->
+    <title>Asteroids Near Earth This Week | NEO Monitor</title>
     <meta
       name="description"
-      content="Track Near Earth Objects in real-time with our interactive monitor. Monitor potentially hazardous asteroids using NASA's official API. Built with React and TypeScript."
-    />
-    <meta
-      name="keywords"
-      content="NASA, asteroids, near earth objects, NEO, space tracking, asteroid tracking, NASA API, real-time monitor, space data"
+      content="See which asteroids are passing near Earth this week: how big they are, how fast they're moving and how close they'll get. Uses NASA data."
     />
     <meta name="author" content="NEO Monitor" />
     <meta name="robots" content="index, follow" />
 
-    <!-- Canonical URL -->
-    <link rel="canonical" href="https://neomonitor.app/" />
+    <!-- Link previews. No og:url, as it would point every page to the homepage. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NEO Monitor" />
+    <meta property="og:title" content="Asteroids Near Earth This Week" />
+    <meta
+      property="og:description"
+      content="See which asteroids are passing near Earth this week: how big they are, how fast they're moving and how close they'll get."
+    />
+    <meta property="og:image" content="https://neomonitor.app/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="NEO Monitor: asteroids near Earth this week, with an asteroid's orbit passing close to Earth"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "NEO Monitor",
+        "alternateName": "Near-Earth Objects Monitor",
+        "url": "https://neomonitor.app/"
+      }
+    </script>
 
     <!-- Theme Color -->
     <meta name="theme-color" content="#0a0b0f" />

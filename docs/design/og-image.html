@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Source of apps/web/public/og-image.png. Screenshot it at 1200 × 630, 1x. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>NEO Monitor link preview</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=Inter:wght@400&display=block"
+    />
+    <style>
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        margin: 0;
+        overflow: hidden;
+        background: #0a0b0f;
+        color: #f2f4f8;
+        font-family: "IBM Plex Mono", monospace;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+      }
+      main {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .name {
+        margin: 0 0 28px;
+        color: #4fc3dc;
+        font-size: 28px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-size: 76px;
+        line-height: 1.12;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+      .detail {
+        margin: 32px 0 0;
+        color: #b7bdcb;
+        font: 400 30px/1.4 Inter, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 1200 630" fill="none" aria-hidden="true">
+      <circle cx="960" cy="330" r="150" stroke="#1b3442" stroke-width="2" />
+      <circle cx="960" cy="330" r="54" fill="#4fc3dc" />
+      <circle cx="1066" cy="224" r="13" fill="#b7bdcb" />
+      <path
+        d="M720 640 Q770 150 1210 60"
+        stroke="#5e8a96"
+        stroke-width="3"
+        stroke-dasharray="2 12"
+        stroke-linecap="round"
+      />
+      <circle cx="848" cy="279" r="11" fill="#f2f4f8" />
+      <path
+        d="M818 267 V249 H836 M860 249 H878 V267 M878 291 V309 H860 M836 309 H818 V291"
+        stroke="#4fc3dc"
+        stroke-width="3"
+      />
+    </svg>
+    <main>
+      <p class="name">NEO Monitor</p>
+      <h1>Asteroids<br />near Earth<br />this week</h1>
+      <p class="detail">Size, speed and distance, from NASA data</p>
+    </main>
+  </body>
+</html>
