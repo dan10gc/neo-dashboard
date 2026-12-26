@@ -1,0 +1,76 @@
+[
+  {
+    "query": "obs-time=2026-12-27&sb-group=neo",
+    "status": 400,
+    "body": {
+      "moreInfo": "https://ssd-api.jpl.nasa.gov/doc/sbwobs.html",
+      "message": "invalid location format",
+      "code": 400
+    }
+  },
+  {
+    "query": "lat=95&lon=0&obs-time=2026-12-27&sb-group=neo&vmag-max=16",
+    "status": 400,
+    "body": {
+      "moreInfo": "https://ssd-api.jpl.nasa.gov/doc/sbwobs.html",
+      "code": "400",
+      "message": "invalid value specified for query parameter 'lat': must be between -90 and 90 deg"
+    }
+  },
+  {
+    "query": "lat=40&lon=0&obs-time=tonight&sb-group=neo&vmag-max=16",
+    "status": 400,
+    "body": {
+      "code": "400",
+      "moreInfo": "https://ssd-api.jpl.nasa.gov/doc/sbwobs.html",
+      "message": "invalid datetime specified (expected 'YYYY-MM-DD', 'YYYY-MM-DDThh:mm:ss', 'YYYY-MM-DD_hh:mm:ss' or 'YYYY-MM-DD hh:mm:ss')"
+    }
+  },
+  {
+    "query": "lat=40&lon=0&sb-group=neo&vmag-max=16",
+    "status": 400,
+    "body": {
+      "code": "400",
+      "message": "'obs-time' must be specified",
+      "moreInfo": "https://ssd-api.jpl.nasa.gov/doc/sbwobs.html"
+    }
+  },
+  {
+    "query": "lat=40&lon=0&obs-time=2026-12-27&foo=1",
+    "status": 400,
+    "body": {
+      "code": "400",
+      "moreInfo": "https://ssd-api.jpl.nasa.gov/doc/sbwobs.html",
+      "message": "one or more query parameter was not recognized"
+    }
+  },
+  {
+    "query": "mpc-code=500&obs-time=2026-12-27&sb-group=neo&vmag-max=16",
+    "status": 400,
+    "body": {
+      "moreInfo": "https://ssd-api.jpl.nasa.gov/doc/sbwobs.html",
+      "message": "Topocentric location required",
+      "code": 400
+    }
+  },
+  {
+    "query": "lat=40&lon=0&obs-time=2026-12-27&sb-group=neo&vmag-max=16&maxoutput=3",
+    "status": 400,
+    "body": {
+      "code": 400,
+      "moreInfo": "https://ssd-api.jpl.nasa.gov/doc/sbwobs.html",
+      "message": "output-sort must be defined when maxoutput is defined"
+    }
+  },
+  {
+    "query": null,
+    "status": 429,
+    "body": {
+      "status": 429,
+      "error": "Too Many Requests",
+      "message": "Rate limit exceeded for endpoint /sbwobs.api. Please reduce request frequency or implement exponential backoff.",
+      "limit": "20 requests per 5 minutes",
+      "details": "Your client has sent too many requests in a given amount of time. Adjust your script, client library, or workflow to space out queries."
+    }
+  }
+]

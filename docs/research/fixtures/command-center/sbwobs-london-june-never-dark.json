@@ -1,0 +1,62 @@
+{
+  "signature": {
+    "source": "NASA/JPL Small-Body Observability API",
+    "version": "1.0"
+  },
+  "obs_constraints": {
+    "vmag-max": "16",
+    "obs-time": "2027-06-21",
+    "mag-required": "true",
+    "optical": "true",
+    "alt": 0,
+    "output-sort": "vmag",
+    "lat": "51.5",
+    "lon": "-0.1"
+  },
+  "sb_constraints": {
+    "sb-kind": "a",
+    "sb-group": "neo"
+  },
+  "obs_night": {
+    "sun_set_az": null,
+    "sun_set": "Never gets dark",
+    "end_civil": "Never gets dark",
+    "end_nautical": "Never gets dark",
+    "end_astronomical": "Never gets dark",
+    "begin_astronomical": "Never gets dark",
+    "begin_nautical": "Never gets dark",
+    "begin_civil": "Never gets dark",
+    "sun_rise_az": null,
+    "sun_rise": "Never gets dark",
+    "transit_phase": null,
+    "transit": null,
+    "moon_set_phase": null,
+    "moon_set": null,
+    "moon_rise_phase": null,
+    "moon_rise": null,
+    "begin_dark": "Never gets dark",
+    "mid_dark": "Never gets dark",
+    "end_dark": "Never gets dark",
+    "dark_time": null
+  },
+  "fields": [
+    "Designation",
+    "Full name",
+    "Rise time",
+    "Transit time",
+    "Set time",
+    "Max. time observable",
+    "R.A.",
+    "Dec.",
+    "Vmag",
+    "Helio. range (au)",
+    "Topo.range (au)",
+    "Object-Observer-Sun (deg)",
+    "Object-Observer-Moon (deg)",
+    "Galactic latitude (deg)"
+  ],
+  "sort_by": "V-magnitude (asc.)",
+  "data": [],
+  "total_objects": "",
+  "shown_objects": "0"
+}

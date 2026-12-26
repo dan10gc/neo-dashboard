@@ -1,0 +1,59 @@
+{
+  "signature": {
+    "source": "NASA/JPL Small-Body Observability API",
+    "version": "1.0"
+  },
+  "obs_constraints": {
+    "optical": "true",
+    "lat": "39.7",
+    "mag-required": "true",
+    "obs-time": "2026-12-27",
+    "vmag-max": "6",
+    "lon": "-105.0",
+    "alt": 0
+  },
+  "sb_constraints": {
+    "sb-group": "neo"
+  },
+  "obs_night": {
+    "sun_set_az": "239.8",
+    "sun_set": "2026-12-26 23:40",
+    "end_civil": "2026-12-27 00:10",
+    "end_nautical": "2026-12-27 00:44",
+    "end_astronomical": "2026-12-27 01:17",
+    "begin_astronomical": "2026-12-27 12:41",
+    "begin_nautical": "2026-12-27 13:14",
+    "begin_civil": "2026-12-27 13:47",
+    "sun_rise_az": "120.2",
+    "sun_rise": "2026-12-27 14:18",
+    "transit_phase": "0.84",
+    "transit": "2026-12-27 10:13 ",
+    "moon_set_phase": "0.82",
+    "moon_set": "2026-12-27 17:10 ",
+    "moon_rise_phase": "0.86",
+    "moon_rise": "2026-12-27 03:07 ",
+    "begin_dark": "2026-12-27 01:17",
+    "mid_dark": "2026-12-27 06:59",
+    "end_dark": "2026-12-27 12:41",
+    "dark_time": "11:23"
+  },
+  "fields": [
+    "Designation",
+    "Full name",
+    "Rise time",
+    "Transit time",
+    "Set time",
+    "Max. time observable",
+    "R.A.",
+    "Dec.",
+    "Vmag",
+    "Helio. range (au)",
+    "Topo.range (au)",
+    "Object-Observer-Sun (deg)",
+    "Object-Observer-Moon (deg)",
+    "Galactic latitude (deg)"
+  ],
+  "data": [],
+  "total_objects": "0",
+  "shown_objects": "0"
+}
