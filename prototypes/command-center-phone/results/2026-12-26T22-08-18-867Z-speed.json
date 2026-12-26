@@ -1,0 +1,92 @@
+{
+ "kind": "speed",
+ "short": false,
+ "interrupted": false,
+ "screenFps": 60.3,
+ "device": {
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0.8154.57 Mobile/15E148 Safari/604.1",
+  "screen": "390x675",
+  "dpr": 3,
+  "cores": 4
+ },
+ "phases": [
+  {
+   "label": "rotate and play",
+   "fps": 60,
+   "p95": 17,
+   "worst": 18,
+   "slow": 0,
+   "draw": 5,
+   "draw95": 6,
+   "windows": [
+    60
+   ]
+  },
+  {
+   "label": "zoomed in 3x",
+   "fps": 60,
+   "p95": 17,
+   "worst": 19,
+   "slow": 0,
+   "draw": 5,
+   "draw95": 6,
+   "windows": [
+    60
+   ]
+  },
+  {
+   "label": "asteroid selected",
+   "fps": 60,
+   "p95": 17,
+   "worst": 18,
+   "slow": 0,
+   "draw": 5,
+   "draw95": 6,
+   "windows": [
+    60
+   ]
+  },
+  {
+   "label": "simpler scene",
+   "fps": 60,
+   "p95": 17,
+   "worst": 18,
+   "slow": 0,
+   "draw": 5,
+   "draw95": 6,
+   "windows": [
+    60
+   ]
+  },
+  {
+   "label": "3 minutes nonstop",
+   "fps": 59.9,
+   "p95": 17,
+   "worst": 117,
+   "slow": 0,
+   "draw": 5,
+   "draw95": 6,
+   "windows": [
+    60,
+    60,
+    60,
+    60,
+    59.9,
+    58.5,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60,
+    60
+   ]
+  }
+ ],
+ "at": "2026-12-26T22:08:18.815Z"
+}

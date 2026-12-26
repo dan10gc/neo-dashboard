@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: does a Canvas 2D scene with all 34 passes run at 30+ fps on a real mid-range phone?
+     https://github.com/dan10gc/neo-dashboard/issues/168. Positions are real (JPL Horizons). Not a design proposal. -->
+<html lang="en"><head><meta charset="utf-8"><title>Phone test: 3D view</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0f;--ink:#f2f4f8;--mute:#b7bdcb;--subtle:#8c93a6;--card:#10121a;--line:#1b3442;--input:#2b4c5e;--pha:#f5a623;--live:#1ef2a0;--link:#4fc3dc;--mono:ui-monospace,Menlo,"Roboto Mono",monospace}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+h2,p{margin:0}button{font:inherit;color:inherit;background:#10121af2;border:1px solid var(--input);border-radius:6px;min-height:44px;padding:0 12px;font-size:14px;touch-action:manipulation}
+button.main{background:var(--live);border-color:var(--live);color:var(--bg);font-weight:600}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;z-index:2;top:0;left:0;right:0;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#10121ae8;border-bottom:1px solid var(--line);font:13px/1.5 var(--mono);pointer-events:none;color:var(--mute)}
+#hud b{color:var(--ink);font-size:20px}
+#dock{position:fixed;z-index:2;left:0;right:0;bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:#10121af2;border-top:1px solid var(--line);display:grid;gap:8px}
+.r{display:flex;gap:8px;align-items:center}.r button{flex:1}.r input{flex:1;height:44px;margin:0;accent-color:var(--link)}.r #play{flex:none;width:72px}
+#clock{font:600 13px var(--mono);width:92px;text-align:right}
+#sheet{position:fixed;z-index:3;left:0;right:0;bottom:0;max-height:46%;overflow-y:auto;background:var(--card);border-top:1px solid var(--line);padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(102%);transition:transform .3s;font-size:15px;color:var(--mute)}
+#sheet.open{transform:none}#sheet h2{font:700 20px/1.3 var(--mono);color:var(--ink);margin-bottom:6px}#sheet .x{float:right}
+#sheet i{font-style:normal;color:var(--pha)}#sheet button.row{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;font-family:var(--mono);align-items:center}
+#over{position:fixed;inset:0;z-index:5;background:#0a0b0ff5;overflow-y:auto;padding:calc(24px + env(safe-area-inset-top)) 20px 40px;display:grid;gap:16px;align-content:start}#over[hidden]{display:none}
+#over h2{font:700 22px/1.3 var(--mono)}#over p,#over li{color:var(--mute)}#over ul{margin:0;padding-left:20px}
+table{border-collapse:collapse;font:13px/1.4 var(--mono);width:100%}td,th{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line);font-weight:400}td:first-child,th:first-child{text-align:left}th{color:var(--subtle)}
+</style></head><body>
+<canvas id="c" role="img" aria-label="Asteroids passing Earth this week"></canvas>
+<div id="hud"></div>
+<div id="dock"><div class="r"><button id="play">Play</button><input id="t" type="range" min="0" max="1" step="any" aria-label="Time this week"><span id="clock"></span></div>
+<div class="r"><button id="list">All passes</button><button id="touch">Touch test</button><button id="run" class="main">Speed test</button></div></div>
+<div id="sheet"></div>
+<div id="over"></div>
+<script src="data.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),LD=384400,AU=149597870.7,H=36e5,DAY=24*H,T0=Date.parse(DATA.start),T1=T0+7*DAY,HOURS=168;
+// ---------- Positions: cubic Hermite in km, then the distance scale ----------
+function pos(rows,t){const m=Math.min(10080,Math.max(0,(t-T0)/6e4));let i=1;while(i<rows.length-1&&rows[i][0]<m)i++;
+ const a=rows[i-1],b=rows[i],h=(b[0]-a[0])*60,s=(m-a[0])/(b[0]-a[0]),s2=s*s,s3=s2*s,o=[];
+ for(let k=1;k<4;k++)o.push((2*s3-3*s2+1)*a[k]+(s3-2*s2+s)*h*a[k+3]+(3*s2-2*s3)*b[k]+(s3-s2)*h*b[k+3]);return o}
+const scale=d=>Math.log2(1+d)/Math.log2(91); // d in LD, same compressed scale as the design prototype
+const scene=p=>{const d=Math.hypot(...p),k=scale(d/LD)/d;return[p[0]*k,p[2]*k,-p[1]*k]};
+const hourly=rows=>{const f=new Float32Array((HOURS+1)*3);for(let i=0;i<=HOURS;i++)f.set(scene(pos(rows,T0+i*H)),i*3);return f};
+const N=DATA.objs.map(o=>{const m=1329e3*10**(-o.h/5);return{...o,short:o.name.replace(/^\d+ \((.*)\)$/,'$1'),time:Date.parse(o.closestUtc),lo:m/.5,hi:m/Math.sqrt(.05),vague:o.sigma3>LD,path:hourly(o.rows),s:[0,0,0,1]}}).sort((a,b)=>a.time-b.time);
+const moonPath=hourly(DATA.moon),phas=N.filter(n=>n.pha);
+const rnd=s=>{s=Math.sin(s*127.1+3.7)*43758.5453;return s-Math.floor(s)};
+const stars=[...Array(420)].map((_,i)=>{const y=rnd(i+100)*2-1,a=rnd(i+900)*6.283,r=Math.sqrt(1-y*y);return[r*Math.cos(a),y,r*Math.sin(a),.25+rnd(i+50)*.6,rnd(i+7)>.93?1.6:1]});
+let acc=0;const land=DATA.land.split(' ').map(s=>{acc+=parseInt(s,36);const y=1-2*(acc+.5)/5200,a=(((acc*137.50776405)%360)-180)*Math.PI/180;return[Math.sqrt(1-y*y),a,y]});
+const RINGS=[[1,'Moon’s distance'],[5,'5×'],[20,'20×'],[60,'60×']].map(([d,s])=>({d,s,p:Float32Array.from([...Array(97)].flatMap((_,k)=>[scale(d)*Math.cos(k/96*2*Math.PI),0,scale(d)*Math.sin(k/96*2*Math.PI)]))}));
+
+// ---------- State ----------
+let t=Math.min(T1,Math.max(T0,Date.now())),playing=false,sel=null,target=null,yaw=.5,pitch=.5,zoom=1,simple=false,dirty=true,test=null;
+const cv=$('c'),g=cv.getContext('2d');let W,Hh,R,cx,cy,dpr;
+function fit(){dpr=Math.min(devicePixelRatio||1,simple?1.5:2);W=innerWidth;Hh=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);const top=60,bot=150;R=Math.min((Hh-top-bot)*.5,W*.56);cx=W/2;cy=top+(Hh-top-bot)/2;dirty=true}
+addEventListener('resize',fit);
+
+// ---------- Drawing (Canvas 2D, full cost of the planned scene) ----------
+let sy,cyw,sp,cp;
+const view=(x,y,z)=>{const X=x*cyw-z*sy,Z=x*sy+z*cyw;return[X,y*cp-Z*sp,y*sp+Z*cp]};
+const pr=(x,y,z)=>{const q=view(x,y,z),k=3.4/(3.4+Math.max(-2.6,-q[2]));return[cx+q[0]*R*zoom*k,cy-q[1]*R*zoom*k,q[2],k]};
+function poly(f,from,to,c,w,a,dash){g.beginPath();for(let i=from;i<=to;i++){const j=i*3,p=pr(f[j],f[j+1],f[j+2]);i>from?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.strokeStyle=c;g.lineWidth=w;g.globalAlpha=a;g.setLineDash(dash||[]);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+const col=n=>n.pha?'#f5a623':'#8fb3bd',distLD=n=>Math.hypot(...pos(n.rows,t))/LD;
+let closest=N[0];
+function draw(){
+ sy=Math.sin(yaw);cyw=Math.cos(yaw);sp=Math.sin(pitch);cp=Math.cos(pitch);
+ g.setTransform(dpr,0,0,dpr,0,0);
+ if(simple){g.fillStyle='#0a0b0f'}else{const gl=g.createRadialGradient(cx,cy,0,cx,cy,R*1.5*zoom);gl.addColorStop(0,'#123244');gl.addColorStop(.5,'#0c1721');gl.addColorStop(1,'#0a0b0f');g.fillStyle=gl}
+ g.fillRect(0,0,W,Hh);
+ const far=Math.max(W,Hh)*.75;g.fillStyle='#cfe6f2';for(let i=0;i<(simple?120:420);i++){const s=stars[i],q=view(s[0],s[1],s[2]);if(q[2]>0)continue;g.globalAlpha=s[3];g.fillRect(W/2+q[0]*far,Hh/2-q[1]*far,s[4],s[4])}g.globalAlpha=1;
+ for(const r of RINGS)poly(r.p,0,96,r.d===1?'#b7bdcb':'#2e7f99',1,r.d===1?.6:.5,r.d===1||simple?null:[2,5]);
+ const hr=Math.min(HOURS,Math.floor((t-T0)/H));
+ let best=1e9;for(const n of N){n.d=distLD(n);if(n.d<best){best=n.d;closest=n}}
+ poly(moonPath,0,HOURS,'#d5dae4',1,.3);
+ for(const n of N){const on=n===sel,c=n===closest,f=n.vague?.5:1;poly(n.path,simple?hr:0,HOURS,col(n),on?2:1,(on?.9:c?.6:sel?.1:.26)*f,on||simple?null:[3,4]);if(hr>0)poly(n.path,0,hr,col(n),on?2.5:1.3,(on?1:c?.9:sel?.2:.5)*f)}
+ // Earth, tilted 23.4 degrees and turned by sidereal time
+ const er=.062*R*zoom,gm=(280.46061837+360.98564736629*(t/DAY+2440587.5-2451545))%360*Math.PI/180;
+ const earth=()=>{const hal=g.createRadialGradient(cx,cy,er*.9,cx,cy,er*2.1);hal.addColorStop(0,'#4fc3dc66');hal.addColorStop(1,'#4fc3dc00');g.fillStyle=hal;g.beginPath();g.arc(cx,cy,er*2.1,0,7);g.fill();const s=g.createRadialGradient(cx-er*.4,cy-er*.4,er*.1,cx,cy,er);s.addColorStop(0,'#1f6f94');s.addColorStop(1,'#08202f');g.fillStyle=s;g.beginPath();g.arc(cx,cy,er,0,7);g.fill();
+  const ds=Math.max(.9,er/21);g.fillStyle='#a8f0df';for(let i=0;i<land.length;i+=simple?3:1){const[r,a,z]=land[i],Y=r*Math.sin(a+gm),q=view(r*Math.cos(a+gm),-Y*.3978+z*.9175,-(Y*.9175+z*.3978));if(q[2]<.05)continue;g.globalAlpha=.3+q[2]*.7;g.fillRect(cx+q[0]*er-ds/2,cy-q[1]*er-ds/2,ds,ds)}g.globalAlpha=1};
+ const items=[{z:0,f:earth}],mp=pr(...scene(pos(DATA.moon,t)));items.push({z:mp[2],f(){g.fillStyle='#d5dae4';g.beginPath();g.arc(mp[0],mp[1],4*Math.sqrt(zoom),0,7);g.fill()}});
+ for(const n of N){const w=scene(pos(n.rows,t)),p=n.s=pr(...w),f=pr(w[0],0,w[2]);items.push({z:p[2],f(){const on=n===sel||n===closest,r=(3.4+Math.min(4,Math.log10(n.hi/5)*1.6))*(.75+p[3]*.25);
+  if(!simple){g.globalAlpha=on?.55:.16;g.strokeStyle=col(n);g.lineWidth=1;g.beginPath();g.moveTo(f[0],f[1]);g.lineTo(p[0],p[1]);g.stroke()}
+  g.globalAlpha=sel&&!on?.45:n.vague?.6:1;g.fillStyle=col(n);g.beginPath();if(n.pha){const k=r+2;g.moveTo(p[0],p[1]-k);g.lineTo(p[0]+k,p[1]);g.lineTo(p[0],p[1]+k);g.lineTo(p[0]-k,p[1]);g.closePath()}else g.arc(p[0],p[1],r,0,7);g.fill();g.globalAlpha=1}})}
+ items.sort((a,b)=>a.z-b.z).forEach(i=>i.f());
+ const br=(n,c,s)=>{const[x,y]=n.s;g.strokeStyle=c;g.lineWidth=2;g.beginPath();for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){g.moveTo(x+a*s,y+b*(s-6));g.lineTo(x+a*s,y+b*s);g.lineTo(x+a*(s-6),y+b*s)}g.stroke()};
+ if(target){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(target.s[0],target.s[1],20,0,7);g.stroke();return}
+ br(closest,'#1ef2a0',14);if(sel&&sel!==closest)br(sel,'#f2f4f8',14);
+ const boxes=[[cx-er,cy-er,er*2,er*2],...N.map(n=>[n.s[0]-6,n.s[1]-6,12,12])];
+ const label=(x,y,s,c,bold,force)=>{g.font=`${bold?600:400} 13px ui-monospace,Menlo,"Roboto Mono",monospace`;const w=g.measureText(s).width;for(const[dx,dy]of[[18,4],[-w-18,4],[-w/2,-20],[-w/2,30]]){const b=[x+dx-3,y+dy-13,w+6,18];if(b[0]<4||b[0]+b[2]>W-4||(force?boxes.slice(0,1):boxes).some(o=>b[0]<o[0]+o[2]&&o[0]<b[0]+b[2]&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]))continue;boxes.push(b);g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0a0b0f';g.strokeText(s,x+dx,y+dy);g.fillStyle=c;g.fillText(s,x+dx,y+dy);return}};
+ label(closest.s[0],closest.s[1],`${closest.short} · ${closest.d.toFixed(1)} LD`,'#1ef2a0',1,1);
+ if(sel&&sel!==closest)label(sel.s[0],sel.s[1],`${sel.short} · ${sel.d.toFixed(1)} LD`,'#f2f4f8',1,1);
+ for(const n of phas)if(n!==sel&&n!==closest)label(n.s[0],n.s[1],n.short,'#f5a623');
+ for(const r of RINGS){const p=pr(0,0,scale(r.d));label(p[0],p[1],r.s,'#8c93a6')}
+}
+
+// ---------- Measuring ----------
+const pct=(a,p)=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(s.length*p))]},r1=x=>Math.round(x*10)/10;
+const stats=(iv,dr)=>{const sum=iv.reduce((a,b)=>a+b,0);return{fps:r1(iv.length/sum*1000||0),p95:r1(pct(iv,.95)),worst:r1(Math.max(0,...iv)),slow:r1(iv.filter(x=>x>34).length/(iv.length||1)*100),draw:r1(pct(dr,.5)),draw95:r1(pct(dr,.95))}};
+let iv=[],dr=[],dragIv=[],last=0,wasMoving=false,hudAt=0,uiAt=0;
+const fmtT=x=>new Date(x).toLocaleString('en-US',{timeZone:'UTC',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).replace(', ',' ');
+function ui(){$('t').value=(t-T0)/(T1-T0);$('clock').textContent=fmtT(t)}
+function hud(s){$('hud').innerHTML=`${s}<br>${test?test.label:`${N.length} passes · drag, pinch, tap${simple?' · simpler scene':''}`}`}
+function frame(now){const gap=now-last;last=now;const dt=Math.min(.05,gap/1000);
+ if(test&&!test.blank){yaw+=dt*.6;pitch=.5+Math.sin(now/3000)*.4}
+ if(playing){t+=dt*6*H;if(t>=T1)t=T0;if(now-uiAt>100){uiAt=now;ui()}}
+ const moving=playing||dragging||(test&&!test.blank);
+ if(test&&test.blank)test.iv.push(gap);
+ else if(moving||dirty){dirty=false;const a=performance.now();draw();const d=performance.now()-a;
+  if(moving&&wasMoving&&gap<2000){iv.push(gap);dr.push(d);if(dragging)dragIv.push(gap);if(test){test.iv.push(gap);test.dr.push(d)}if(iv.length>120){iv.shift();dr.shift()}}}
+ if(!moving&&wasMoving){iv=[];dr=[]}
+ wasMoving=moving;
+ if(now-hudAt>500){hudAt=now;const s=iv.length>10?stats(iv,dr):null;hud(s?`<b>${Math.round(s.fps)}</b> frames per second · draw ${s.draw} ms`:'<b>–</b> frames per second (nothing moving)')}
+ requestAnimationFrame(frame)}
+
+// ---------- Speed test ----------
+const wait=ms=>new Promise(r=>setTimeout(r,ms));let lostFocus=false,cancelled=false;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus=true});
+const send=r=>fetch('result',{method:'POST',body:JSON.stringify(r)}).then(r=>r.ok,()=>false);
+const device=()=>({ua:navigator.userAgent,screen:`${innerWidth}x${innerHeight}`,dpr:devicePixelRatio,cores:navigator.hardwareConcurrency,memoryGB:navigator.deviceMemory});
+async function phase(label,secs,o={}){if(cancelled)return null;const was=simple;simple=!!o.simple;if(was!==simple)fit();zoom=o.zoom||1;sel=o.sel||null;sel?details(sel):close();playing=!o.blank;
+ await wait(o.blank?0:500);test={label:`Testing: ${label}. Keep the screen on.`,blank:o.blank,iv:[],dr:[]};const wins=[];
+ for(let k=0;k<secs/10&&!cancelled;k++){const from=test.iv.length,f2=test.dr.length;await wait(Math.min(10,secs-k*10)*1000);wins.push(stats(test.iv.slice(from),test.dr.slice(f2)).fps)}
+ const r={label,...stats(test.iv.slice(1),test.dr),windows:wins};test=null;return r}
+async function run(short){$('over').hidden=true;cancelled=lostFocus=false;target=null;t=T0;$('dock').style.visibility='hidden';const q=short?.1:1,rs=[];
+ const cal=await phase('screen refresh rate',2,{blank:true});
+ for(const[l,s,o]of[['rotate and play',10],['zoomed in 3x',10,{zoom:3}],['asteroid selected',10,{sel:N.find(n=>n.des==='5693')}],['simpler scene',10,{simple:true}],['3 minutes nonstop',180]])rs.push(await phase(l,s*q,o));
+ playing=false;simple=false;sel=null;zoom=1;close();fit();ui();$('dock').style.visibility='';$('play').textContent='Play';
+ const res={kind:'speed',short:!!short,interrupted:lostFocus,screenFps:cal.fps,device:device(),phases:rs.filter(Boolean),at:new Date().toISOString()};window.RESULT=res;const ok=await send(res);
+ const main=rs.filter(r=>r.label!=='simpler scene'),low=Math.min(...main.map(r=>r.fps),...rs[4].windows),pass=low>=30;
+ overlay(`<h2>${lostFocus?'Interrupted, run it again':pass?'Pass':'Below 30 frames per second'}</h2><p>Slowest stretch: ${low} frames per second. This screen's maximum is about ${Math.round(cal.fps)}.${cal.fps<40?' <b>That low a maximum usually means Low Power Mode is on. Turn it off and run again.</b>':''}</p>
+ <table><tr><th>Test<th>Avg fps<th>Slow frames<th>Draw ms</tr>${rs.map(r=>`<tr><td>${r.label}<td>${r.fps}<td>${r.slow}%<td>${r.draw}</tr>`).join('')}</table>
+ <p>Nonstop, every 10 seconds: ${rs[4].windows.map(Math.round).join(', ')}</p><p>${ok?'Sent to the Mac.':'<b>Could not send it to the Mac. Take a screenshot.</b>'} Notice whether the phone feels warm, then do the touch test.</p><button class="main" id="ok">Done</button>`)}
+
+// ---------- Touch test ----------
+let tt=null;
+function touchTest(){close();playing=false;$('play').textContent='Play';zoom=1;yaw=.5;pitch=.5;t=T0+3*DAY;ui();draw();
+ const inView=N.filter(n=>n.s[0]>24&&n.s[0]<W-24&&n.s[1]>90&&n.s[1]<Hh-180);const pick=[...Array(8)].map((_,i)=>inView[Math.floor(i*inView.length/8)]);
+ tt={pick,i:0,taps:[]};dragIv=[];target=pick[0];dirty=true;$('list').textContent='Circled: tap it'}
+async function touchTap(hit,x,y){const g0=tt.pick[tt.i];tt.taps.push({want:g0.des,got:hit&&hit.des,px:r1(Math.hypot(g0.s[0]-x,g0.s[1]-y)),zoom:r1(zoom)});
+ if(++tt.i<tt.pick.length){target=tt.pick[tt.i];dirty=true;return}
+ const hits=tt.taps.filter(a=>a.want===a.got).length,res={kind:'touch',hits,of:tt.taps.length,taps:tt.taps,drag:stats(dragIv,[]),device:device()};tt=null;target=null;dirty=true;$('list').textContent='All passes';
+ const ok=await send(res);overlay(`<h2>${hits} of ${res.of} taps hit the right asteroid</h2><p>${ok?'Sent to the Mac.':'Could not send it to the Mac. Take a screenshot.'}</p><p>Now play with it: rotate, pinch, scrub the timeline while the frame counter runs. Then tell Claude how it feels and whether the phone is warm.</p><button class="main" id="ok">Done</button>`)}
+
+// ---------- Panels ----------
+function overlay(h){$('over').innerHTML=h;$('over').hidden=false;const b=$('ok');if(b)b.onclick=()=>$('over').hidden=true}
+const size=n=>`${Math.round(n.lo)}–${Math.round(n.hi)} m`,see=n=>{const m=n.h+5*Math.log10(n.closestKm/AU);return m<10?'Binoculars at its closest':m<14?'An 8″ or larger telescope':m<16.5?'A 12″ or larger telescope':'Too faint for most backyard telescopes'};
+function details(n){$('sheet').innerHTML=`<button class="x" data-x>Close</button><h2>${n.name}</h2><p>${n.pha?'<i>◆ PHA</i> · ':''}Closest ${fmtT(n.time)} UTC</p><p>${(n.closestKm/LD).toFixed(1)} LD · ${n.v.toFixed(1)} km/s · ${size(n)}</p><p>${see(n)}</p>${n.vague?`<p>Path uncertain: could be up to ${Math.round(n.sigma3/LD)} LD from here</p>`:''}`;$('sheet').classList.add('open')}
+function close(){$('sheet').classList.remove('open');dirty=true}
+function select(n){sel=n;dirty=true;n?details(n):close()}
+$('sheet').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.id?select(N[b.dataset.id]):select(null)};
+$('list').onclick=()=>{if(tt)return;$('sheet').innerHTML=`<button class="x" data-x>Close</button><h2>All ${N.length} passes</h2>`+N.map((n,i)=>`<button class="row" data-id="${i}"><span>${n.pha?'<i>◆</i> ':''}${n.short}</span><span>${fmtT(n.time)}</span></button>`).join('');$('sheet').classList.add('open')};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};
+$('t').oninput=e=>{playing=false;$('play').textContent='Play';t=T0+e.target.value*(T1-T0);$('clock').textContent=fmtT(t);dirty=true};
+$('touch').onclick=touchTest;$('run').onclick=()=>run(location.search==='?short');
+
+// ---------- Touch ----------
+const ptr=new Map;let moved=0,pinch=0,dragging=false;
+cv.addEventListener('pointerdown',e=>{if(test)return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size>1)moved=99;else moved=0;pinch=0});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===2){dragging=true;const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom=Math.min(5,Math.max(.6,zoom*d/pinch));pinch=d;return}
+ moved+=Math.hypot(dx,dy);if(moved>6){dragging=true;yaw+=dx*.006;pitch=Math.min(1.5,Math.max(-1.5,pitch+dy*.006))}});
+const up=e=>{if(!ptr.delete(e.pointerId)||ptr.size)return;dragging=false;dirty=true;if(e.type!=='pointerup'||moved>6)return;
+ let hit=null,m=30;for(const n of N){const d=Math.hypot(n.s[0]-e.clientX,n.s[1]-e.clientY);if(d<m){m=d;hit=n}}tt?touchTap(hit,e.clientX,e.clientY):select(hit)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+overlay(`<h2>Does the 3D view run well on this phone?</h2><p>A throwaway test with this week's ${N.length} real asteroid passes. It takes about 5 minutes.</p><p><b>First:</b></p><ul><li>Turn off Low Power Mode or Battery Saver. It halves the frame rate.</li><li>Set the screen to stay on for at least 5 minutes, and unplug the charger.</li></ul><p><b>Then:</b> run the speed test (4 minutes, hands off), then the touch test (tap 8 circled asteroids).</p><button class="main" id="ok">Start</button>`);
+fit();ui();requestAnimationFrame(frame);
+}
+</script></body></html>

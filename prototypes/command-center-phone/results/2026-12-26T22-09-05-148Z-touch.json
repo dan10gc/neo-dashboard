@@ -1,0 +1,69 @@
+{
+ "kind": "touch",
+ "hits": 8,
+ "of": 8,
+ "taps": [
+  {
+   "want": "2026 YR1",
+   "got": "2026 YR1",
+   "px": 6.8,
+   "zoom": 1
+  },
+  {
+   "want": "2026 VX3",
+   "got": "2026 VX3",
+   "px": 16.9,
+   "zoom": 1
+  },
+  {
+   "want": "2026 XK3",
+   "got": "2026 XK3",
+   "px": 14.1,
+   "zoom": 1
+  },
+  {
+   "want": "2001 YO2",
+   "got": "2001 YO2",
+   "px": 20.7,
+   "zoom": 1
+  },
+  {
+   "want": "2026 XD5",
+   "got": "2026 XD5",
+   "px": 11.2,
+   "zoom": 1
+  },
+  {
+   "want": "2026 XM9",
+   "got": "2026 XM9",
+   "px": 4.6,
+   "zoom": 1
+  },
+  {
+   "want": "2023 CS3",
+   "got": "2023 CS3",
+   "px": 1.6,
+   "zoom": 1
+  },
+  {
+   "want": "2026 YQ1",
+   "got": "2026 YQ1",
+   "px": 8.4,
+   "zoom": 1
+  }
+ ],
+ "drag": {
+  "fps": 0,
+  "p95": 0,
+  "worst": 0,
+  "slow": 0,
+  "draw": 0,
+  "draw95": 0
+ },
+ "device": {
+  "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0.8154.57 Mobile/15E148 Safari/604.1",
+  "screen": "390x675",
+  "dpr": 3,
+  "cores": 4
+ }
+}
