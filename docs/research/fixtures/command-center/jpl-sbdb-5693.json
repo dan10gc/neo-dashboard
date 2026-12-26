@@ -1,0 +1,171 @@
+{
+ "alt_orbits": [],
+ "signature": {
+  "source": "NASA/JPL Small-Body Database (SBDB) API",
+  "version": "1.3"
+ },
+ "orbit": {
+  "orbit_id": "498",
+  "not_valid_before": null,
+  "source": "JPL",
+  "moid": "0.00586",
+  "producer": "Otto Matic",
+  "rms": "0.47",
+  "model_pars": [],
+  "cov_epoch": "2458035.5",
+  "moid_jup": "3.43",
+  "not_valid_after": null,
+  "condition_code": "0",
+  "n_dop_obs_used": null,
+  "comment": null,
+  "two_body": null,
+  "t_jup": "4.894",
+  "n_obs_used": 3139,
+  "soln_date": "2026-05-13 06:52:16",
+  "sb_used": "SB441-N16",
+  "epoch": "2461200.5",
+  "pe_used": "DE441",
+  "first_obs": "1984-01-10",
+  "equinox": "J2000",
+  "data_arc": "15464",
+  "last_obs": "2026-05-13",
+  "n_del_obs_used": null,
+  "elements": [
+   {
+    "units": null,
+    "label": "e",
+    "sigma": "1.3e-09",
+    "value": "0.585",
+    "name": "e",
+    "title": "eccentricity"
+   },
+   {
+    "title": "semi-major axis",
+    "units": "au",
+    "label": "a",
+    "sigma": "4.3e-10",
+    "value": "1.27",
+    "name": "a"
+   },
+   {
+    "units": "au",
+    "value": "0.527",
+    "sigma": "1.7e-09",
+    "label": "q",
+    "name": "q",
+    "title": "perihelion distance"
+   },
+   {
+    "units": "deg",
+    "value": "5.06",
+    "sigma": "8.3e-08",
+    "label": "i",
+    "name": "i",
+    "title": "inclination; angle with respect to x-y ecliptic plane"
+   },
+   {
+    "value": "97",
+    "label": "node",
+    "sigma": "7e-07",
+    "units": "deg",
+    "name": "om",
+    "title": "longitude of the ascending node"
+   },
+   {
+    "name": "w",
+    "label": "peri",
+    "sigma": "6.6e-07",
+    "value": "259",
+    "units": "deg",
+    "title": "argument of perihelion"
+   },
+   {
+    "title": "mean anomaly",
+    "name": "ma",
+    "value": "256",
+    "sigma": "9.8e-07",
+    "label": "M",
+    "units": "deg"
+   },
+   {
+    "title": "time of perihelion passage",
+    "value": "2461351.509",
+    "label": "tp",
+    "sigma": "1.5e-06",
+    "units": "TDB",
+    "name": "tp"
+   },
+   {
+    "value": "523",
+    "label": "period",
+    "sigma": "2.7e-07",
+    "units": "d",
+    "name": "per",
+    "title": "sidereal orbital period"
+   },
+   {
+    "title": "mean motion",
+    "value": "0.688",
+    "sigma": "3.5e-10",
+    "label": "n",
+    "units": "deg/d",
+    "name": "n"
+   },
+   {
+    "title": "aphelion distance",
+    "name": "ad",
+    "label": "Q",
+    "sigma": "6.9e-10",
+    "value": "2.01",
+    "units": "au"
+   }
+  ]
+ },
+ "phys_par": [
+  {
+   "title": "absolute magnitude",
+   "ref": "E2025-GA7",
+   "desc": "absolute magnitude (magnitude at 1 au from Sun and observer)",
+   "name": "H",
+   "notes": null,
+   "value": "16.78",
+   "sigma": null,
+   "units": null
+  },
+  {
+   "title": "rotation period",
+   "desc": "body rotation period (synodic)",
+   "ref": "LCDB (Rev. 2023-October); Warner et al., 2009",
+   "notes": "[Result based on less than full coverage, so that the period may be wrong by 30 percent or so.]  REFERENCE LIST:[Polishook, D. (2012) Minor Planet Bull. 39, 187-192.], [Behrend, R. (2017) Observatoire de Geneve web site, http://obswww.unige.ch/~behrend/page_cou.html], [Warner, B.D. (2017) Minor Planet Bull. 44, 223-237.], [Warner, B.D.; Stephens, R.D. (2019) Minor Planet Bull. 46, 423-438.], [Warner, B.D.; Stephens, R.D. (2020) Minor Planet Bull. 47, 200-213.], [Franco, L.; Marchini, A.; Papini, R.; Bacci, P.; et al. (2022) Minor Planet Bull. 49, 342-346.]",
+   "name": "rot_per",
+   "units": "h",
+   "value": "2.496",
+   "sigma": null
+  }
+ ],
+ "object": {
+  "pha": true,
+  "orbit_class": {
+   "name": "Apollo",
+   "code": "APO"
+  },
+  "orbit_id": "498",
+  "spkid": "20005693",
+  "neo": true,
+  "kind": "an",
+  "des": "5693",
+  "fullname": "5693 (1993 EA)",
+  "prefix": null
+ },
+ "discovery": {
+  "ref": "DISCOVERY.DB",
+  "cref": null,
+  "location": "Kitt Peak",
+  "site": null,
+  "who": "Spacewatch",
+  "date": "1993-Mar-03",
+  "name": null,
+  "discovery": "Discovered 1993-03-03 by Spacewatch at Kitt Peak",
+  "citation": null
+ }
+}

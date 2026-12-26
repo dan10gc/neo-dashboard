@@ -1,0 +1,61 @@
+{
+ "absolute_magnitude_h": 21.53,
+ "close_approach_data": [],
+ "designation": "2026 VX3",
+ "estimated_diameter": {
+  "feet": {
+   "estimated_diameter_max": 963.8845742724,
+   "estimated_diameter_min": 431.0622861073
+  },
+  "kilometers": {
+   "estimated_diameter_max": 0.2937920088,
+   "estimated_diameter_min": 0.1313877806
+  },
+  "meters": {
+   "estimated_diameter_max": 293.7920088369,
+   "estimated_diameter_min": 131.3877806011
+  },
+  "miles": {
+   "estimated_diameter_max": 0.1825538343,
+   "estimated_diameter_min": 0.0816405566
+  }
+ },
+ "id": "54669658",
+ "is_potentially_hazardous_asteroid": true,
+ "is_sentry_object": false,
+ "links": {
+  "self": "http://api.nasa.gov/neo/rest/v1/neo/54669658"
+ },
+ "name": "(2026 VX3)",
+ "nasa_jpl_url": "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=54669658",
+ "neo_reference_id": "54669658",
+ "orbital_data": {
+  "aphelion_distance": "3.277135114016899",
+  "ascending_node_longitude": "300.7228819871348",
+  "data_arc_in_days": 51,
+  "eccentricity": ".5260179529828007",
+  "epoch_osculation": "2461200.5",
+  "equinox": "J2000",
+  "first_observation_date": "2026-11-03",
+  "inclination": "9.724363358710743",
+  "jupiter_tisserand_invariant": "3.500",
+  "last_observation_date": "2026-12-24",
+  "mean_anomaly": "292.8439135602285",
+  "mean_motion": ".3131857671837139",
+  "minimum_orbit_intersection": ".0340064",
+  "observations_used": 71,
+  "orbit_class": {
+   "orbit_class_type": "AMO",
+   "orbit_class_description": "Near-Earth asteroid orbits similar to that of 1221 Amor",
+   "orbit_class_range": "1.017 AU < q (perihelion) < 1.3 AU"
+  },
+  "orbit_determination_date": "2026-12-25 05:23:40",
+  "orbit_id": "15",
+  "orbit_uncertainty": "5",
+  "orbital_period": "1149.477523315499",
+  "perihelion_argument": "177.5062320532181",
+  "perihelion_distance": "1.017880036507788",
+  "perihelion_time": "2461414.928921989861",
+  "semi_major_axis": "2.147507575262344"
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "absolute_magnitude_h": 26.8,
+ "close_approach_data": [],
+ "designation": "2020 GK",
+ "estimated_diameter": {
+  "feet": {
+   "estimated_diameter_max": 85.1187093863,
+   "estimated_diameter_min": 38.066244069
+  },
+  "kilometers": {
+   "estimated_diameter_max": 0.0259441818,
+   "estimated_diameter_min": 0.0116025908
+  },
+  "meters": {
+   "estimated_diameter_max": 25.9441817907,
+   "estimated_diameter_min": 11.6025908209
+  },
+  "miles": {
+   "estimated_diameter_max": 0.0161209622,
+   "estimated_diameter_min": 0.0072095135
+  }
+ },
+ "id": "54016442",
+ "is_potentially_hazardous_asteroid": false,
+ "is_sentry_object": false,
+ "links": {
+  "self": "http://api.nasa.gov/neo/rest/v1/neo/54016442"
+ },
+ "name": "(2020 GK)",
+ "nasa_jpl_url": "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=54016442",
+ "neo_reference_id": "54016442",
+ "orbital_data": {
+  "aphelion_distance": "1.510486362881829",
+  "ascending_node_longitude": "8.361376881040119",
+  "data_arc_in_days": 1,
+  "eccentricity": ".2151848247138399",
+  "epoch_osculation": "2461200.5",
+  "equinox": "J2000",
+  "first_observation_date": "2020-04-02",
+  "inclination": "5.708011614338604",
+  "jupiter_tisserand_invariant": "5.136",
+  "last_observation_date": "2020-04-03",
+  "mean_anomaly": "190.3836424053924",
+  "mean_motion": ".7112010136741335",
+  "minimum_orbit_intersection": ".0045998",
+  "observations_used": 26,
+  "orbit_class": {
+   "orbit_class_type": "APO",
+   "orbit_class_description": "Near-Earth asteroid orbits which cross the Earth’s orbit similar to that of 1862 Apollo",
+   "orbit_class_range": "a (semi-major axis) > 1.0 AU; q (perihelion) < 1.017 AU"
+  },
+  "orbit_determination_date": "2021-04-15 22:23:11",
+  "orbit_id": "2",
+  "orbit_uncertainty": "6",
+  "orbital_period": "506.1860051917039",
+  "perihelion_argument": "147.0670357790556",
+  "perihelion_distance": ".9755327712651576",
+  "perihelion_time": "2461438.992851294394",
+  "semi_major_axis": "1.243009567073493"
+ }
+}
