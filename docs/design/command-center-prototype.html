@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<title>NEO Monitor command center</title>
+<meta name="claude:search" content="A prototype asteroid command center. A 3D view centered on Earth shows this week's near-Earth asteroid passes with the closest one highlighted. People drag to rotate, scrub or play a timeline, and click an asteroid to open a side drawer. An alert panel and a Sky Watch panel float over a dark space scene.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400..600&display=swap">
+<style>
+/* Tokens copied from apps/web/src/index.css */
+:root{color-scheme:dark;--bg:#0a0b0f;--ink:#f2f4f8;--mute:#b7bdcb;--subtle:#8c93a6;--card:#10121a;--line:#1b3442;--bracket:#2e7f99;--pha:#f5a623;--other:#5e8a96;--other-ink:#8fb3bd;--l1:#8fb3bd;--l2:#4fc3dc;--l3:#f5a623;--l4:#ff9a4d;--l5:#ff7a6b;--live:#1ef2a0;--link:#4fc3dc;--accent:#1a1f2b;--input:#2b4c5e;--level:var(--l2);--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--top:56px;--tl:104px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3,p,dl,dd,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.mono{font-family:var(--mono);font-feature-settings:"tnum"}
+.title{font:700 16px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.12em}
+.eyebrow{font:400 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--subtle)}
+.linkish{color:var(--link);font-size:14px;min-height:32px;text-align:left}.linkish:hover,.name:hover{text-decoration:underline}
+.name{font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--input);text-underline-offset:3px}
+.pha{display:inline-block;border:1px solid #f5a62380;background:#f5a6231a;color:var(--pha);border-radius:3px;padding:2px 8px;font:600 12px/1.4 var(--mono);letter-spacing:.05em;white-space:nowrap}
+.btn{border:1px solid var(--input);border-radius:6px;min-height:44px;padding:0 14px;font-size:14px;font-weight:500;background:#10121acc}.btn:hover{background:var(--accent)}
+.btn.main{background:var(--live);border-color:var(--live);color:var(--bg);width:100%}.btn.main:hover{background:#5cf6bd}
+.card{position:relative;border:1px solid var(--line);border-radius:6px;background:#10121ae8}
+.card::before,.card::after,.drawer::before{content:"";position:absolute;width:14px;height:14px;pointer-events:none}
+.card::before{top:-5px;left:-5px;border-top:2px solid var(--bracket);border-left:2px solid var(--bracket)}
+.card::after{right:-5px;bottom:-5px;border-right:2px solid var(--bracket);border-bottom:2px solid var(--bracket)}
+.in{padding:22px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;max-height:inherit}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.hit{cursor:pointer}canvas.drag{cursor:grabbing}
+.ui{transition:opacity .5s,transform .5s}
+body.intro .ui{opacity:0;transform:translateY(12px);pointer-events:none;visibility:hidden}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="intro">
+<canvas id="sky" role="img" aria-label="Asteroids passing Earth this week. Use the All passes button for a list."></canvas>
+
+<style>
+header{position:fixed;inset:0 0 auto;height:var(--top);display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line);background:#10121ae8;z-index:3}
+header svg{color:var(--bracket);flex:none}
+header h1{font:700 16px/20px var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+header p{font-size:13px;line-height:17px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .btn{margin-left:auto;flex:none;min-height:40px}
+</style>
+<header class="ui">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13.5 6.5-3.148-3.148a1.205 1.205 0 0 0-1.704 0L6.352 5.648a1.205 1.205 0 0 0 0 1.704L9.5 10.5M16.5 7.5 19 5M17.5 10.5l3.148 3.148a1.205 1.205 0 0 1 0 1.704l-2.296 2.296a1.205 1.205 0 0 1-1.704 0L13.5 14.500M9 21a6 6 0 0 0-6-6M9.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l4.296-4.296a1.205 1.205 0 0 0 0-1.704l-2.296-2.296a1.205 1.205 0 0 0-1.704 0z"/></svg>
+<div><h1>NEO Monitor</h1><p>See what’s passing Earth this week</p></div>
+<button class="btn" id="open-list">All passes</button>
+</header>
+
+<style>
+.panel{position:fixed;z-index:2;top:calc(var(--top) + 24px);max-height:calc(100dvh - var(--top) - var(--tl) - 48px)}
+#alert{left:24px;width:348px;border-color:color-mix(in srgb,var(--level) 35%,transparent);background:color-mix(in srgb,color-mix(in srgb,var(--level) 9%,var(--card)) 92%,transparent)}
+#watch{right:24px;width:330px}
+.lvl{display:flex;align-items:center;gap:20px}.lvl>b{font:700 96px/1 var(--mono);color:var(--level)}
+.lvl h2{font:700 24px/1.2 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--level);margin-top:4px}
+.meter{display:flex;gap:4px;margin:12px 0 4px}.meter i{width:22px;height:6px;background:#f2f4f826}.meter i.on{background:var(--level)}
+.say{color:var(--mute);text-wrap:pretty}.say em{font-style:normal;color:var(--level)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-top:1px solid color-mix(in srgb,var(--level) 25%,transparent);padding-top:18px}
+.stats dd{font:700 24px/1.3 var(--mono)}.stats small{font-size:14px;color:var(--subtle)}
+.facts{display:grid;gap:8px}.facts div{display:flex;justify-content:space-between;align-items:baseline;gap:16px}.facts dt{flex:none}.facts dd{font:400 14px/1.5 var(--mono);text-align:right}
+.big{font:700 36px/1.1 var(--mono)}
+.dock,.x{display:none}
+@media(max-width:999px){
+ :root{--tl:168px}
+ .card{background:var(--card)}#alert{background:color-mix(in srgb,var(--level) 9%,var(--card))}
+ .panel{display:none;top:auto;bottom:calc(var(--tl) + 12px);max-height:calc(100dvh - var(--top) - var(--tl) - 28px)}
+ #alert,#watch{left:16px;right:16px;width:auto;max-width:440px;margin:auto}
+ body[data-panel=alert] #alert,body[data-panel=watch] #watch{display:block}
+ .dock{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;z-index:2;left:16px;right:16px;bottom:104px;max-width:560px;margin:auto}
+ .dock button{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#10121af2;text-align:left;font-size:13px;line-height:1.25;color:var(--mute)}
+ .dock button[aria-expanded=true]{border-color:var(--link)}
+ .dock b{font:700 26px/1 var(--mono);color:var(--ink)}.dock button:first-child b{color:var(--level)}
+ .x{display:grid;place-items:center;position:absolute;right:4px;top:4px;width:44px;height:44px;font-size:22px;color:var(--mute);z-index:1}
+}
+</style>
+<section class="card panel ui" id="alert" aria-label="Close approach alert"><button class="x" data-close aria-label="Close panel">×</button><div class="in">
+<div class="lvl"><b aria-hidden="true" id="a-n"></b><div><p class="eyebrow">Close approach alert</p><h2 id="a-name"></h2><div class="meter" id="a-meter"></div><button class="linkish" id="open-levels">How alert levels work →</button></div></div>
+<p class="say" id="a-say"></p>
+<dl class="stats" id="a-stats"></dl>
+</div></section>
+
+<section class="card panel ui" id="watch" aria-label="Sky Watch"><button class="x" data-close aria-label="Close panel">×</button><div class="in">
+<div><h2 class="title">What can I see tonight?</h2><p class="mono" style="font-size:14px;color:var(--mute);margin-top:6px">Table Mountain, CA</p></div>
+<div><p class="big">5</p><p class="eyebrow" style="margin-top:4px">Asteroids up after dark</p></div>
+<dl class="facts"><div><dt class="eyebrow">Brightest</dt><dd>1980 Tezcatlipoca <span style="color:var(--subtle)">mag 15.4</span></dd></div><div><dt class="eyebrow">You’ll need</dt><dd>12″+ telescope</dd></div><div><dt class="eyebrow">Moon</dt><dd>Just past full, bright</dd></div><div><dt class="eyebrow">In this view</dt><dd><button class="name" data-id="5693">1993 EA</button> <span class="pha">◆ PHA</span></dd></div></dl>
+<button class="btn main" id="open-sky">View observable asteroids</button>
+</div></section>
+
+<nav class="dock ui" aria-label="Panels"><button data-panel="alert" aria-expanded="false"><b id="d-n"></b><span id="d-t"></span></button><button data-panel="watch" aria-expanded="false"><b>5</b><span>visible<br>tonight</span></button></nav>
+
+<style>
+.time{position:fixed;z-index:3;inset:auto 0 0;height:96px;border-top:1px solid var(--line);background:#10121af2;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:0 20px}
+.time .btn{min-width:76px}
+.track{position:relative;height:80px}
+#days{position:absolute;inset:auto 0 2px;display:grid;grid-template-columns:repeat(7,1fr);font:400 12px/18px var(--mono);color:var(--subtle)}
+#days span{border-left:1px solid var(--line);padding-left:5px;white-space:nowrap;overflow:hidden}
+#marks{position:absolute;inset:0;pointer-events:none}
+#marks i{position:absolute;top:13px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--other)}
+#marks i.p{background:var(--pha);border-radius:0;rotate:45deg}#marks i.sel{outline:2px solid var(--ink);outline-offset:2px}
+#t{appearance:none;-webkit-appearance:none;position:absolute;left:0;top:18px;width:100%;height:44px;margin:0;background:linear-gradient(var(--input),var(--input)) center/100% 3px no-repeat;cursor:pointer}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;border-radius:3px;background:var(--link);border:2px solid var(--bg)}
+#t::-moz-range-thumb{width:14px;height:24px;border-radius:3px;background:var(--link);border:2px solid var(--bg)}
+.when{width:150px;text-align:right}.when b{display:block;font:600 15px/1.4 var(--mono)}
+#now{font-size:13px;min-height:28px;color:var(--link)}#now[hidden]{display:block;visibility:hidden}
+@media(max-width:999px){.time{gap:12px;padding:0 16px}}
+@media(max-width:600px){.time .btn{min-width:48px;padding:0 8px}.when{width:88px}.when b{font-size:13px}#days span{font-size:11px;padding-left:3px}header{padding:0 16px;gap:10px}header h1{font-size:15px}header p{font-size:12px}}
+#cap{position:fixed;z-index:1;left:0;right:0;bottom:calc(var(--tl) + 6px);text-align:center;font-size:13px;color:var(--subtle);padding:0 16px;pointer-events:none}
+@media(min-width:1000px){#cap{left:390px;right:370px}}
+</style>
+<p id="cap" class="ui">NASA/JPL data from Dec 25, 2026. Distances estimated, directions illustrative.</p>
+<div class="time ui">
+<button class="btn" id="play">Play</button>
+<div class="track"><div id="days" aria-hidden="true"></div><input type="range" id="t" min="0" max="1" step="any" aria-label="Time this week"><div id="marks"></div></div>
+<div class="when"><b id="clock"></b><button id="now">Back to now</button></div>
+</div>
+
+<style>
+.drawer{position:fixed;z-index:5;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--card);border-left:1px solid var(--line);transform:translateX(102%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;display:flex;flex-direction:column}
+.drawer.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.drawer::before{top:10px;left:-5px;border-top:2px solid var(--bracket);border-left:2px solid var(--bracket)}
+.bar{display:flex;align-items:center;gap:8px;height:56px;padding:0 10px 0 24px;border-bottom:1px solid var(--line);flex:none}.bar .eyebrow{margin-right:auto}
+.bar button{width:44px;height:44px;font-size:20px;color:var(--mute);border-radius:6px}.bar button:hover{background:var(--accent)}
+#body{overflow-y:auto;padding:24px;display:grid;gap:24px;align-content:start;flex:1}
+#body h2{font:700 24px/1.25 var(--mono);outline:0}
+#body h3{font:700 14px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+#body section{border-top:1px solid var(--line);padding-top:20px}#body p{color:var(--mute);text-wrap:pretty}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid2 dd{font:400 16px/1.5 var(--mono)}.grid2 small{display:block;font-size:13px;color:var(--subtle)}
+#body .live{font:700 40px/1.1 var(--mono);color:var(--ink)}
+#body svg{display:block;width:100%;height:130px}
+.sorts{display:flex;flex-wrap:wrap;gap:8px}.sorts .btn[aria-pressed=true]{border-color:var(--link);color:var(--link)}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}.row:hover b{color:var(--link)}
+.row b{font:500 15px/1.5 var(--mono)}.row span{font:400 13px/1.5 var(--mono);color:var(--subtle)}.row .v{font-size:15px;color:var(--ink);text-align:right}.row i{font-style:normal;color:var(--pha)}
+.lv{display:grid;grid-template-columns:36px 1fr;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}.lv b{font:700 28px/1 var(--mono);grid-row:span 2}
+a{color:var(--link)}
+#load{position:fixed;z-index:6;left:0;right:0;bottom:12vh;text-align:center;pointer-events:none;transition:opacity .4s}
+#load h2{font:700 clamp(20px,5vw,30px)/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+#load p{font:400 14px/1.6 var(--mono);color:var(--other-ink);margin:8px 0 14px}
+#load div{width:220px;height:3px;background:var(--line);margin:0 auto 10px}#load i{display:block;height:100%;width:0;background:var(--link)}
+#skip{pointer-events:auto;min-height:44px;padding:0 16px;font-size:14px;color:var(--subtle)}
+body:not(.intro) #load{opacity:0;visibility:hidden}
+</style>
+<aside class="drawer" id="drawer" role="dialog" aria-labelledby="dh" inert><div class="bar"><span class="eyebrow" id="kind"></span><button id="prev" aria-label="Previous pass">←</button><button id="next" aria-label="Next pass">→</button><button id="shut" aria-label="Close">×</button></div><div id="body"></div></aside>
+<div id="load"><h2>NEO Monitor</h2><p id="load-t" role="status">Finding Earth…</p><div><i id="load-b"></i></div><button id="skip">Skip</button></div>
+
+<script>
+{
+// ---------- Data: NASA/JPL close approach API, fetched Dec 25, 2026 ----------
+// name, time (UTC), distance in AU, speed in km/s, absolute magnitude H, timing uncertainty in hours, PHA
+const RAW=[
+['2026 XF3','12-25T19:07',.034964,6.218,26.107,0],['2019 YZ3','12-25T19:16',.058739,21.977,21.25,0,1],
+['2026 YE1','12-26T04:50',.047975,4.836,25.698,0],['2026 VX3','12-26T16:28',.155158,10.862,21.53,0,1],
+['2021 PF7','12-26T19:18',.039731,7.672,27.81,18],['2026 XK3','12-27T04:29',.07258,2.963,25.548,0],
+['2026 YJ','12-27T09:18',.077422,16.842,24.356,0],['2026 YP','12-27T10:05',.003631,2.322,29.404,0],
+['2026 YD','12-27T13:57',.034948,8.231,25.638,0],['2024 XH2','12-28T06:47',.041441,8.395,23.86,0],
+['2026 XD5','12-28T08:19',.038364,6.633,25.93,0],['2026 YS1','12-29T08:36',.049152,11.904,25.358,0],
+['2026 XM9','12-29T18:29',.079718,17.016,22.444,0],['2026 XO9','12-30T05:40',.019297,10.465,24.637,0],
+['2026 WE1','12-30T08:00',.052542,6.861,23.985,0],['5693 (1993 EA)','12-30T10:21',.05307,17.219,16.78,0,1],
+['2023 XC8','12-30T23:43',.076577,5.552,24.99,0],['2026 YQ1','12-31T14:03',.055964,7.444,25.715,0],
+['2024 AV2','12-31T14:26',.081792,6.109,26.64,0]];
+const LAND='m 5 3 5 5 3 5 5 3 8 5 8 1 1 b 1 7 d 1 1 7 1 3 1 3 1 3 1 1 7 1 3 1 3 1 2 2 1 3 1 3 4 1 2 1 2 1 2 3 1 1 1 2 2 1 2 2 1 2 1 2 1 2 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 2 2 3 1 1 1 1 1 1 2 1 1 1 1 1 1 2 1 1 1 2 1 1 1 2 1 2 1 1 1 2 1 1 1 1 1 1 2 1 1 1 1 1 1 2 2 3 1 1 1 2 1 2 1 1 3 1 1 1 2 1 2 1 1 1 2 1 2 2 3 1 4 1 2 1 1 2 1 1 1 1 1 1 1 2 1 1 1 2 1 2 2 3 1 1 1 1 1 1 2 1 1 3 1 2 2 3 1 2 2 3 1 1 3 1 3 1 3 1 1 3 3 2 3 1 3 1 3 1 1 3 1 4 3 1 1 3 3 1 1 3 1 1 2 1 3 1 1 3 5 3 1 2 1 1 3 1 1 3 1 1 2 1 3 1 1 3 3 1 1 3 1 1 2 1 3 1 1 3 5 3 1 1 2 1 2 1 1 1 3 1 1 2 1 3 1 1 3 2 1 1 1 3 1 1 1 1 1 3 1 1 3 2 2 1 3 1 1 2 1 3 1 1 3 1 1 2 1 3 1 1 3 2 1 1 1 3 1 1 3 3 1 1 3 2 2 1 3 1 1 3 3 1 1 3 1 1 3 3 1 1 3 2 1 1 1 3 1 1 3 3 1 1 3 2 2 1 3 1 1 3 2 1 1 1 3 1 1 3 3 1 1 3 2 2 1 3 1 1 3 3 1 1 3 1 1 2 1 3 1 4 2 2 1 3 1 1 2 1 3 1 1 3 2 2 1 3 1 4 3 1 4 1 1 3 3 1 4 2 1 1 1 3 1 1 3 3 1 1 3 1 3 1 3 1 4 2 2 1 3 1 1 3 3 1 1 3 2 2 1 3 1 4 2 2 4 1 4 3 1 4 4 1 3 1 1 3 2 1 1 1 3 5 3 1 1 3 2 2 4 1 1 3 3 1 1 3 4 1 3 1 1 3 2 2 1 3 1 4 4 1 3 3 1 1 3 1 1 3 3 1 1 3 5 3 1 1 3 2 2 4 1 4 4 1 3 4 1 3 1 4 4 1 3 5 3 1 1 3 2 1 1 1 3 1 4 4 1 3 2 2 1 3 1 4 3 1 1 3 5 4 1 3 2 2 1 3 1 4 4 1 3 5 3 1 4 2 2 1 3 5 4 1 3 2 3 3 1 4 2 1 1 1 3 5 3 1 4 2 2 1 3 1 1 3 4 1 3 2 3 3 1 4 2 2 1 3 5 4 1 3 2 3 3 1 1 3 2 2 1 3 2 3 3 1 1 3 2 2 1 3 2 3 4 1 3 2 3 3 1 1 3 2 2 1 3 2 3 3 1 1 3 2 2 1 3 2 3 2 3 3 2 3 3 1 1 3 2 6 2 3 4 1 3 2 3 3 2 3 2 3 3 2 3 3 1 1 3 2 6 2 3 2 3 3 2 3 3 1 1 3 2 3 3 2 3 4 4 2 2 4 2 3 2 3 3 2 6 1 1 3 2 6 2 3 2 2 1 3 2 6 1 1 3 2 3 3 2 7 1 3 2 2 1 3 2 3 2 3 3 2 8 3 2 3 3 2 3 2 2 6 2 1 3 2 3 2 3 3 2 4 3 1 3 2 3 3 2 3 2 3 3 2 2 6 3 2 2 1 3 2 7 1 5 3 5 3 2 3 3 2 8 3 2 3 3 2 5 2 6 8 3 2 2 1 3 2 8 5 3 3 2 3 2 2 6 8 3 2 3 3 2 5 1 2 5 8 3 2 2 1 5 8 5 2 4 2 5 3 5 8 3 2 2 1 3 2 8 5 6 2 3 2 8 8 5 2 4 2 5 3 5 8 3 2 8 8 5 2 4 2 5 3 5 8 5 8 2 6 5 8 2 1 2 8 2 6 5 8 2 3 3 5 8 5 3 5 2 6 5 2 6 2 3 3 5 2 6 5 3 5 2 4 2 5 8 2 3 3 5 2 6 5 8 2 4 2 5 2 6 3 2 3 3 2 2 6 d 2 3 3 3 2 2 4 2 2 3 8 2 6 5 8 2 6 5 2 6 2 b 2 6 7 4 2 2 9 2 2 6 d 2 6 5 2 4 2 2 b 2 6 7 4 2 2 9 2 2 6 d 2 6 5 2 4 2 2 9 2 2 6 7 4 2 2 b 2 6 2 b 2 6 7 4 2 2 4 7 2 4 2 2 b 2 b 2 4 2 2 4 5 2 2 6 2 4 1 6 2 8 3 2 6 2 4 7 2 8 5 6 2 8 3 2 6 2 4 1 6 2 8 3 1 1 6 2 b 2 8 4 1 4 2 2 8 3 2 6 2 4 7 2 8 4 1 6 2 b 2 6 2 4 7 2 8 3 2 6 2 b 2 8 5 6 2 b 2 6 2 b 2 8 5 6 2 b 2 6 2 b 2 4 4 3 2 6 2 b 2 8 5 6 2 4 2 5 2 6 2 4 7 2 4 4 3 2 6 2 b 2 4 2 2 b 2 4 2 5 2 6 2 b 2 4 4 b 2 4 7 2 4 4 4 7 2 4 2 5 2 6 2 4 7 2 4 4 b 2 4 7 2 4 4 4 7 2 4 2 2 b 2 4 7 2 4 4 4 7 1 1 4 2 5 2 4 2 2 4 7 2 4 4 4 5 2 2 4 7 2 4 4 4 7 2 4 2 6 5 2 2 4 7 2 4 8 5 2 2 4 7 2 4 4 4 7 2 4 8 5 2 2 4 7 2 4 8 7 2 4 8 1 4 4 4 7 2 4 8 5 2 2 4 7 2 4 8 7 2 4 8 5 4 4 7 2 4 8 7 2 4 8 1 4 8 7 2 4 8 5 4 4 7 2 4 8 7 2 c 1 4 8 7 2 c 9 d c 9 c m c 9 d l c m 7 r l y y l y 7 1c y 1j y 1j 1j 1j 76 d 5 3 2 3 8 2 3 3 2 3 5 3 2 3 2 1 5 2 3 2 1 2 3 2 1 2 2 1 2 3 2 1 2 3 2 3 2 1 1 1 3 1 1 1 1 1 2 1 1 1 3 1 1 1 1 1 3 1 1 3 1 1 1 1 1 3 1 1 1 2 1 1 1 1 1 3 1 1 1 1 1 3 1 1 1 2 2 1 1 1 3 1 1 1 1 1 2 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1';
+const LD=389,KM_LD=149597870.7/LD,H=36e5,DAY=24*H,T0=Date.UTC(2026,11,25),T1=T0+7*DAY,SNAP=Date.UTC(2026,11,25,20,15);
+const LEVELS=[[5,"Inside the Moon’s orbit",1/LD,'Closer than the Moon'],[4,'Very close',.01,'Within 3.9 lunar distances'],[3,'Close',.05,'Within 19 lunar distances'],[2,'Tracked',.1,'Within 39 lunar distances'],[1,'Routine',Infinity,'Farther than 39 lunar distances, or none this week']];
+// JPL small-body observability, Table Mountain (673), evening of Dec 25 in California
+const SKY=[['1980 Tezcatlipoca','15.4','After dark until 10:45 PM'],['1627 Ivar','15.5','Highest about 10:35 PM'],['5693 (1993 EA)','15.8','Before dawn, from about 4:30 AM','5693'],['1036 Ganymed','15.9','Before dawn, from about 2:30 AM'],['66146 (1998 TU3)','15.9','After dark until 7:50 PM']];
+
+const $=i=>document.getElementById(i),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rnd=s=>{s=Math.sin(s*127.1+3.7)*43758.5453;return s-Math.floor(s)};
+const mul=(a,k)=>a.map(x=>x*k),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>mul(a,1/Math.hypot(...a)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const N=RAW.map(([name,d,au,v,h,unc,pha],i)=>{
+ // Direction isn't in this data, so spread the passes evenly around Earth
+ const az=i*2.39996+.6,u=norm([Math.cos(az),(rnd(i)-.5)*.7,Math.sin(az)]);
+ const side=norm(cross(u,[0,1,0])),up=cross(side,u),tilt=(rnd(i+40)-.5)*1.1,s=i%2?1:-1;
+ const w=side.map((x,k)=>s*(x*Math.cos(tilt)+up[k]*Math.sin(tilt)));
+ const m=1329e3*10**(-h/5);
+ return{id:name.split(' (')[0],name,short:name.replace(/^\d+ \((.*)\)$/,'$1'),time:Date.parse(`2026-${d}:00Z`),au,ld:au*LD,v,h,unc,pha:!!pha,u,w,lo:m/.5,hi:m/Math.sqrt(.05)}});
+// Near Earth over a few days a pass is close to a straight line. Gravity slows the slow, close one a little.
+for(const n of N)n.rate=Math.sqrt(Math.max(.1,n.v**2-398600/(n.ld*KM_LD)))/KM_LD/1e3;
+const at=(n,t)=>{const s=n.rate*(t-n.time);return n.u.map((x,k)=>x*n.ld+n.w[k]*s)};
+const dist=(n,t)=>Math.hypot(n.ld,n.rate*(t-n.time));
+// Compressed scale: near Earth gets more room
+const squash=p=>{const d=Math.hypot(...p);return mul(p,scale(d)/d)},scale=d=>Math.log2(1+d)/Math.log2(91);
+
+const f1=x=>x.toFixed(1),size=m=>m>=1000?f1(m/1000)+' km':Math.round(m)+' m',sizes=n=>n.lo>=1000?`${f1(n.lo/1000)}–${f1(n.hi/1000)} km`:n.hi>=1000?`${Math.round(n.lo/10)*10} m–${f1(n.hi/1000)} km`:n.hi>=100?`${Math.round(n.lo/10)*10}–${Math.round(n.hi/10)*10} m`:`${Math.round(n.lo)}–${Math.round(n.hi)} m`;
+const fmt=(t,o)=>new Date(t).toLocaleString('en-US',{timeZone:'UTC',...o}),day=t=>fmt(t,{weekday:'short',month:'short',day:'numeric'}),hm=t=>fmt(t,{hour:'2-digit',minute:'2-digit',hour12:false,hourCycle:'h23'});
+const away=ms=>{const h=Math.round(Math.abs(ms)/H),s=h<1?'less than an hour':h<48?h+(h==1?' hour':' hours'):Math.round(h/24)+' days';return ms>=0?'in '+s:s+' ago'};
+const like=m=>{const L=[[4.5,'a car','cars'],[12,'a school bus','school buses'],[30,'a blue whale','blue whales'],[91,'a football field','football fields'],[330,'the Eiffel Tower','Eiffel Towers']];const[a,one,many]=L.filter(x=>x[0]<=m*1.15).pop()||L[0],k=m/a;return k<1.3?`about as long as ${one}`:`about ${k<3?f1(k).replace('.0',''):Math.round(k)} ${many} long`};
+const mag=n=>n.h+5*Math.log10(n.au);
+const gear=m=>m<6?'Your eyes, under dark skies':m<10?'Binoculars':m<14?'An 8″ or larger telescope':m<16.5?'A 12″ or larger telescope':'Too faint for most backyard telescopes';
+
+// ---------- State ----------
+const real=()=>{const n=Date.now();return n>T0&&n<T1?n:SNAP};
+let t=real(),live=true,playing=false,sel=null,hover=null,view=null,closest=null,back=null,sort='next';
+let yaw=.5,pitch=.5,zoom=1,spin=!reduce,cx=0,cy=0,intro=reduce?1:0,introAt=0;
+
+// ---------- Panels ----------
+const cp=N.filter(n=>n.pha).sort((a,b)=>a.au-b.au)[0],lv=LEVELS.filter(l=>cp.au<=l[2])[0],close0=[...N].sort((a,b)=>a.au-b.au)[0];
+document.documentElement.style.setProperty('--level',`var(--l${lv[0]})`);
+$('a-n').textContent=$('d-n').textContent=lv[0];$('a-name').textContent=lv[1];$('d-t').innerHTML=`${lv[1]}<br>alert level`;
+$('a-meter').innerHTML=[1,2,3,4,5].map(i=>`<i class="${i<=lv[0]?'on':''}"></i>`).join('');
+$('a-say').innerHTML=`Closest potentially hazardous pass this week: <button class="name" data-id="${cp.id}">${cp.name}</button>, ${sizes(cp)}, <em>${f1(cp.ld)} times as far as the Moon</em> on ${day(cp.time)}. The level measures distance, not impact risk.`;
+$('a-stats').innerHTML=[['Tracked',N.length,''],['PHAs',N.filter(n=>n.pha).length,''],['Closest pass',f1(close0.ld),'LD'],['Fastest',f1(Math.max(...N.map(n=>n.v))),'km/s']].map(([a,b,c])=>`<div><dt class="eyebrow">${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('');
+$('days').innerHTML=[...Array(7)].map((_,i)=>`<span>${innerWidth<600?fmt(T0+i*DAY,{day:'numeric'}):fmt(T0+i*DAY,{weekday:'short',day:'numeric'})}</span>`).join('');
+$('marks').innerHTML=N.map(n=>`<i data-m="${n.id}" class="${n.pha?'p':''}" style="left:${(n.time-T0)/(T1-T0)*100}%"></i>`).join('');
+
+const byTime=[...N].sort((a,b)=>a.time-b.time);
+const card={
+ one(n){const m=mag(n),sky=SKY.find(s=>s[3]===n.id),mid=Math.sqrt(n.lo*n.hi);
+ return['Asteroid',`<div><h2 id="dh" tabindex="-1">${n.name}</h2><p style="margin-top:8px">${n.pha?'<span class="pha">◆ PHA</span> ':''}<span id="o-when"></span></p></div>
+ <div><p class="eyebrow">Distance <span id="o-at"></span></p><p class="live" id="o-d"></p><p id="o-km"></p></div>
+ <section><h3>Distance this week</h3><svg id="o-c" role="img" aria-label="Distance from Earth through the week, closest on ${day(n.time)}"></svg></section>
+ <section><h3>The pass</h3><dl class="grid2"><div><dt class="eyebrow">Closest</dt><dd>${day(n.time)}<small>${hm(n.time)} UTC${n.unc?`, give or take ${n.unc} hours`:''}</small></dd></div><div><dt class="eyebrow">Miss distance</dt><dd>${f1(n.ld)} LD<small>${n.au.toFixed(4)} AU</small></dd></div><div><dt class="eyebrow">Speed</dt><dd>${f1(n.v)} km/s<small>${Math.round(n.v*2236.94/1000)*1000>999?(Math.round(n.v*2.23694)*1000).toLocaleString('en-US'):''} mph</small></dd></div><div><dt class="eyebrow">Size</dt><dd>${sizes(n)}<small>estimated from brightness</small></dd></div></dl><p style="margin-top:16px">That’s ${like(mid)}, using the middle of the estimate. LD means lunar distance: 1 LD is how far away the Moon is.</p></section>
+ <section><h3>Can I see it?</h3><p>${sky?`<strong style="color:var(--ink)">Yes, on the night of Dec 25, with a 12″ or larger telescope.</strong> From Table Mountain it’s magnitude ${sky[1]}. ${sky[2]}.`:`<strong style="color:var(--ink)">${gear(m)}.</strong> At its closest it reaches about magnitude ${f1(m)} at best. Lower numbers are brighter.`}</p></section>
+ ${n.pha?`<section><h3>What PHA means</h3><p>“Potentially hazardous” describes size and orbit: it’s big enough, and its orbit comes close enough to Earth’s, to be worth following. It doesn’t mean an impact is expected.</p></section>`:''}
+ <section><p><a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=${encodeURIComponent(n.id)}">Full record at NASA/JPL</a></p></section>`]},
+ list(){const S={next:['Next up',n=>n.time<t?n.time+1e13:n.time,n=>away(n.time-t)],close:['Closest',n=>n.au,n=>f1(n.ld)+' LD'],big:['Biggest',n=>n.h,n=>sizes(n)],fast:['Fastest',n=>-n.v,n=>f1(n.v)+' km/s']};
+ return['This week',`<h2 id="dh" tabindex="-1">All ${N.length} passes</h2><div class="sorts">${Object.entries(S).map(([k,s])=>`<button class="btn" data-sort="${k}" aria-pressed="${k===sort}">${s[0]}</button>`).join('')}</div><ul>${[...N].sort((a,b)=>S[sort][1](a)-S[sort][1](b)).map(n=>`<li><button class="row" data-id="${n.id}"><b>${n.name}</b><span class="v">${S[sort][2](n)}</span><span>${n.pha?'<i>◆ PHA</i> · ':''}${day(n.time)}</span></button></li>`).join('')}</ul><p style="font-size:14px">Known passes within 0.1 AU, plus potentially hazardous asteroids within 0.2 AU.</p>`]},
+ sky(){return['Sky Watch',`<div><h2 id="dh" tabindex="-1">Up tonight</h2><p style="margin-top:8px">Near-Earth asteroids of magnitude 16 or brighter from Table Mountain, CA, on the night of Dec 25. All need a 12″ or larger telescope.</p></div><ul>${SKY.map(s=>`<li><${s[3]?`button data-id="${s[3]}"`:'div'} class="row"><b>${s[0]}</b><span class="v">mag ${s[1]}</span><span>${s[2]} PST</span><span>${s[3]?'<i>◆ In this view →</i>':''}</span></${s[3]?'button':'div'}></li>`).join('')}</ul><p>The others are bright because they’re large, not because they’re passing Earth this week.</p><p style="font-size:14px">From NASA/JPL’s observability list. The finished app would use your own location.</p>`]},
+ levels(){return['Alert levels',`<div><h2 id="dh" tabindex="-1">How alert levels work</h2><p style="margin-top:8px">The level comes from one thing: how close this week’s nearest potentially hazardous asteroid gets. It says nothing about impact risk.</p></div><div>${LEVELS.map(l=>`<div class="lv"><b style="color:var(--l${l[0]})">${l[0]}</b><strong>${l[1]}${l===lv?' (this week)':''}</strong><span style="color:var(--mute);font-size:14px">${l[3]}</span></div>`).join('')}</div>`]}};
+
+function show(kind,n){if(!view)back=document.activeElement;view=kind;sel=kind==='one'?n:null;if(sel){const p=at(sel,t);aim=Math.atan2(p[0],p[2]);spin=false}const[k,html]=card[kind](n);$('kind').textContent=k;$('body').innerHTML=html;$('body').scrollTop=0;$('prev').hidden=$('next').hidden=kind!=='one';
+ $('drawer').inert=false;$('drawer').classList.add('open');panel(null);document.querySelectorAll('#marks i').forEach(i=>i.classList.toggle('sel',!!sel&&i.dataset.m===sel.id));tick();$('dh').focus({preventScroll:true})}
+function shut(){if(!view)return;view=sel=null;$('drawer').classList.remove('open');$('drawer').inert=true;document.querySelectorAll('#marks .sel').forEach(i=>i.classList.remove('sel'));if(back&&back.isConnected)back.focus({preventScroll:true})}
+function panel(p){document.body.dataset.panel=p||'';document.querySelectorAll('.dock button').forEach(b=>b.setAttribute('aria-expanded',b.dataset.panel===p))}
+const step=k=>{const i=byTime.indexOf(sel);show('one',byTime[(i+k+byTime.length)%byTime.length])};
+
+// Everything that depends on the time
+function tick(){closest=N.reduce((a,b)=>dist(b,t)<dist(a,t)?b:a);
+ $('t').value=(t-T0)/(T1-T0);$('t').setAttribute('aria-valuetext',`${day(t)}, ${hm(t)} UTC`);$('clock').textContent=`${fmt(t,{month:'short',day:'numeric'})} ${hm(t)}${innerWidth<600?'':' UTC'}`;$('now').hidden=live;
+ if(sel&&$('o-d')){const d=dist(sel,t);$('o-when').textContent=(t<sel.time?'Closest ':'Passed ')+away(sel.time-t)+(live?'':' (at the time shown)');$('o-at').textContent=live?'now':'at the time shown';$('o-d').textContent=f1(d)+' LD';$('o-km').textContent=`${d<1?'Closer than':f1(d)+' times as far as'} the Moon, ${(d*KM_LD/1e6).toFixed(1)} million km`;chart()}}
+function chart(){const s=$('o-c'),w=s.clientWidth||390,h=130,l=34,b=20,ds=[...Array(85)].map((_,i)=>T0+i*(T1-T0)/84),mx=Math.max(...ds.map(x=>dist(sel,x)))*1.08,X=x=>l+(x-T0)/(T1-T0)*(w-l-8),Y=d=>6+(1-d/mx)*(h-b-10);
+ const g=[10**Math.floor(Math.log10(mx/2))].map(p=>Math.floor(mx/2/p)*p)[0]||1,c=sel.pha?'var(--pha)':'var(--other-ink)',T='font-size="12" font-family="IBM Plex Mono,monospace" fill="#8c93a6"';
+ s.innerHTML=[0,g,2*g].filter(v=>v<mx).map(v=>`<path d="M${l} ${Y(v)}H${w-8}" stroke="#1b3442"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" ${T}>${v}</text>`).join('')+[0,2,4,6].map(i=>`<text x="${X(T0+i*DAY)}" y="${h-3}" ${T}>${fmt(T0+i*DAY,{month:'short',day:'numeric'})}</text>`).join('')+`<path d="M${ds.map(x=>X(x).toFixed(1)+' '+Y(dist(sel,x)).toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="2"/><path d="M${X(t)} 6V${h-b}" stroke="#4fc3dc" stroke-dasharray="3 3"/><circle cx="${X(t)}" cy="${Y(dist(sel,t))}" r="5" fill="${c}" stroke="#10121a" stroke-width="2"/>`}
+
+// ---------- Scene ----------
+const cv=$('sky'),g=cv.getContext('2d');let W,Hh,R,wide;
+const stars=[...Array(420)].map((_,i)=>{const y=rnd(i+100)*2-1,a=rnd(i+900)*6.283,r=Math.sqrt(1-y*y);return[[r*Math.cos(a),y,r*Math.sin(a)],.25+rnd(i+50)*.6,rnd(i+7)>.93?1.6:1]});
+let acc=0;const land=LAND.split(' ').map(s=>{acc+=parseInt(s,36);const y=1-2*(acc+.5)/5200,r=Math.sqrt(1-y*y),a=(((acc*137.50776405)%360)-180)*Math.PI/180;return[r*Math.cos(a),y,-r*Math.sin(a)]});
+function fit(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;Hh=innerHeight;cv.width=W*d;cv.height=Hh*d;g.setTransform(d,0,0,d,0,0);wide=W>=1000;
+ const top=56,bot=wide?120:190;R=Math.min(wide?(Hh-top-bot)*.68:(Hh-top-bot)*.5,wide?W*.34:W*.56);tx=wide?W/2+9:W/2;ty=top+(Hh-top-bot)/2;if(!cx){cx=tx;cy=ty}}
+let aim=null,tx=0,ty=0,sy,cyw,sp,cp2;
+const rot=p=>{const x=p[0]*cyw-p[2]*sy,z=p[0]*sy+p[2]*cyw;return[x,p[1]*cp2-z*sp,p[1]*sp+z*cp2]};
+const pr=p=>{const q=rot(p),k=3.4/(3.4+Math.max(-2.6,q[2]*-1));return[cx+q[0]*R*zoom*k,cy-q[1]*R*zoom*k,q[2],k]};
+const ease=x=>1-(1-Math.min(1,Math.max(0,x)))**3;
+const col=n=>n.pha?'#f5a623':'#8fb3bd';
+function line(ps,c,w,a,dash){g.beginPath();ps.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle=c;g.lineWidth=w;g.globalAlpha=a;g.setLineDash(dash||[]);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+function dia(x,y,r){g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath()}
+const RINGS=[[1,'Moon’s distance'],[5,'5×'],[20,'20×'],[60,'60× the Moon’s distance']];
+const paths=N.map(n=>[...Array(57)].map((_,i)=>squash(at(n,T0+i*DAY/8))));
+function draw(){
+ sy=Math.sin(yaw);cyw=Math.cos(yaw);sp=Math.sin(pitch);cp2=Math.cos(pitch);
+ g.clearRect(0,0,W,Hh);
+ const gl=g.createRadialGradient(cx,cy,0,cx,cy,R*1.5*zoom);gl.addColorStop(0,'#123244');gl.addColorStop(.5,'#0c1721');gl.addColorStop(1,'#0a0b0f');g.fillStyle=gl;g.fillRect(0,0,W,Hh);
+ const far=Math.max(W,Hh)*.75;for(const[s,a,r]of stars){const q=rot(s);if(q[2]>0)continue;g.globalAlpha=a;g.fillStyle='#cfe6f2';g.fillRect(W/2+q[0]*far,Hh/2-q[1]*far,r,r)}g.globalAlpha=1;
+ const boxes=[],label=(x,y,s,c,bold,force)=>{g.font=`${bold?600:400} 13px "IBM Plex Mono",monospace`;const w=g.measureText(s).width;const lo=wide?384:4,hi=wide?(view?W-450:W-364):W-4;for(const[dx,dy]of[[18,4],[-w-18,4],[-w/2,-20],[-w/2,30]]){const b=[x+dx-3,y+dy-13,w+6,18];if(b[0]<lo||b[0]+b[2]>hi||((force?boxes.slice(0,1):boxes).some(o=>b[0]<o[0]+o[2]&&o[0]<b[0]+b[2]&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3])))continue;boxes.push(b);g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0a0b0f';g.strokeText(s,x+dx,y+dy);g.fillStyle=c;g.fillText(s,x+dx,y+dy);return}};
+ // Rings
+ const ri=ease(intro/.4);RINGS.forEach(([d],i)=>{const r=scale(d)*ri;line([...Array(97)].map((_,k)=>pr([r*Math.cos(k/96*6.2832),0,r*Math.sin(k/96*6.2832)])),i?'#2e7f99':'#b7bdcb',1,i?.5:.6,i?[2,5]:[])});
+ // Paths
+ const pi=ease((intro-.3)/.5);N.forEach((n,i)=>{const on=n===sel||n===hover,c=n===closest,P=paths[i].map(pr),end=Math.max(2,Math.round(P.length*pi));if(pi<=0)return;const past=Math.min(end,Math.max(1,Math.round((t-T0)/DAY*8)+1));line(P.slice(0,end),col(n),on?2:1,on?.9:c?.6:sel?.1:.26,on?[]:[3,4]);if(past>1)line(P.slice(0,past),col(n),on?2.5:1.3,on?1:c?.9:sel?.2:.5)});
+ // Earth
+ const er=.062*R*zoom*ease(intro/.25),turn=(t-T0)/DAY*6.2832+2.1,ca=Math.cos(turn),sa=Math.sin(turn);
+ const earth=()=>{const hal=g.createRadialGradient(cx,cy,er*.9,cx,cy,er*2.1);hal.addColorStop(0,'#4fc3dc66');hal.addColorStop(1,'#4fc3dc00');g.fillStyle=hal;g.beginPath();g.arc(cx,cy,er*2.1,0,7);g.fill();const s=g.createRadialGradient(cx-er*.4,cy-er*.4,er*.1,cx,cy,er);s.addColorStop(0,'#1f6f94');s.addColorStop(1,'#08202f');g.fillStyle=s;g.beginPath();g.arc(cx,cy,er,0,7);g.fill();const ds=Math.max(.9,er/21);g.fillStyle='#a8f0df';for(const p of land){const q=rot([p[0]*ca+p[2]*sa,p[1],-p[0]*sa+p[2]*ca]);if(q[2]<.05)continue;g.globalAlpha=.3+q[2]*.7;g.fillRect(cx+q[0]*er-ds/2,cy-q[1]*er-ds/2,ds,ds)}g.globalAlpha=1};
+ // Bodies, far to near
+ const ma=(t-T0)/DAY*.23+2.4,mr=scale(1)*ri,ap=ease((intro-.35)/.3);
+ const items=[{z:0,f:earth}];const mp=pr([mr*Math.cos(ma),0,-mr*Math.sin(ma)]);items.push({z:mp[2],f(){g.fillStyle='#d5dae4';g.beginPath();g.arc(mp[0],mp[1],4*Math.sqrt(zoom),0,7);g.fill()}});
+ N.forEach(n=>{const w=squash(at(n,t)),p=pr(w);n.s=p;const f=pr([w[0],0,w[2]]);items.push({z:p[2],f(){if(!ap)return;const on=n===sel||n===hover||n===closest,r=(3.4+Math.min(4,Math.log10(n.hi/5)*1.6))*(.75+p[3]*.25);g.globalAlpha=ap*(sel&&!on?.45:1);line([f,p],col(n),1,(on?.55:.16)*ap);g.globalAlpha=ap*(sel&&!on?.45:1);g.fillStyle=col(n);if(n.pha)dia(p[0],p[1],r+2);else{g.beginPath();g.arc(p[0],p[1],r,0,7)}g.fill();g.globalAlpha=1}})});
+ items.sort((a,b)=>a.z-b.z).forEach(i=>i.f());
+ if(intro<.8)return;
+ // Lock on the closest, then the labels
+ const br=(n,c,s)=>{const[x,y]=n.s,k=s+(1-ease((intro-.8)/.2))*90;g.strokeStyle=c;g.lineWidth=2;g.beginPath();for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){g.moveTo(x+a*k,y+b*(k-6));g.lineTo(x+a*k,y+b*k);g.lineTo(x+a*(k-6),y+b*k)}g.stroke()};
+ br(closest,'#1ef2a0',14);if(sel&&sel!==closest)br(sel,'#f2f4f8',14);
+ boxes.push([cx-er,cy-er,er*2,er*2]);for(const n of N)boxes.push([n.s[0]-6,n.s[1]-6,12,12]);
+ label(...closest.s.slice(0,2),`${closest.short} · ${f1(dist(closest,t))} LD`,'#1ef2a0',1,1);
+ if(sel&&sel!==closest)label(...sel.s.slice(0,2),`${sel.short} · ${f1(dist(sel,t))} LD`,'#f2f4f8',1,1);
+ if(hover&&hover!==sel&&hover!==closest)label(...hover.s.slice(0,2),`${hover.short} · ${f1(dist(hover,t))} LD`,'#f2f4f8',1,1);
+ N.filter(n=>n.pha&&n!==sel&&n!==closest&&n!==hover).forEach(n=>label(...n.s.slice(0,2),n.short,'#f5a623'));
+ if(W>=600)RINGS.forEach(([d,s])=>{const p=pr([0,0,scale(d)]),q=pr([-scale(d)*.7071,0,scale(d)*.7071]);label(q[0]-6,q[1]+4,s,'#8c93a6')});else{const q=pr([0,0,scale(20)]);label(q[0],q[1],'20× the Moon’s distance','#8c93a6')}
+}
+
+// ---------- Loop ----------
+const STEPS=[[0,'Finding Earth…'],[.3,`Plotting ${N.length} passes…`],[.7,'Finding the closest…']];
+function endIntro(){if(!document.body.classList.contains('intro'))return;intro=Math.max(intro,.8);document.body.classList.remove('intro');$('load').inert=true}
+let last=0,sec=0,drag=false;
+function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;
+ if(document.body.classList.contains('intro')){introAt+=dt;intro=Math.min(1,introAt/2.8);$('load-b').style.width=intro*100+'%';const s=intro>.86?`Closest right now: ${closest.short}`:STEPS.filter(x=>x[0]<=intro).pop()[1];if($('load-t').textContent!==s)$('load-t').textContent=s;yaw+=dt*(1-intro)*.9;if(introAt>3.3)endIntro()}else intro=Math.min(1,intro+dt);
+ if(playing){t+=dt*6*H;if(t>=T1){t=T1;stop()}tick()}else if(live&&now-sec>1000){sec=now;t=real();tick()}
+ if(spin&&!drag&&!sel&&!hover)yaw+=dt*.035;
+ if(aim!==null){const d=Math.atan2(Math.sin(aim-yaw),Math.cos(aim-yaw));yaw+=reduce?d:d*Math.min(1,dt*4);if(Math.abs(d)<.01)aim=null}
+ const gx=tx-(view&&wide?55:0);cx+=(gx-cx)*Math.min(1,dt*7);cy+=(ty-cy)*Math.min(1,dt*7);
+ draw();requestAnimationFrame(frame)}
+const stop=()=>{playing=false;$('play').textContent='Play'};
+
+// ---------- Input ----------
+const ptr=new Map;let moved=0,pinch=0;
+const near=(x,y,r)=>{let b=null,m=r;for(const n of N){if(!n.s)continue;const d=Math.hypot(n.s[0]-x,n.s[1]-y);if(d<m){m=d;b=n}}return b};
+const zoomBy=k=>zoom=Math.min(5,Math.max(.6,zoom*k));
+cv.addEventListener('pointerdown',e=>{if(document.body.classList.contains('intro'))return endIntro();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=true;moved=0;pinch=0;if(ptr.size>1)moved=99});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p){if(e.pointerType==='mouse'){hover=near(e.clientX,e.clientY,22);cv.classList.toggle('hit',!!hover)}return}
+ const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomBy(d/pinch);pinch=d;return}
+ moved+=Math.hypot(dx,dy);if(moved>6){spin=false;hover=aim=null;cv.classList.add('drag');yaw+=dx*.006;pitch=Math.min(1.5,Math.max(-1.5,pitch+dy*.006))}});
+const up=e=>{if(!ptr.delete(e.pointerId))return;if(ptr.size)return;drag=false;cv.classList.remove('drag');if(e.type==='pointerup'&&moved<=6){const n=near(e.clientX,e.clientY,e.pointerType==='mouse'?22:30);if(n)show('one',n);else{shut();panel(null)}}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>hover=null);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0012))},{passive:false});
+$('t').addEventListener('input',e=>{stop();live=false;t=T0+e.target.value*(T1-T0);tick()});
+$('t').addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(!k)return;e.preventDefault();stop();live=false;t=Math.min(T1,Math.max(T0,t+k*H));tick()});
+$('play').onclick=()=>{if(playing)return stop();if(t>=T1)t=T0;playing=true;live=false;$('play').textContent='Pause'};
+$('now').onclick=()=>{stop();live=true;t=real();tick();$('play').focus()};
+$('open-list').onclick=()=>show('list');$('open-levels').onclick=()=>show('levels');$('open-sky').onclick=()=>show('sky');
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('shut').onclick=shut;$('skip').onclick=endIntro;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id)show('one',N.find(n=>n.id===b.dataset.id));else if(b.dataset.sort){sort=b.dataset.sort;show('list');document.querySelector(`[data-sort=${sort}]`).focus()}else if('close'in b.dataset)panel(null);else if(b.closest('.dock'))panel(document.body.dataset.panel===b.dataset.panel?null:b.dataset.panel)});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(document.body.classList.contains('intro'))endIntro();else if(view)shut();else panel(null)});
+addEventListener('resize',()=>{fit();if(sel)chart()});
+fit();tick();if(reduce)endIntro();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
