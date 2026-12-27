@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: what is the command center's page layout on desktop and phone?
+     https://github.com/dan10gc/neo-dashboard/issues/160. Three layouts, switched with ?variant=A|B|C. This file is only the toolbar; the page is app.html. -->
+<html lang="en"><head><meta charset="utf-8"><title>Layout prototype</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#3a3f4b;font:14px/1.4 system-ui,sans-serif;color:#111}
+#bar{flex:none;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 12px;background:#ffe9a8}
+#bar button{font:inherit;min-height:34px;min-width:34px;border:1px solid #0005;border-radius:6px;background:#fff;cursor:pointer;padding:0 10px}#bar button[aria-pressed=true]{background:#111;color:#fff}
+#name{font-weight:700;min-width:190px;text-align:center;display:inline-block}#what{flex:1 1 300px;font-size:13px}.g{display:flex;gap:4px;align-items:center}
+#stage{flex:1;min-height:0;display:grid;place-items:center;overflow:auto}iframe{border:0;width:100%;height:100%;background:#0a0b0f;display:block}
+#stage.phone iframe{width:390px;height:844px;border-radius:12px;margin:12px}#stage.short iframe{width:390px;height:664px;border-radius:12px;margin:12px}
+@media(max-width:700px){#sizes,#what{display:none}#bar{padding:4px 8px}#name{min-width:140px}}
+</style></head><body>
+<div id="bar"><div class="g"><button id="p" aria-label="Previous layout">←</button><span id="name"></span><button id="n" aria-label="Next layout">→</button></div>
+<div class="g" id="sizes"><button data-s="desktop">Desktop</button><button data-s="phone">Phone</button><button data-s="short">Phone with browser bars</button></div>
+<label class="g"><input type="checkbox" id="old"> Old data</label><span id="what"></span></div>
+<div id="stage"><iframe id="f" title="Prototype page"></iframe></div>
+<script>
+const V={A:['Recommended','One screen. Half-height sheet on phone. Telemetry spread over the page. No table or charts. Right side empty until something opens.'],B:['List always open','One screen. Passes always listed on the right. Full-width drawer on phone. Telemetry kept behind a button. No table or charts.'],C:['Scrolling page','The scene is a block at the top of a page that scrolls. Telemetry panel, table, charts and footer all stay.']};
+const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);let v=V[q.get('variant')]?q.get('variant'):'A',s=['phone','short'].includes(q.get('size'))?q.get('size'):'desktop',old=q.get('old')==='1';
+function go(){$('name').textContent=`${v} · ${V[v][0]}`;$('what').textContent=V[v][1];$('old').checked=old;$('stage').className=s;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+ try{history.replaceState(null,'',`?variant=${v}&size=${s}${old?'&old=1':''}`)}catch{}
+ const u=`app.html?v=${v}${old?'&old=1':''}`;if($('f').getAttribute('src')!==u)$('f').src=u}
+const step=k=>{const a=Object.keys(V);v=a[(a.indexOf(v)+k+3)%3];go()};
+$('p').onclick=()=>step(-1);$('n').onclick=()=>step(1);$('old').onchange=e=>{old=e.target.checked;go()};$('sizes').onclick=e=>{if(e.target.dataset.s){s=e.target.dataset.s;go()}};
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});go();
+</script></body></html>

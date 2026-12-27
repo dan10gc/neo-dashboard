@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. See index.html. Real JPL positions, week of Dec 26, 2026. -->
+<html lang="en"><head><meta charset="utf-8"><title>NEO Monitor layout</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400..600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0f;--ink:#f2f4f8;--mute:#b7bdcb;--subtle:#8c93a6;--card:#10121a;--line:#1b3442;--bracket:#2e7f99;--pha:#f5a623;--other:#8fb3bd;--link:#4fc3dc;--input:#2b4c5e;--level:#4fc3dc;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--top:56px;--bot:96px;--vis:96px}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body:not(.C){overflow:hidden;overscroll-behavior:none}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;text-align:left}a{color:var(--link)}[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.eyebrow{font:400 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--subtle)}
+.btn{border:1px solid var(--input);border-radius:6px;min-height:44px;padding:0 14px;font-size:14px;font-weight:500;background:#10121acc;white-space:nowrap}.btn:hover{background:#1a1f2b}
+.linkish{color:var(--link);font-size:14px;min-height:32px}.pha{color:var(--pha);font:600 12px/1.4 var(--mono);white-space:nowrap}.chip{border:1px solid #f5a62380;background:#f5a6231a;border-radius:3px;padding:2px 8px}
+.name{font-weight:600;text-decoration:underline;text-decoration-color:var(--input);text-underline-offset:3px}
+.card{position:relative;border:1px solid var(--line);border-radius:6px;background:#10121ae8;padding:22px}
+.card::before,.card::after{content:"";position:absolute;width:14px;height:14px;pointer-events:none}.card::before{top:-5px;left:-5px;border-top:2px solid var(--bracket);border-left:2px solid var(--bracket)}.card::after{right:-5px;bottom:-5px;border-right:2px solid var(--bracket);border-bottom:2px solid var(--bracket)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#stage{position:fixed;inset:0}
+#top{position:fixed;inset:0 0 auto;z-index:4}
+header{display:flex;align-items:center;gap:12px;height:56px;padding:0 20px;background:#10121af2;border-bottom:1px solid var(--line)}header svg{flex:none;color:var(--bracket)}
+h1{font:700 16px/20px var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}header p{font-size:13px;line-height:17px;color:var(--mute);white-space:nowrap}
+.sp{margin-left:auto}#st{font:400 13px/1.4 var(--mono);color:var(--mute);white-space:nowrap}.ib{width:44px;height:44px;text-align:center;color:var(--mute);flex:none}
+#strip{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 16px;background:#10121af2;border-bottom:1px solid var(--line);font:400 12px var(--mono);color:var(--mute)}
+#notice{padding:8px 20px;background:#1b2a35;border-bottom:1px solid var(--input);font-size:14px;line-height:1.4;color:var(--ink)}
+#tele{position:absolute;right:16px;top:100%;margin-top:12px;width:340px;max-width:calc(100vw - 32px);background:var(--card)}
+.tel{display:grid}.tel div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #1b344299}.tel dd{font:600 13px/1.5 var(--mono);text-align:right}
+#alert{position:fixed;z-index:2;left:24px;top:calc(var(--top) + 24px);width:348px}
+.al{border-color:#4fc3dc59;background:#101f29eb}.lvl{display:flex;gap:20px;align-items:center}.lvl>b{font:700 88px/1 var(--mono);color:var(--level)}.lvl h2{font:700 24px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--level)}
+.meter{display:flex;gap:4px;margin:10px 0 2px}.meter i{width:22px;height:6px;background:#f2f4f826}.meter i.on{background:var(--level)}.say{color:var(--mute);margin:16px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;border-top:1px solid #4fc3dc40;padding-top:16px}.stats dd{font:700 24px/1.3 var(--mono)}.stats small{font-size:14px;color:var(--subtle)}
+#bot{position:fixed;z-index:3;inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom);background:#10121af2;border-top:1px solid var(--line)}
+#time{height:96px;display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding:0 20px}#play{min-width:72px;text-align:center}
+.track{position:relative;height:80px}#days{position:absolute;inset:auto 0 2px;display:grid;grid-template-columns:repeat(7,1fr);font:400 12px/18px var(--mono);color:var(--subtle)}#days span{border-left:1px solid var(--line);padding-left:4px;white-space:nowrap;overflow:hidden}
+#marks{position:absolute;inset:0;pointer-events:none}#marks i{position:absolute;top:13px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#5e8a96}#marks i.p{background:var(--pha);border-radius:0;rotate:45deg;z-index:1}#marks i.sel{outline:2px solid #fff;outline-offset:2px;z-index:2}
+#t{appearance:none;-webkit-appearance:none;position:absolute;left:0;top:18px;width:100%;height:44px;margin:0;background:linear-gradient(var(--input),var(--input)) center/100% 3px no-repeat}#t::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:26px;border-radius:3px;background:var(--link);border:2px solid var(--bg)}#t::-moz-range-thumb{width:14px;height:24px;border-radius:3px;background:var(--link);border:2px solid var(--bg)}
+.when{width:140px;text-align:right}.when b{display:block;font:600 14px/1.4 var(--mono)}#now{color:var(--link);font-size:13px;min-height:28px}#now.off{visibility:hidden}
+.mini{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 16px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}.mini b{font:700 26px/1 var(--mono);color:var(--level)}.mini strong{color:var(--ink)}.mini .sp{color:var(--link)}
+#dock{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}#dock .mini{border:0}#dock .mini+.mini{border-left:1px solid var(--line)}#dock .mini:last-child b{color:var(--ink)}
+#peek{cursor:default;gap:8px}#peek strong{white-space:nowrap}#peek .btn{padding:0 10px;min-height:38px;font-size:13px}
+#note{position:absolute;z-index:1;left:var(--l,0);right:var(--r,0);bottom:calc(var(--vis) + 6px);text-align:center;font-size:13px;line-height:1.4;color:var(--subtle);padding:4px 16px;pointer-events:none}#note button{pointer-events:auto;text-align:center;text-decoration:underline;text-decoration-color:var(--input);text-underline-offset:3px}
+#drawer{position:fixed;z-index:5;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--card);border-left:1px solid var(--line);display:none;flex-direction:column}#drawer.open{display:flex}
+.bar{display:flex;align-items:center;height:56px;padding:0 8px 0 24px;border-bottom:1px solid var(--line);flex:none}.bar .eyebrow{margin-right:auto}#grab{display:none}
+#body{overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 32px;display:grid;gap:20px;align-content:start;flex:1}#body h2{font:700 22px/1.25 var(--mono);outline:0}#body .lvl h2{font-size:24px}#body h3{font:700 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}#body section{border-top:1px solid var(--line);padding-top:18px}#body p{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid2 dd{font:400 16px/1.5 var(--mono)}.grid2 small{display:block;font-size:13px;color:var(--subtle)}
+.row{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}.row b{font:500 15px/1.5 var(--mono)}.row span{font:400 13px/1.5 var(--mono);color:var(--subtle)}.row .v{font-size:15px;color:var(--ink)}.row:hover b{color:var(--link)}.row.past{opacity:.6}
+/* phone and tablet */
+body.nar header{padding:0 8px 0 16px;gap:8px}body.nar h1{font-size:15px;letter-spacing:.06em}body.nar header p,body.nar #st{font-size:12px}body.nar header .btn{padding:0 10px;min-height:40px}body.nar #notice{padding:8px 16px;font-size:13px}
+body.nar #time{gap:10px;padding:0 16px;height:88px}body.nar #play{min-width:52px;padding:0 8px}body.nar .when{width:82px}body.nar .when b{font-size:13px}body.nar #days{font-size:11px}
+body.nar #drawer{width:100%;border-left:0}body.nar .bar{padding-left:16px}body.nar #body{padding:16px 16px 32px}
+body.nar.A #drawer{top:auto;height:50%;max-width:640px;margin:auto;left:0;border:1px solid var(--input);border-width:1px 0 0;border-radius:14px 14px 0 0}body.nar.A #drawer.auto{height:auto;max-height:78%}body.nar.A #drawer.full{height:calc(100% - 24px)}
+body.nar.A #grab{display:block;position:absolute;left:50%;top:0;width:64px;height:24px;margin-left:-32px}body.nar.A #grab::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--subtle);margin:8px auto}body.nar.A .bar{touch-action:none;height:60px;padding-top:8px;border:0}body.nar.A #body{padding-top:4px}
+/* B, desktop: the drawer is a permanent panel */
+body.B:not(.nar) #drawer{top:calc(var(--top) + 24px);right:24px;bottom:calc(var(--bot) + 24px);width:360px;border:1px solid var(--line);border-radius:6px;background:#10121af2}
+body.A:not(.nar) #drawer{top:var(--top);bottom:var(--bot)}
+/* C: normal scrolling page */
+.C #top,.C #bot,.C #alert{position:static}.C #top{position:relative}.C #wrap{max-width:1280px;margin:auto;padding:0 24px}.C #top header{height:auto;padding:28px 24px;max-width:1280px;margin:auto;background:none;border:0;align-items:center}.C:not(.nar) h1{font-size:32px;line-height:1.2}.C #tele{position:relative;margin:0 0 0 auto;right:auto;top:auto;padding:14px 18px}
+.C #hero{display:grid;grid-template-columns:348px 1fr;gap:24px;align-items:start}.C #stageBox{border:1px solid var(--line);border-radius:6px;overflow:hidden}.C #stage{position:relative;inset:auto;height:500px}.C #bot{padding:0}.C canvas{touch-action:pan-y}.C #alert{width:auto}
+.C #more{display:grid;gap:24px;margin:24px 0}.C .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.C h3{font:700 16px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.12em;margin-bottom:14px}.C footer{border-top:1px solid var(--line);padding:28px 24px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;font-size:14px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font:400 14px/1.5 var(--mono)}td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-weight:400}th{color:var(--subtle);font-size:12px;text-transform:uppercase}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}.C svg.ch{width:100%;height:220px;display:block}
+.C.nar #top header{padding:12px 16px}.C.nar #wrap{padding:0 16px}.C.nar #hero,.C.nar .two{grid-template-columns:1fr;gap:16px}.C.nar #hero #stageBox{order:-1;margin:0 -16px;border-width:1px 0;border-radius:0}.C.nar #stage{height:400px}.C.nar #tele{position:absolute;top:100%;right:16px;margin-top:8px}.C.nar .hm{display:none}.C.nar .card{padding:18px}
+</style></head><body>
+<script src="data.js"></script>
+<script>
+{
+const Q=new URLSearchParams(location.search),V=['A','B','C'].includes(Q.get('v'))?Q.get('v'):'A',old=Q.get('old')==='1',B=document.body,$=i=>document.getElementById(i);
+B.classList.add(V);let nar=innerWidth<1100;B.classList.toggle('nar',nar);
+const LD=384400,AU=149597870.7,H=36e5,DAY=24*H,T0=Date.parse(DATA.start),T1=T0+7*DAY,HOURS=168;
+// ---------- Data (from the phone prototype) ----------
+function pos(rows,t){const m=Math.min(10080,Math.max(0,(t-T0)/6e4));let i=1;while(i<rows.length-1&&rows[i][0]<m)i++;const a=rows[i-1],b=rows[i],h=(b[0]-a[0])*60,s=(m-a[0])/(b[0]-a[0]),s2=s*s,s3=s2*s,o=[];for(let k=1;k<4;k++)o.push((2*s3-3*s2+1)*a[k]+(s3-2*s2+s)*h*a[k+3]+(3*s2-2*s3)*b[k]+(s3-s2)*h*b[k+3]);return o}
+const scale=d=>Math.log2(1+d)/Math.log2(91);
+const comp=p=>{const d=Math.hypot(...p),k=scale(d/LD)/d;return[p[0]*k,p[2]*k,-p[1]*k]};let kmFull=1;const lin=p=>[p[0]/kmFull,p[2]/kmFull,-p[1]/kmFull];
+const hourly=(rows,f)=>{const o=new Float32Array((HOURS+1)*3);for(let i=0;i<=HOURS;i++)o.set(f(pos(rows,T0+i*H)),i*3);return o};
+const N=DATA.objs.map(o=>{const m=1329e3*10**(-o.h/5);return{...o,short:o.name.replace(/^\d+ \((.*)\)$/,'$1'),time:Date.parse(o.closestUtc),ld:o.closestKm/LD,au:o.closestKm/AU,lo:m/.5,hi:m/Math.sqrt(.05),vague:o.sigma3>LD,path:hourly(o.rows,comp),s:[0,0,0,1]}}).sort((a,b)=>a.time-b.time);
+const moonC=hourly(DATA.moon,comp);let moonT=null,selT=null;
+const f1=x=>x.toFixed(1),rn=x=>x>=100?Math.round(x/10)*10:Math.round(x),sz=n=>n.lo>=1000?`${f1(n.lo/1e3)}–${f1(n.hi/1e3)} km`:n.hi>=1000?`${rn(n.lo)} m–${f1(n.hi/1e3)} km`:`${rn(n.lo)}–${rn(n.hi)} m`;
+const fmt=(t,o)=>new Date(t).toLocaleString('en-US',{timeZone:'UTC',...o}),day=t=>fmt(t,{weekday:'short',month:'short',day:'numeric'}),hm=t=>fmt(t,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const gear=n=>{const m=n.h+5*Math.log10(n.au);return m<10?'Binoculars':m<14?'An 8″ or larger telescope':m<16.5?'A 12″ or larger telescope':'Too faint for most backyard telescopes'};
+const phas=N.filter(n=>n.pha),cp=[...phas].sort((a,b)=>a.au-b.au)[0],near0=[...N].sort((a,b)=>a.au-b.au)[0];
+const lv=cp.ld<=1?5:cp.au<=.01?4:cp.au<=.05?3:cp.au<=.1?2:1,ln=['','Routine','Tracked','Close','Very close','Inside the Moon’s orbit'][lv];
+const week='Dec 26 – Jan 1',status=old?'Delayed · updated 14h ago':'Updated 40m ago';
+const real=()=>Math.min(T1,Math.max(T0,Date.now()));
+let t=real(),isNow=true,playing=false,sel=null,view=null,ts=false,peek=false,full=false,back=null,yaw=.5,pitch=.5,zoom=1,noteOpen=false;
+
+// ---------- Pieces ----------
+const ICON='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m13.5 6.500-3.100-3.100a1.200 1.200 0 0 0-1.700 0L6.400 5.600a1.200 1.200 0 0 0 0 1.700l3.100 3.200M16.500 7.500 19 5M17.500 10.500l3.100 3.100a1.200 1.200 0 0 1 0 1.700l-2.300 2.300a1.200 1.200 0 0 1-1.700 0l-3.100-3.100M9 21a6 6 0 0 0-6-6M9.400 10.600l-.1 1.700 2.300 2.300 1.800-.1 4.200-4.200-.1-1.700-2.200-2.300-1.700.1z"/></svg>';
+const alertHTML=()=>`<div class="lvl"><b aria-hidden="true">${lv}</b><div><p class="eyebrow">Close approach alert</p><h2>${ln}</h2><div class="meter">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div><button class="linkish">How alert levels work →</button></div></div><p class="say">Closest potentially hazardous pass ${old?week:'this week'}: <button class="name" data-id="${N.indexOf(cp)}">${cp.name}</button>, ${sz(cp)}, <span style="color:var(--level)">${f1(cp.ld)} times as far as the Moon</span> on ${day(cp.time)}.</p><dl class="stats">${[['Tracked',N.length,''],['PHAs',phas.length,''],['Closest object',f1(near0.ld),'LD'],['Fastest object',f1(Math.max(...N.map(n=>n.v))),'km/s']].map(([a,b,c])=>`<div><dt class="eyebrow">${a}</dt><dd>${b} <small>${c}</small></dd></div>`).join('')}</dl>`;
+const upc=()=>N.filter(n=>n.time>Date.now());
+const teleHTML=()=>`<p class="eyebrow">// Telemetry</p><dl class="tel">${[['Tracking window',week+' UTC'],['Upcoming',`${upc().length} · ${upc().filter(n=>n.pha).length} PHA`],['Feed','NASA/JPL'],['Status',status],['UTC','<span id="utc"></span>']].map(([a,b])=>`<div><dt class="eyebrow">${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+const time='<div id="time"><button class="btn" id="play">Play</button><div class="track"><div id="days" aria-hidden="true"></div><input type="range" id="t" min="0" max="1" step="any" aria-label="Time this week"><div id="marks"></div></div><div class="when"><b id="clock"></b><button id="now">Back to now</button></div></div>';
+const peekH='<div class="mini" id="peek" hidden><strong id="pk"></strong><button class="btn sp" id="pkd">Details</button><button class="btn" data-ts>Compressed view</button></div>';
+const notice=old?`<div id="notice" role="status">Showing ${week}. We couldn’t get newer data, so recently found asteroids may be missing.</div>`:'';
+const stage='<div id="stage"><canvas id="c" role="img" aria-label="Asteroids passing Earth this week"></canvas><p id="note"></p></div>';
+const drawer='<aside id="drawer" role="dialog" aria-label="Details"><div class="bar"><button id="grab" aria-label="Expand or shrink"></button><span class="eyebrow" id="kind"></span><button class="ib" id="prev" aria-label="Previous pass">←</button><button class="ib" id="next" aria-label="Next pass">→</button><button class="ib" id="shut" aria-label="Close">✕</button></div><div id="body"></div></aside>';
+const daily=[...Array(7)].map((_,i)=>N.filter(n=>Math.floor((n.time-T0)/DAY)===i));
+// ---------- The three layouts ----------
+const layouts={
+ A:()=>`${stage}<div id="top"><header>${nar?'':ICON}<div><h1>NEO Monitor</h1>${nar?`<p id="st">${status}</p>`:'<p>See what’s passing Earth this week</p>'}</div>${nar?'':`<span id="st" class="sp">${status} · NASA/JPL</span>`}<button class="btn ${nar?'sp':''}" data-v="list">All passes · ${N.length}</button><button class="ib" data-v="about" aria-label="About">ⓘ</button></header>${notice}</div>
+ ${nar?'':`<section id="alert" class="card al">${alertHTML()}</section>`}<div id="bot">${nar?`<button class="mini" id="abar" data-v="alert"><b>${lv}</b><span><strong>${ln}</strong> · closest PHA ${f1(cp.ld)} LD</span><span class="sp">▴</span></button>`:''}${peekH}${time}</div>${drawer}`,
+ B:()=>`${stage}<div id="top"><header>${ICON}<div><h1>NEO Monitor</h1><p>See what’s passing Earth this week</p></div>${nar?'':`<span id="st" class="sp">${status}</span><button class="btn" data-tele>Telemetry ▾</button>`}<button class="ib ${nar?'sp':''}" data-v="about" aria-label="About">ⓘ</button></header>${nar?`<div id="strip"><span>${status}</span><button class="linkish" data-tele>Telemetry ▾</button></div>`:''}${notice}<div id="tele" class="card" hidden>${teleHTML()}</div></div>
+ ${nar?'':`<section id="alert" class="card al">${alertHTML()}</section>`}<div id="bot">${nar?`<div id="dock"><button class="mini" data-v="alert"><b>${lv}</b><span>${ln}<br>alert level</span></button><button class="mini" data-v="list"><b>${N.length}</b><span>passes<br>this week</span></button></div>`:''}${peekH}${time}</div>${drawer}`,
+ C:()=>`<div id="top"><header>${ICON}<div><h1>${nar?'NEO Monitor':'Near-Earth Objects Monitor'}</h1><p>${nar?status:'See what’s passing Earth this week'}</p></div>${nar?'<button class="linkish sp" data-tele>Telemetry ▾</button>':''}<div id="tele" class="card" ${nar?'hidden':''}>${teleHTML()}</div></header>${notice}</div>
+ <div id="wrap"><div id="hero"><section id="alert" class="card al">${alertHTML()}</section><div id="stageBox">${stage}<div id="bot">${peekH}${time}</div></div></div>
+ <div id="more"><section class="card" id="tbl"></section><div class="two"><section class="card"><h3>Approaches per day</h3>${bars()}</section><section class="card"><h3>Size vs. speed</h3>${dots()}</section></div></div></div>
+ <footer><span>Built by <a href="#">Daniel Gonzalez</a></span><span>Data from NASA/JPL</span><a href="#">How alert levels work</a><a href="#">View on GitHub</a></footer>${drawer}`};
+const tx='font-size="12" font-family="IBM Plex Mono,monospace" fill="#8c93a6"';
+function bars(){const mx=Math.max(...daily.map(d=>d.length));return`<svg class="ch" viewBox="0 0 520 220">${daily.map((d,i)=>{const p=d.filter(n=>n.pha).length,k=160/mx,x=20+i*71,o=d.length-p;return`<rect x="${x}" y="${190-o*k}" width="44" height="${o*k}" fill="#5e8a96"/><rect x="${x}" y="${190-d.length*k}" width="44" height="${p*k}" fill="#f5a623"/><text x="${x+22}" y="${182-d.length*k}" text-anchor="middle" ${tx}>${d.length}</text><text x="${x+22}" y="210" text-anchor="middle" ${tx}>${fmt(T0+i*DAY,{month:'short',day:'numeric'})}</text>`}).join('')}</svg>`}
+function dots(){const X=n=>50+Math.log10(Math.sqrt(n.lo*n.hi)/3)/3*450,Y=v=>190-v/30*175;return`<svg class="ch" viewBox="0 0 520 220">${[0,10,20,30].map(v=>`<path d="M50 ${Y(v)}H505" stroke="#1b3442"/><text x="42" y="${Y(v)+4}" text-anchor="end" ${tx}>${v}</text>`).join('')}${[10,100,1000].map(m=>`<text x="${50+Math.log10(m/3)/3*450}" y="210" text-anchor="middle" ${tx}>${m<1000?m+' m':'1 km'}</text>`).join('')}${N.map(n=>n.pha?`<rect x="${X(n)-5}" y="${Y(n.v)-5}" width="10" height="10" transform="rotate(45 ${X(n)} ${Y(n.v)})" fill="#f5a623"/>`:`<circle cx="${X(n)}" cy="${Y(n.v)}" r="5" fill="#8fb3bd"/>`).join('')}</svg>`}
+let all=false;function table(){if(V!=='C')return;const u=upc(),r=all?N:u.slice(0,nar?3:10);$('tbl').innerHTML=`<h3>Close approaches</h3><table><tr><th>Object<th>Closest (UTC)<th>Distance<th class="hm">Speed<th class="hm">Size</tr>${r.map(n=>`<tr><td><button class="name" data-id="${N.indexOf(n)}">${n.short}</button>${n.pha?' <span class="pha">◆ PHA</span>':''}<td>${fmt(n.time,{month:'short',day:'numeric'})} ${hm(n.time)}<td>${f1(n.ld)} LD<td class="hm">${f1(n.v)} km/s<td class="hm">${sz(n)}</tr>`).join('')}</table><button class="btn" id="all" style="margin-top:14px">${all?'Show fewer':`Show all ${N.length}`}</button>`}
+
+// ---------- Drawer content ----------
+const content={
+ one:()=>{const n=sel;return[V==='B'&&!nar?'<button class="linkish" data-v="list">← All passes</button>':'Asteroid',`<div><h2 id="dh" tabindex="-1">${n.name}</h2><p>${n.pha?'<span class="pha chip">◆ PHA</span> ':''}${n===near0?'Closest this week · ':''}<span id="o-when"></span></p></div>
+ <dl class="grid2"><div><dt class="eyebrow">Miss distance</dt><dd>${f1(n.ld)} LD<small>${n.au.toFixed(4)} AU</small></dd></div><div><dt class="eyebrow">Closest</dt><dd>${day(n.time)}<small>${hm(n.time)} UTC</small></dd></div></dl>
+ <button class="btn" data-ts style="text-align:center">${ts?'Back to compressed view':'See true scale'}</button>
+ <section><dl class="grid2"><div><dt class="eyebrow">Speed</dt><dd>${f1(n.v)} km/s</dd></div><div><dt class="eyebrow">Size</dt><dd>${sz(n)}<small>estimated from brightness</small></dd></div><div><dt class="eyebrow">Distance at time shown</dt><dd id="o-d"></dd></div></dl></section>
+ ${n.vague?`<section><h3>Uncertain path</h3><p>It could be up to ${Math.round(n.sigma3/LD)} LD from where it’s drawn.</p></section>`:''}
+ <section><h3>Can I see it?</h3><p>${gear(n)}.</p></section>${n.pha?'<section><h3>What PHA means</h3><p>“Potentially hazardous” describes size and orbit. It doesn’t mean an impact is expected.</p></section>':''}<section><p>Positions calculated by NASA’s JPL</p></section>`]},
+ list:()=>['This week',`<h2 id="dh" tabindex="-1">All ${N.length} passes</h2><div>${daily.map((d,i)=>d.length?`<p class="eyebrow" style="margin-top:16px">${day(T0+i*DAY)}</p>`+d.map(n=>`<button class="row ${n.time<Date.now()?'past':''}" data-id="${N.indexOf(n)}"><b>${n.short}</b><span class="v">${f1(n.ld)} LD</span><span>${n.pha?'<span class="pha">◆ PHA</span> · ':''}${sz(n)}</span><span>${hm(n.time)} UTC</span></button>`).join(''):'').join('')}</div>`],
+ alert:()=>['Alert level',`<div>${alertHTML()}</div>`],
+ about:()=>['About',`<h2 id="dh" tabindex="-1">About NEO Monitor</h2><p>Positions calculated by NASA’s JPL. ${status}.</p><section><h3>Units</h3><button class="btn" aria-pressed="true">Metric</button> <button class="btn">Imperial</button></section><section><p><a href="#">How alert levels work</a></p><p><a href="#">View on GitHub</a></p><p>Built by <a href="#">Daniel Gonzalez</a></p></section>`]};
+function show(k,n){if(!view)back=document.activeElement;if(k==='one'){if(sel!==n&&ts)setTs(false);sel=n;const p=comp(pos(n.rows,t));aim=Math.atan2(p[0],p[2])}else{if(ts)setTs(false);sel=null}view=k;peek=false;full=k==='list'||k==='about';render();$('body').scrollTop=0;if($('dh'))$('dh').focus({preventScroll:true})}
+function render(){const d=$('drawer');if(view){const[k,h]=content[view]();$('kind').innerHTML=k;$('body').innerHTML=h}$('prev').hidden=$('next').hidden=view!=='one';$('shut').hidden=V==='B'&&!nar&&view==='list';d.classList.toggle('open',!!view&&!peek);d.classList.toggle('full',full);d.classList.toggle('auto',view==='alert');
+ $('peek').hidden=!peek;if($('abar'))$('abar').hidden=peek;if($('dock'))$('dock').hidden=peek;if(sel)$('pk').textContent=sel.short;
+ document.querySelectorAll('#marks i').forEach((i,k)=>i.classList.toggle('sel',N[k]===sel));
+ $('note').innerHTML=ts?'True-scale distances. Earth, Moon and asteroid enlarged.':`<button data-note>${noteOpen?'Space near Earth is stretched so close passes are easier to see. Direction and distance from Earth are correct when read against the rings, but the shapes of paths are not. Select an asteroid to see its path at true scale.':'Distances compressed. Paths look more curved than they are.'}</button>`;layout();tick()}
+function shut(){setTs(false);sel=null;peek=full=false;view=null;if(V==='B'&&!nar){view='list'}render();if(back&&back.isConnected)back.focus({preventScroll:true})}
+function setTs(on){ts=on;zoom=1;if(on){kmFull=Math.max(...sel.rows.map(r=>Math.hypot(r[1],r[2],r[3])),LD*1.05)*1.12;selT=hourly(sel.rows,lin);moonT=hourly(DATA.moon,lin)}}
+
+// ---------- Scene ----------
+let W,Hh,dpr,tx0,ty0,tR,cx=0,cy=0,R=0,aim=null,cv,g;
+function layout(){const C=V==='C';dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;Hh=cv.clientHeight;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(Hh*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr)}
+ const top=C?0:$('top').offsetHeight,bot=C?0:$('bot').offsetHeight,open=view&&!peek;let l=0,r=0,b=bot;
+ if(!C&&!nar){l=372;r=V==='B'?384:open?420:0}if(V==='A'&&nar&&open&&!full)b=Math.max(bot,$('drawer').offsetHeight);
+ const s=document.documentElement.style;s.setProperty('--top',top+'px');s.setProperty('--bot',bot+'px');s.setProperty('--vis',b+'px');s.setProperty('--l',l+'px');s.setProperty('--r',r+'px');
+ const aw=W-l-r,ah=Hh-top-b-34;tx0=l+aw/2;ty0=top+ah/2;tR=Math.max(90,Math.min(ah*.62,aw*(nar?.54:.5)));if(!R){cx=tx0;cy=ty0;R=tR}lim=[l+4,W-r-4]}
+let lim=[0,0];
+const rnd=s=>{s=Math.sin(s*127.1+3.7)*43758.5453;return s-Math.floor(s)},stars=[...Array(420)].map((_,i)=>{const y=rnd(i+100)*2-1,a=rnd(i+900)*6.283,r=Math.sqrt(1-y*y);return[r*Math.cos(a),y,r*Math.sin(a),.25+rnd(i+50)*.6,rnd(i+7)>.93?1.6:1]});
+let acc=0;const land=DATA.land.split(' ').map(s=>{acc+=parseInt(s,36);const y=1-2*(acc+.5)/5200,a=(((acc*137.50776405)%360)-180)*Math.PI/180;return[Math.sqrt(1-y*y),a,y]});
+const RINGS=[[1,'Moon’s distance'],[5,'5×'],[20,'20×'],[60,'60× the Moon’s distance']].map(([d,s])=>({d,s,p:Float32Array.from([...Array(97)].flatMap((_,k)=>[scale(d)*Math.cos(k/96*6.28319),0,scale(d)*Math.sin(k/96*6.28319)]))}));
+let sy,cyw,sp,cph;const vw=(x,y,z)=>{const X=x*cyw-z*sy,Z=x*sy+z*cyw;return[X,y*cph-Z*sp,y*sp+Z*cph]},pr=(x,y,z)=>{const q=vw(x,y,z),k=3.4/(3.4+Math.max(-2.6,-q[2]));return[cx+q[0]*R*zoom*k,cy-q[1]*R*zoom*k,q[2],k]};
+function poly(f,a,b,c,w,al,dash){g.beginPath();for(let i=a;i<=b;i++){const j=i*3,p=pr(f[j],f[j+1],f[j+2]);i>a?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.strokeStyle=c;g.lineWidth=w;g.globalAlpha=al;g.setLineDash(dash||[]);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+const col=n=>n.pha?'#f5a623':'#8fb3bd';
+function draw(){sy=Math.sin(yaw);cyw=Math.cos(yaw);sp=Math.sin(pitch);cph=Math.cos(pitch);g.setTransform(dpr,0,0,dpr,0,0);
+ const gl=g.createRadialGradient(cx,cy,0,cx,cy,R*1.5*zoom);gl.addColorStop(0,'#123244');gl.addColorStop(.5,'#0c1721');gl.addColorStop(1,'#0a0b0f');g.fillStyle=gl;g.fillRect(0,0,W,Hh);
+ const far=Math.max(W,Hh)*.75;g.fillStyle='#cfe6f2';for(const s of stars){const q=vw(s[0],s[1],s[2]);if(q[2]>0)continue;g.globalAlpha=s[3];g.fillRect(W/2+q[0]*far,Hh/2-q[1]*far,s[4],s[4])}g.globalAlpha=1;
+ if(!ts)for(const r of RINGS)poly(r.p,0,96,r.d===1?'#b7bdcb':'#2e7f99',1,r.d===1?.6:.5,r.d===1?null:[2,5]);
+ const hr=Math.min(HOURS,Math.floor((t-T0)/H)),L=ts?[sel]:N,f=ts?lin:comp;
+ if(ts){const m=[];for(let k=0;k<=96;k++)m.push(LD/kmFull*Math.cos(k/96*6.28319),0,LD/kmFull*Math.sin(k/96*6.28319));poly(m,0,96,'#b7bdcb',1,.6)}
+ for(const n of L){const on=n===sel,c=n===near0,v=n.vague?.5:1,P=ts?selT:n.path;poly(P,0,HOURS,col(n),on?2:1,(on?.9:c?.6:sel?.1:.26)*v,on?null:[3,4]);if(hr>0)poly(P,0,hr,col(n),on?2.5:1.3,(on?1:c?.9:sel?.2:.5)*v)}
+ const er=ts?7:.062*R*zoom,gm=(280.46061837+360.98564736629*(t/DAY+2440587.5-2451545))%360*Math.PI/180;
+ const earth=()=>{const h=g.createRadialGradient(cx,cy,er*.9,cx,cy,er*2.1);h.addColorStop(0,'#4fc3dc66');h.addColorStop(1,'#4fc3dc00');g.fillStyle=h;g.beginPath();g.arc(cx,cy,er*2.1,0,7);g.fill();const s=g.createRadialGradient(cx-er*.4,cy-er*.4,er*.1,cx,cy,er);s.addColorStop(0,'#1f6f94');s.addColorStop(1,'#08202f');g.fillStyle=s;g.beginPath();g.arc(cx,cy,er,0,7);g.fill();const ds=Math.max(.9,er/21);g.fillStyle='#a8f0df';for(const[r,a,z]of land){const Y=r*Math.sin(a+gm),q=vw(r*Math.cos(a+gm),-Y*.3978+z*.9175,-(Y*.9175+z*.3978));if(q[2]<.05)continue;g.globalAlpha=.3+q[2]*.7;g.fillRect(cx+q[0]*er-ds/2,cy-q[1]*er-ds/2,ds,ds)}g.globalAlpha=1};
+ const items=[{z:0,f:earth}],mp=pr(...f(pos(DATA.moon,t)));items.push({z:mp[2],f(){g.fillStyle='#d5dae4';g.beginPath();g.arc(mp[0],mp[1],ts?3:4*Math.sqrt(zoom),0,7);g.fill()}});
+ for(const n of L){const w=f(pos(n.rows,t)),p=n.s=pr(...w),b=pr(w[0],0,w[2]);items.push({z:p[2],f(){const on=n===sel||n===near0,r=(3.4+Math.min(4,Math.log10(n.hi/5)*1.6))*(.75+p[3]*.25);if(!ts){g.globalAlpha=on?.55:.16;g.strokeStyle=col(n);g.lineWidth=1;g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(p[0],p[1]);g.stroke()}g.globalAlpha=sel&&!on?.45:n.vague?.6:1;g.fillStyle=col(n);g.beginPath();if(n.pha){const k=r+2;g.moveTo(p[0],p[1]-k);g.lineTo(p[0]+k,p[1]);g.lineTo(p[0],p[1]+k);g.lineTo(p[0]-k,p[1]);g.closePath()}else g.arc(p[0],p[1],r,0,7);g.fill();g.globalAlpha=1}})}
+ items.sort((a,b)=>a.z-b.z).forEach(i=>i.f());
+ g.strokeStyle='#fff';g.lineWidth=2;if(L.includes(near0)){const[x,y]=near0.s,s=14;g.beginPath();for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){g.moveTo(x+a*s,y+b*(s-6));g.lineTo(x+a*s,y+b*s);g.lineTo(x+a*(s-6),y+b*s)}g.stroke()}if(sel){g.beginPath();g.arc(sel.s[0],sel.s[1],sel===near0?21:14,0,7);g.stroke()}
+ const boxes=[[cx-er,cy-er,er*2,er*2],...L.map(n=>[n.s[0]-6,n.s[1]-6,12,12])];
+ const label=(x,y,s,c,bold,force)=>{g.font=`${bold?600:400} 13px "IBM Plex Mono",ui-monospace,Menlo,monospace`;const w=g.measureText(s).width;for(const[dx,dy]of[[24,4],[-w-24,4],[-w/2,-26],[-w/2,36]]){const b=[x+dx-3,y+dy-13,w+6,18];if(b[0]<lim[0]||b[0]+b[2]>lim[1]||(force?boxes.slice(0,1):boxes).some(o=>b[0]<o[0]+o[2]&&o[0]<b[0]+b[2]&&b[1]<o[1]+o[3]&&o[1]<b[1]+b[3]))continue;boxes.push(b);g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#0a0b0f';g.strokeText(s,x+dx,y+dy);g.fillStyle=c;g.fillText(s,x+dx,y+dy);return}};
+ if(sel)label(sel.s[0],sel.s[1],sel.short,'#fff',1,1);if(!ts&&sel!==near0)label(near0.s[0],near0.s[1],`Closest this week · ${near0.short}`,'#fff',1,1);
+ if(!ts){for(const n of phas)if(n!==sel&&n!==near0)label(n.s[0],n.s[1],n.short,'#f5a623');for(const r of RINGS){const p=pr(0,0,scale(r.d));label(p[0],p[1],nar&&r.d===60?'60×':r.s,'#8c93a6')}}else{const p=pr(0,0,LD/kmFull);label(p[0],p[1],'Moon’s orbit','#8c93a6')}}
+
+// ---------- Time ----------
+function tick(){$('t').value=(t-T0)/(T1-T0);$('clock').textContent=isNow?'Now':`${fmt(t,{month:'short',day:'numeric'})} ${hm(t)}${nar?'':' UTC'}`;$('now').classList.toggle('off',isNow);if($('utc'))$('utc').textContent=hm(Date.now());if(sel&&$('o-d')){$('o-d').textContent=f1(Math.hypot(...pos(sel.rows,t))/LD)+' LD';const h=Math.round(Math.abs(sel.time-t)/H),w=h<1?'less than an hour':h<48?`${h} hours`:`${Math.round(h/24)} days`;$('o-when').textContent=t<sel.time?`Passes in ${w}`:`Passed ${w} ago`}}
+const stop=()=>{playing=false;$('play').textContent='Play'};let last=0,sec=0;
+function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(playing){t+=dt*6*H;if(t>=T1){t=T1;stop()}tick()}else if(isNow&&now-sec>1000){sec=now;t=real();tick()}
+ if(aim!==null){const d=Math.atan2(Math.sin(aim-yaw),Math.cos(aim-yaw));yaw+=d*Math.min(1,dt*4);if(Math.abs(d)<.01)aim=null}const k=Math.min(1,dt*8);cx+=(tx0-cx)*k;cy+=(ty0-cy)*k;R+=(tR-R)*k;draw();requestAnimationFrame(frame)}
+
+// ---------- Build and input ----------
+function build(){B.querySelectorAll(':scope > :not(script)').forEach(e=>e.remove());B.insertAdjacentHTML('beforeend',layouts[V]());cv=$('c');g=cv.getContext('2d');R=0;table();
+ $('days').innerHTML=[...Array(7)].map((_,i)=>`<span>${fmt(T0+i*DAY,innerWidth<700?{day:'numeric'}:{weekday:'short',day:'numeric'})}</span>`).join('');$('marks').innerHTML=N.map(n=>`<i class="${n.pha?'p':''}" style="left:${(n.time-T0)/(T1-T0)*100}%"></i>`).join('');
+ const ptr=new Map;let moved=0,pinch=0;
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);moved=ptr.size>1?99:0;pinch=0};
+ cv.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom=Math.min(ts?20:5,Math.max(.6,zoom*d/pinch));pinch=d;return}moved+=Math.hypot(dx,dy);if(moved>6){aim=null;yaw+=dx*.006;pitch=Math.min(1.5,Math.max(-1.5,pitch+dy*.006))}};
+ const up=e=>{if(!ptr.delete(e.pointerId)||ptr.size)return;if(e.type!=='pointerup'||moved>6||ts)return;let b=null,m=30;for(const n of N){const d=Math.hypot(n.s[0]-e.offsetX,n.s[1]-e.offsetY);if(d<m){m=d;b=n}}b?show('one',b):view&&shut()};cv.onpointerup=up;cv.onpointercancel=up;
+ cv.addEventListener('wheel',e=>{if(V==='C'&&!e.ctrlKey&&!e.metaKey)return;e.preventDefault();zoom=Math.min(ts?20:5,Math.max(.6,zoom*Math.exp(-e.deltaY*.0012)))},{passive:false});
+ $('t').oninput=e=>{stop();isNow=false;t=T0+e.target.value*(T1-T0);tick()};
+ $('play').onclick=()=>{if(playing)return stop();if(t>=T1)t=T0;playing=true;isNow=false;$('play').textContent='Pause'};$('now').onclick=()=>{stop();isNow=true;t=real();tick()};
+ $('shut').onclick=shut;const step=k=>show('one',N[(N.indexOf(sel)+k+N.length)%N.length]);$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('pkd').onclick=()=>{peek=false;render()};
+ let gy=null,dragged=false;const bar=document.querySelector('.bar');bar.onpointerdown=e=>{gy=e.clientY;dragged=false};addEventListener('pointerup',e=>{if(gy===null)return;const d=e.clientY-gy;gy=null;if(!(V==='A'&&nar)||Math.abs(d)<30)return;dragged=true;if(d<0)full=true;else if(full&&view==='one')full=false;else return shut();render()});
+ $('grab').onclick=()=>{if(dragged)return;full=!full;render()};
+ if(V==='B'&&!nar&&!view)view='list';render()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.id)show('one',N[d.id]);else if(d.v)show(d.v);else if('tele'in d)$('tele').hidden=!$('tele').hidden;else if('note'in d){noteOpen=!noteOpen;render()}else if('ts'in d){const on=!ts;setTs(on);peek=on&&nar;if(!on&&nar)full=false;render()}else if(b.id==='all'){all=!all;table()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&view)shut()});
+addEventListener('resize',()=>{const n=innerWidth<1100;if(n!==nar){nar=n;B.classList.toggle('nar',nar);view=sel=null;peek=ts=full=false;build()}else layout()});
+build();document.fonts?.ready.then(layout);requestAnimationFrame(frame);window.__show=i=>show('one',N[i]);window.__near=N.indexOf(near0);
+}
+</script></body></html>
