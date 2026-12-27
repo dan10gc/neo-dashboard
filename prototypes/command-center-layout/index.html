@@ -1,27 +1,33 @@
 <!DOCTYPE html>
 <!-- PROTOTYPE, throwaway. Question: what is the command center's page layout on desktop and phone?
-     https://github.com/dan10gc/neo-dashboard/issues/160. Three layouts, switched with ?variant=A|B|C. This file is only the toolbar; the page is app.html. -->
+     https://github.com/dan10gc/neo-dashboard/issues/160. Round 2: Q1 (one screen) and Q2 (half-height sheet on phone) are settled.
+     One open question at a time; only that part of the page changes. Round 1 is the previous commit. -->
 <html lang="en"><head><meta charset="utf-8"><title>Layout prototype</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#3a3f4b;font:14px/1.4 system-ui,sans-serif;color:#111}
-#bar{flex:none;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 12px;background:#ffe9a8}
-#bar button{font:inherit;min-height:34px;min-width:34px;border:1px solid #0005;border-radius:6px;background:#fff;cursor:pointer;padding:0 10px}#bar button[aria-pressed=true]{background:#111;color:#fff}
-#name{font-weight:700;min-width:190px;text-align:center;display:inline-block}#what{flex:1 1 300px;font-size:13px}.g{display:flex;gap:4px;align-items:center}
-#stage{flex:1;min-height:0;display:grid;place-items:center;overflow:auto}iframe{border:0;width:100%;height:100%;background:#0a0b0f;display:block}
-#stage.phone iframe{width:390px;height:844px;border-radius:12px;margin:12px}#stage.short iframe{width:390px;height:664px;border-radius:12px;margin:12px}
-@media(max-width:700px){#sizes,#what{display:none}#bar{padding:4px 8px}#name{min-width:140px}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#3a3f4b;font:14px/1.35 system-ui,sans-serif;color:#111}
+#bar{flex:none;padding:8px 14px;background:#ffe9a8;display:grid;gap:8px}.g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;min-height:34px;border:1px solid #0005;border-radius:6px;background:#fff;color:#111;cursor:pointer;padding:0 12px}button[aria-pressed=true]{background:#111;color:#fff}
+#tabs button{border-radius:20px}#ask{font-size:17px;font-weight:700}#opts button{font-weight:600;min-height:40px}#why{font-size:14px}.push{margin-left:auto}
+#stage{flex:1;min-height:0;display:grid;place-items:center;overflow:auto}iframe{border:0;width:100%;height:100%;background:#0a0b0f;display:block}#stage.phone iframe{width:390px;height:700px;border-radius:12px;margin:8px}
+@media(max-width:700px){#sizes,#why{display:none}#bar{padding:6px 10px;gap:6px}#ask{font-size:14px}#tabs button,#opts button{padding:0 9px;min-height:36px;font-size:13px}#stage.phone iframe{width:100%;height:100%;margin:0;border-radius:0}}
 </style></head><body>
-<div id="bar"><div class="g"><button id="p" aria-label="Previous layout">←</button><span id="name"></span><button id="n" aria-label="Next layout">→</button></div>
-<div class="g" id="sizes"><button data-s="desktop">Desktop</button><button data-s="phone">Phone</button><button data-s="short">Phone with browser bars</button></div>
-<label class="g"><input type="checkbox" id="old"> Old data</label><span id="what"></span></div>
+<div id="bar"><div class="g"><div class="g" id="tabs"></div><div class="g push" id="sizes"><button data-s="desktop">Desktop</button><button data-s="phone">Phone</button><label><input type="checkbox" id="hl" checked> Pink outlines</label></div></div>
+<div id="ask"></div><div class="g"><div class="g" id="opts"></div><span id="why"></span></div></div>
 <div id="stage"><iframe id="f" title="Prototype page"></iframe></div>
 <script>
-const V={A:['Recommended','One screen. Half-height sheet on phone. Telemetry spread over the page. No table or charts. Right side empty until something opens.'],B:['List always open','One screen. Passes always listed on the right. Full-width drawer on phone. Telemetry kept behind a button. No table or charts.'],C:['Scrolling page','The scene is a block at the top of a page that scrolls. Telemetry panel, table, charts and footer all stay.']};
-const $=i=>document.getElementById(i),q=new URLSearchParams(location.search);let v=V[q.get('variant')]?q.get('variant'):'A',s=['phone','short'].includes(q.get('size'))?q.get('size'):'desktop',old=q.get('old')==='1';
-function go(){$('name').textContent=`${v} · ${V[v][0]}`;$('what').textContent=V[v][1];$('old').checked=old;$('stage').className=s;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
- try{history.replaceState(null,'',`?variant=${v}&size=${s}${old?'&old=1':''}`)}catch{}
- const u=`app.html?v=${v}${old?'&old=1':''}`;if($('f').getAttribute('src')!==u)$('f').src=u}
-const step=k=>{const a=Object.keys(V);v=a[(a.indexOf(v)+k+3)%3];go()};
-$('p').onclick=()=>step(-1);$('n').onclick=()=>step(1);$('old').onchange=e=>{old=e.target.checked;go()};$('sizes').onclick=e=>{if(e.target.dataset.s){s=e.target.dataset.s;go()}};
-addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});go();
+const Q={
+q3:{tab:'Q3 Alert on phone',ask:'On a phone, how much of the alert do people see before they tap anything?',size:['phone'],o:[['One-line bar','Level and closest PHA in one line, above the timeline. Tap it for the full card. (chosen)'],['Full card open','The full card covers half the screen on arrival. Close it and it becomes the one-line bar.'],['Short card','A short card stays at the top: level plus one sentence. Tap it for the full card.']]},
+q4:{tab:'Q4 Telemetry',ask:'The old telemetry panel shows five readouts. Where do they go?',size:['desktop','phone'],o:[['Spread out','No panel. Each readout sits where it belongs on the page. (chosen)'],['Behind a button','The panel is kept, but closed. Click “Telemetry” to open it.'],['Always visible','The panel stays open on the right on desktop. On phone it is behind the button, as today.']]},
+q5:{tab:'Q5 Charts',ask:'The list of passes replaces the table. Do the two charts stay too?',size:['desktop','phone'],o:[['Remove them','“All passes” shows only the list. (chosen)'],['Put them above the list','“All passes” starts with both charts, then the list.']]},
+q6:{tab:'Q6 Right side',ask:'On desktop, what is on the right before anyone clicks?',size:['desktop'],o:[['Nothing','The scene gets the space. The list opens from “All passes”. (chosen)'],['The list of passes','The list is always there. Picking an asteroid swaps it for the details.']]},
+q7:{tab:'Q7 Footer',ask:'Where do the credit and links go?',size:['desktop','phone'],o:[['Footer on desktop, ⓘ on phone','A 32px line under the timeline on desktop. On phone they are behind ⓘ.'],['Footer on both','(chosen) The phone gets a footer too. It takes 44px from the scene, so the links are big enough to tap.'],['ⓘ only','No footer anywhere on this page.']]}};
+const $=i=>document.getElementById(i),p=new URLSearchParams(location.search);let ask=Q[p.get('ask')]?p.get('ask'):'q7',size=p.get('size'),pick={};for(const k in Q)pick[k]=Math.min(Q[k].o.length,+p.get(k)||(k==='q7'?2:1));
+function go(){const c=Q[ask];if(!c.size.includes(size))size=c.size[0];const small=innerWidth<=700;
+ $('tabs').innerHTML=Object.entries(Q).map(([k,x])=>`<button data-q="${k}" aria-pressed="${k===ask}">${x.tab}</button>`).join('');$('ask').textContent=c.ask+(small&&ask==='q6'?' (open this one on a computer)':'');
+ $('opts').innerHTML=c.o.map((x,i)=>`<button data-o="${i+1}" aria-pressed="${pick[ask]===i+1}">${'abc'[i]}) ${x[0]}</button>`).join('');$('why').textContent=c.o[pick[ask]-1][1];
+ document.querySelectorAll('[data-s]').forEach(b=>{b.hidden=!c.size.includes(b.dataset.s);b.setAttribute('aria-pressed',b.dataset.s===size)});$('stage').className=size;
+ try{history.replaceState(null,'',`?ask=${ask}&${ask}=${pick[ask]}&size=${size}`)}catch{}
+ // Only the current question varies. The others stay on the chosen option.
+ const u=`app.html?ask=${ask}&${ask}=${pick[ask]}${ask==='q7'?'':'&q7=2'}${$('hl').checked?'':'&hl=0'}`;if($('f').getAttribute('src')!==u)$('f').src=u}
+document.addEventListener('click',e=>{const d=e.target.dataset;if(d.q)ask=d.q;else if(d.o)pick[ask]=+d.o;else if(d.s)size=d.s;else return;go()});$('hl').onchange=go;go();
 </script></body></html>
