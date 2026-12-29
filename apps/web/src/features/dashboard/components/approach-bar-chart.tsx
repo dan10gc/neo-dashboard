@@ -14,8 +14,6 @@ import { DESKTOP_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { DATE_WITH_WEEKDAY, formatUtcDate } from "@/lib/dates";
 import type { AsteroidCountByDate } from "@/lib/transformers/transformers";
 
-import { useChartTracking } from "../hooks/useChartTracking";
-
 import { AXIS_STYLE, AXIS_TICK } from "./chart-axis";
 import { ChartContainer } from "./chart-container";
 
@@ -26,7 +24,6 @@ interface ApproachBarChartProps {
 
 export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
   const headingId = useId();
-  const tracking = useChartTracking("approaches_bar");
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
   const hasData = data.length > 0;
@@ -49,7 +46,6 @@ export const ApproachBarChart = ({ data }: ApproachBarChartProps) => {
             <BarChart
               data={data}
               margin={{ top: 5, right: 0, bottom: 0, left: 0 }}
-              {...tracking}
             >
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis

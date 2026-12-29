@@ -38,46 +38,6 @@ describe("analytics", () => {
       expect(posthog.capture).toHaveBeenCalledTimes(1);
     });
 
-    it("should track asteroid_clicked event with all required properties", () => {
-      trackEvent("asteroid_clicked", {
-        asteroid_id: "2000433",
-        asteroid_name: "433 Eros",
-        source: "table",
-        is_hazardous: false,
-      });
-
-      expect(posthog.capture).toHaveBeenCalledWith("asteroid_clicked", {
-        asteroid_id: "2000433",
-        asteroid_name: "433 Eros",
-        source: "table",
-        is_hazardous: false,
-      });
-    });
-
-    it("should track asteroid_table_sorted event", () => {
-      trackEvent("asteroid_table_sorted", {
-        column: "diameter",
-        direction: "desc",
-      });
-
-      expect(posthog.capture).toHaveBeenCalledWith("asteroid_table_sorted", {
-        column: "diameter",
-        direction: "desc",
-      });
-    });
-
-    it("should track chart_interaction event", () => {
-      trackEvent("chart_interaction", {
-        chart_type: "size_velocity_scatter",
-        interaction_type: "hover",
-      });
-
-      expect(posthog.capture).toHaveBeenCalledWith("chart_interaction", {
-        chart_type: "size_velocity_scatter",
-        interaction_type: "hover",
-      });
-    });
-
     it("should track settings_opened event", () => {
       trackEvent("settings_opened", { section: "privacy" });
 
@@ -155,26 +115,10 @@ describe("analytics", () => {
 
     it("should handle multiple consecutive event tracking calls", () => {
       trackEvent("dashboard_viewed", { is_first_visit: true });
-      trackEvent("asteroid_clicked", {
-        asteroid_id: "123",
-        asteroid_name: "Test",
-        source: "table",
-      });
+      trackEvent("theme_changed", { new_theme: "dark" });
       trackEvent("settings_opened", { section: "main" });
 
       expect(posthog.capture).toHaveBeenCalledTimes(3);
-    });
-
-    it("should track asteroid_table_filtered event", () => {
-      trackEvent("asteroid_table_filtered", {
-        filter_type: "is_hazardous",
-        filter_value: true,
-      });
-
-      expect(posthog.capture).toHaveBeenCalledWith("asteroid_table_filtered", {
-        filter_type: "is_hazardous",
-        filter_value: true,
-      });
     });
 
     it("should track contributing_factors_expanded event", () => {
