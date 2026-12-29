@@ -30,3 +30,8 @@ export async function getWeek(): Promise<CloseApproaches> {
   }
   return response.json();
 }
+
+export async function clearSavedWeek() {
+  const { keys } = await env.SAVED_WEEK.list();
+  await Promise.all(keys.map(({ name }) => env.SAVED_WEEK.delete(name)));
+}

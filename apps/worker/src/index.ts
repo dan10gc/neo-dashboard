@@ -1,5 +1,5 @@
 import { closeApproaches } from "./api.ts";
-import type { Env } from "./env.ts";
+import { type Env, usesJpl } from "./env.ts";
 import { refreshSavedWeek } from "./hourly-job.ts";
 
 function notFound() {
@@ -31,6 +31,6 @@ export default {
   fetch: route,
 
   async scheduled(_controller, env) {
-    if (env.DATA_SOURCE === "jpl") await refreshSavedWeek(env);
+    if (usesJpl(env)) await refreshSavedWeek(env);
   },
 } satisfies ExportedHandler<Env>;

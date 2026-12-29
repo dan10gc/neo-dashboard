@@ -1,6 +1,9 @@
 export interface Env {
   ASSETS: Fetcher;
   SAVED_WEEK: KVNamespace;
-  /** Only "jpl" may send requests to JPL. Anything else uses saved data */
-  DATA_SOURCE: string;
+  /** "saved" is the example response in the repo, not the week in SAVED_WEEK */
+  DATA_SOURCE: "jpl" | "saved";
 }
+
+/** Only the deployed Worker may. Anything else answers with the example week */
+export const usesJpl = (env: Env) => env.DATA_SOURCE === "jpl";

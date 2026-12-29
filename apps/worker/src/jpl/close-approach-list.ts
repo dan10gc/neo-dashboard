@@ -75,12 +75,12 @@ function parseRow(fields: unknown[], row: unknown[]): ListedPass {
 
 function parseList(body: unknown): ListedPass[] {
   const { count, fields, data } = (body ?? {}) as Record<string, unknown>;
-  // An empty list may come without fields and data
-  if (Number(count) === 0 && count !== null) return [];
+  // JPL may leave out fields and data when nothing matches. Not confirmed yet
+  if (String(count) === "0" && data === undefined) return [];
   if (!Array.isArray(fields) || !Array.isArray(data)) {
     throw unexpected("no fields or data");
   }
-  if (data.length !== Number(count)) {
+  if (String(data.length) !== String(count)) {
     throw unexpected(`${data.length} rows, but a count of ${count}`);
   }
   return data.map((row) => parseRow(fields, row));

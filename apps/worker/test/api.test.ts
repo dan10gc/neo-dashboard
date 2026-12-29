@@ -1,17 +1,17 @@
 import { env, exports } from "cloudflare:workers";
 
 import type { CloseApproaches } from "@neo-monitor/close-approaches";
-import savedWeek from "@neo-monitor/close-approaches/saved";
+import exampleWeek from "@neo-monitor/close-approaches/saved";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import worker from "../src/index.ts";
 
 import { fakeJpl } from "./fake-jpl.ts";
-import { API, runJob } from "./worker.ts";
+import { API, clearSavedWeek, runJob } from "./worker.ts";
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-  await env.SAVED_WEEK.delete("week");
+  await clearSavedWeek();
 });
 
 afterEach(() => {
@@ -93,7 +93,7 @@ describe("with saved data instead of JPL", () => {
     expect(
       week.passes.find((pass) => pass.designation === "2026 YP"),
     ).toMatchObject({ closestAt: "2027-03-11T10:04:07.000Z" });
-    expect(savedWeek.start).toBe("2026-12-26");
+    expect(exampleWeek.start).toBe("2026-12-26");
   });
 });
 

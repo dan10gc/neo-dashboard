@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeJpl, savedRow } from "./fake-jpl.ts";
 import phaList from "./fixtures/jpl/jpl-cad-2026-12-26-pha.json";
 import passList from "./fixtures/jpl/jpl-cad-2026-12-26.json";
-import { getWeek, runJob } from "./worker.ts";
+import { clearSavedWeek, getWeek, runJob } from "./worker.ts";
 
 const SAVED_AT = "2026-12-26T17:00:00.000Z";
 
@@ -14,7 +14,7 @@ let jpl: ReturnType<typeof fakeJpl>;
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   jpl = fakeJpl();
-  await env.SAVED_WEEK.delete("week");
+  await clearSavedWeek();
 });
 
 afterEach(() => {
@@ -287,14 +287,36 @@ describe("when a request fails", () => {
   });
 });
 
-it("accepts a week with no PHAs", async () => {
-  jpl.reply("phas", () =>
-    Response.json({ signature: passList.signature, count: 0 }),
-  );
+describe("the PHA list", () => {
+  const { signature, fields } = passList;
 
-  await runJob(SAVED_AT);
+  // No empty list has been saved from JPL, so both likely forms must work
+  it.each([
+    ["with", { signature, count: 0, fields, data: [] }],
+    ["without", { signature, count: 0 }],
+  ])("can be empty, %s its columns", async (_, body) => {
+    jpl.reply("phas", () => Response.json(body));
 
-  const { passes } = await getWeek();
-  expect(passes).toHaveLength(34);
-  expect(passes.some((pass) => pass.isPha)).toBe(false);
+    await runJob(SAVED_AT);
+
+    expect(jpl.requests).toHaveLength(2);
+    const { passes } = await getWeek();
+    expect(passes).toHaveLength(34);
+    expect(passes.some((pass) => pass.isPha)).toBe(false);
+  });
+
+  // Read as empty, these would clear every PHA flag
+  it.each([
+    ["rows despite a count of 0", { ...phaList, count: 0 }],
+    ["a blank count", { signature, count: "" }],
+    ["no count", { signature }],
+  ])("isn't taken as empty when it has %s", async (_, body) => {
+    jpl.reply("phas", () => Response.json(body));
+
+    await runJob(SAVED_AT);
+
+    expect(jpl.requests).toHaveLength(3);
+    const { passes } = await getWeek();
+    expect(passes.filter((pass) => pass.isPha)).toHaveLength(2);
+  });
 });
