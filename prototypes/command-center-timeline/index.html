@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: how do the timeline and far-out passes behave?
+     https://github.com/dan10gc/neo-dashboard/issues/172. One question per tab, on the layout chosen in #160.
+     Real JPL positions, week of Dec 26, 2026. "Now" is set to the first day, because the tracking window always starts today. -->
+<html lang="en"><head><meta charset="utf-8"><title>Timeline prototype</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#3a3f4b;font:14px/1.35 system-ui,sans-serif;color:#111}
+#bar{flex:none;padding:8px 14px;background:#ffe9a8;display:grid;gap:8px}.g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;min-height:34px;border:1px solid #0005;border-radius:6px;background:#fff;color:#111;cursor:pointer;padding:0 12px}button[aria-pressed=true]{background:#111;color:#fff}
+#tabs button{border-radius:20px}#ask{font-size:17px;font-weight:700}#opts button{font-weight:600;min-height:40px}.push{margin-left:auto}#say{font:600 13px ui-monospace,Menlo,monospace}
+#stage{flex:1;min-height:0;display:grid;place-items:center;overflow:auto}iframe{border:0;width:100%;height:100%;background:#0a0b0f;display:block}#stage.phone iframe{width:390px;height:700px;border-radius:12px;margin:8px}
+@media(max-width:700px){#sizes,#why{display:none}#bar{padding:6px 10px;gap:6px}#ask{font-size:14px}#tabs button,#opts button{padding:0 9px;min-height:36px;font-size:13px}#stage.phone iframe{width:100%;height:100%;margin:0;border-radius:0}}
+</style></head><body>
+<div id="bar"><div class="g"><div class="g" id="tabs"></div><div class="g push" id="sizes"><button data-s="desktop">Desktop</button><button data-s="phone">Phone</button></div></div>
+<div class="g"><span id="ask"></span><span class="push" id="say"></span></div><div class="g"><div class="g" id="opts"></div><span id="why"></span></div></div>
+<div id="stage"><iframe id="f" title="Prototype page"></iframe></div>
+<script>
+const Q={
+speed:{tab:'1 Speed',ask:'Press Play. How fast should the week go by?',d:2,o:[['3 hours per second','The week takes 56 seconds.'],['6 hours per second','The week takes 28 seconds.'],['12 hours per second','The week takes 14 seconds.']]},
+end:{tab:'2 End of week',ask:'Drag near the end, then press Play. What happens when it runs out?',d:1,o:[['Stop there','It stays on the last moment and the button says “Replay”.'],['Loop','It jumps to the start and keeps playing until paused.'],['Go back to Now','It waits 1.5 seconds, then returns to the present.']]},
+step:{tab:'3 Keyboard',ask:'Click the timeline, then use the ← → keys. How far should one press move?',d:1,o:[['1 hour','Page Up and Page Down move a day.'],['6 hours','Page Up and Page Down move a day.'],['To the next pass','Jumps between closest approaches. Page Up and Page Down move a day.']]},
+snap:{tab:'4 Snapping',ask:'Drag the timeline. Should it stick to anything?',d:4,o:[['Nothing','Any minute, such as 10:43.'],['Whole hours','Always lands on the hour.'],['Passes','Sticks to a marker when close to it, otherwise whole hours.'],['Whole hours, plus a button','Select an asteroid: its details have “Go to closest approach”.']]},
+far:{tab:'5 Far-out passes',ask:'Rotate the scene. How should the crowded outer edge look?',d:2,o:[['Same as the rest','Every pass has its full-size dot and path.'],['Quieter','Past 40 LD: small, dim dots, with the path shown only when selected. PHAs stay full strength.'],['Grouped','Dots that overlap become one circle with a number. Tap it to choose.']]},
+tap:{tab:'6 Tapping',ask:'Tap where dots are close together. Which one opens?',d:2,o:[['The nearest','Always opens one straight away.'],['Ask when unclear','If several are within reach, a short list asks which one.']]}};
+const $=i=>document.getElementById(i),p=new URLSearchParams(location.search);let ask=Q[p.get('ask')]?p.get('ask'):'speed',size=p.get('size')==='phone'||innerWidth<=700?'phone':'desktop',pick={};for(const k in Q)pick[k]=Math.min(Q[k].o.length,+p.get(k)||Q[k].d);
+function go(){const c=Q[ask];
+ $('tabs').innerHTML=Object.entries(Q).map(([k,x])=>`<button data-q="${k}" aria-pressed="${k===ask}">${x.tab}</button>`).join('');$('ask').textContent=c.ask;
+ $('opts').innerHTML=c.o.map((x,i)=>`<button data-o="${i+1}" aria-pressed="${pick[ask]===i+1}">${'abcd'[i]}) ${x[0]}${c.d===i+1?' ★':''}</button>`).join('');$('why').textContent=c.o[pick[ask]-1][1]+(pick[ask]===c.d?' (★ Claude’s pick)':'');
+ document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===size));$('stage').className=size;
+ history.replaceState(null,'','?'+new URLSearchParams({ask,size,...pick}));$('f').contentWindow.postMessage({set:pick},'*')}
+document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.q)ask=d.q;if(d.o)pick[ask]=+d.o;if(d.s)size=d.s;go()});
+addEventListener('message',e=>{if(e.data?.say)$('say').textContent=(e.data.playing?'▶ ':'')+e.data.say});
+$('f').src='app.html?'+new URLSearchParams(pick);go();
+</script></body></html>
