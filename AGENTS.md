@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc
 
 ## Project Overview
 
-NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's NeoWs API. It consists of a React 19 web app for visualization and an Express API server for backend services including special events management via Server-Sent Events (SSE).
+NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's NeoWs API. It has one app, a React 19 web app for visualization.
 
 **Live Demo**: https://neomonitor.app/
 
@@ -16,7 +16,6 @@ NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's
 # Development
 npm run dev              # Run all apps in dev mode
 npm run dev:web          # Web app only (http://localhost:5173)
-npm run dev:server       # Server only (http://localhost:3001)
 
 # Mock API mode (web only)
 cd apps/web && npm run dev:mock
@@ -24,7 +23,6 @@ cd apps/web && npm run dev:mock
 # Building
 npm run build            # Build all apps
 npm run build:web        # Web app only
-npm run build:server     # Server only
 
 # Testing
 npm run test             # Run tests across all apps
@@ -38,19 +36,6 @@ npm run lint
 # Storybook
 npm run storybook        # Run Storybook on port 6006
 npm run build-storybook  # Build static Storybook
-```
-
-### Server-Specific Commands
-
-```bash
-cd apps/server
-
-# Database operations (Drizzle ORM)
-npm run db:generate      # Generate migrations from schema
-npm run db:migrate       # Run migrations
-npm run db:push          # Push schema to database
-npm run db:push:force    # Force push schema (use with caution)
-npm run db:studio        # Open Drizzle Studio
 ```
 
 ## Environment Setup
@@ -70,28 +55,12 @@ Optional for MSW mocking:
 VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 ```
 
-### Server App (.env)
-
-Required environment variables in `apps/server/.env`:
-
-```env
-PORT=3001
-NODE_ENV=development
-DATABASE_URL=postgresql://...                      # PostgreSQL connection string
-GITHUB_TOKEN=your_github_token                     # For fetching events from GitHub
-SENTRY_DSN=your-sentry-dsn                         # Error monitoring
-SENTRY_ENVIRONMENT=development
-POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
-```
-
 ## Architecture
 
 ### Monorepo Structure
 
 - **apps/web**: React 19 + Vite SPA with NASA NEO data visualization
-- **apps/server**: Express 5 API with PostgreSQL (Drizzle ORM), SSE for real-time events
-- **packages/shared**: Shared TypeScript types between web and server
-- **packages/typescript-config**: Shared TS configs (base.json, react.json, node.json)
+- **packages/typescript-config**: Shared TS configs (base.json, react.json)
 - **packages/eslint-config**: Shared ESLint configuration
 
 ### Web App Architecture
@@ -119,7 +88,7 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
 4. **Testing Strategy**:
    - **100% coverage** on business-critical transformers (`src/lib/transformers/`)
    - Web tests run in headless Chromium through Vitest browser mode, not jsdom
-   - Mock Service Worker (MSW) for API mocking, including SSE (handlers in `src/test/mocks/`)
+   - Mock Service Worker (MSW) for API mocking (handlers in `src/test/mocks/`)
    - To test a failed chunk, fail its request with MSW: a `vi.mock` factory that throws doesn't work in browser mode
    - Test fixtures in `src/test/fixtures/` with realistic NASA data
    - Run tests with `npm test` or `npm run test:ui` for Vitest UI
@@ -134,36 +103,6 @@ POSTHOG_API_KEY=your_posthog_key                   # Server-side analytics
 6. **Units**:
    - One metric/imperial choice changes size and speed on the whole page. Read it with `useUnitSystem`, and format with `formatSize` and `formatSpeed` from `src/lib/units.ts`
    - Data stays in metric until it is shown. Miss distances are always in LD, with AU below them on desktop
-
-### Server App Architecture
-
-**Tech Stack**: Express 5, PostgreSQL, Drizzle ORM, Sentry monitoring
-
-**Key Features**:
-
-1. **Database Schema** (`src/db/schema.ts`):
-   - `special_events` table for tracking significant space events
-   - Uses Drizzle ORM with TypeScript types
-   - Migrations managed via drizzle-kit
-
-2. **Real-time Events**:
-   - Server-Sent Events (SSE) via `src/services/sse-manager.js`
-   - Special events streamed to connected web clients
-   - Event sources include GitHub, automated systems, and admin API
-
-3. **API Routes**:
-   - `/health` - Health check with SSE client stats
-   - `/api/status` - API status and version
-   - `/api/events` - Public events endpoints (SSE connection)
-   - `/api/admin/events` - Admin endpoints for event management
-
-4. **Error Monitoring**: Sentry integration with performance profiling
-
-### Shared Package
-
-Located in `packages/shared/src/`, exports shared TypeScript types:
-- Special events types and metadata
-- Used by both web and server apps
 
 ## Important Notes
 
@@ -202,11 +141,6 @@ Located in `packages/shared/src/`, exports shared TypeScript types:
    - Define event type in `AnalyticsEvents` type (`src/lib/analytics.ts`)
    - Use `trackEvent('event_name', { properties })` for type safety
 
-4. **Database changes**:
-   - Update schema in `apps/server/src/db/schema.ts`
-   - Run `npm run db:generate` to create migration
-   - Run `npm run db:push` to apply (or `db:push:force` for development)
-
 ## Deployment
 
 **Platform**: Render (see `render.yaml`)
@@ -215,11 +149,6 @@ Located in `packages/shared/src/`, exports shared TypeScript types:
 - Build: `npm install && npm run build:web`
 - Publish: `apps/web/dist`
 - Requires `VITE_NASA_API_KEY` environment variable
-
-**Server** (Web Service):
-- Build: `npm install && npm run build:server`
-- Start: `npm run start --filter=server`
-- Requires database URL and other server environment variables
 
 ## Agent skills
 

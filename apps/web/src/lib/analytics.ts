@@ -44,19 +44,7 @@ export type AnalyticsEvents = {
     interaction_type: 'hover' | 'click';
   };
 
-  // Special event banner events
-  special_event_expanded: {
-    event_id: string;
-    event_type: string;
-    event_name: string;
-    priority: string;
-  };
-
-  special_event_dismissed: {
-    event_id: string;
-    event_type: string;
-  };
-
+  // Alert card events
   contributing_factors_expanded: {
     alert_level: string;
     alert_score: number;

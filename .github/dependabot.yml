@@ -45,33 +45,6 @@ updates:
           - "@radix-ui/*"
           - "tailwindcss"
 
-  # Server app dependencies
-  - package-ecosystem: "npm"
-    directory: "/apps/server"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 10
-    groups:
-      security-monitoring:
-        patterns:
-          - "@sentry/*"
-      express-ecosystem:
-        patterns:
-          - "express*"
-          - "@types/express*"
-          - "cors"
-          - "@types/cors"
-      database:
-        patterns:
-          - "drizzle*"
-          - "postgres"
-          - "pg"
-          - "@types/pg"
-      analytics:
-        patterns:
-          - "posthog*"
-
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"

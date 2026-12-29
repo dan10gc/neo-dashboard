@@ -7,17 +7,12 @@
  *
  * The state comes from the browser, not the app, so one script gives the same
  * inputs to any branch, including branches older than this file.
- *
- * Needs Node 22.18 or later, which can import the TypeScript fixture.
  */
 import { readFileSync } from "node:fs";
-
-import { mockSpecialEvent3 } from "../../src/test/fixtures/specialEvents.ts";
 
 /** The first day of the fixture week, with some passes over and most to come */
 const NOW = Date.parse("2026-12-21T15:00:00Z");
 const MINUTE_MS = 60 * 1000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
 
 const week = JSON.parse(
   readFileSync(
@@ -39,19 +34,11 @@ const weekWithoutPhas = {
   ),
 };
 
-// The fixture's date is in the past, which hides the banner's countdown
-const upcomingPhaEvent = {
-  ...mockSpecialEvent3,
-  eventTimestamp: NOW + 2 * DAY_MS,
-  eventDate: new Date(NOW + 2 * DAY_MS).toISOString(),
-};
-
 /**
  * - `feed`: NASA's response, or "error" (HTTP 500), "pending" (never answers) or
  *   "offline" (the browser loses its connection)
  * - `laterMs`: moves the clock this far forward once the feed has loaded
  * - `refetch`: then makes the app refetch, which fails
- * - `events`: the active special events
  */
 const scenarios = {
   week: { feed: week },
@@ -61,13 +48,12 @@ const scenarios = {
   "failed-refresh": { feed: week, laterMs: 10 * MINUTE_MS, refetch: true },
   "delayed-data": { feed: week, laterMs: 3 * 60 * MINUTE_MS },
   loading: { feed: "pending" },
-  "event-banner": { feed: week, events: [upcomingPhaEvent] },
   // Also needs a blocked chunk, which only agent-browser can do. See the doc
   "failed-section": { feed: week },
 };
 
 /** Runs in the page before the app. It can't use anything outside itself. */
-function setUpPage({ now, feed, laterMs = 0, refetch = false, events = [] }) {
+function setUpPage({ now, feed, laterMs = 0, refetch = false }) {
   // The clock stands still, so before and after show the same times
   const RealDate = Date;
   window.Date = new Proxy(RealDate, {
@@ -108,19 +94,6 @@ function setUpPage({ now, feed, laterMs = 0, refetch = false, events = [] }) {
     if (url.origin === location.origin) return realFetch(input, init);
     // Nothing else gets through, so PostHog can't turn a feature flag on
     throw new TypeError(`Blocked by the screenshot scenario: ${url.origin}`);
-  };
-
-  window.EventSource = class extends EventTarget {
-    constructor() {
-      super();
-      setTimeout(() => {
-        this.onopen?.(new Event("open"));
-        this.dispatchEvent(
-          new MessageEvent("event:batch", { data: JSON.stringify(events) })
-        );
-      });
-    }
-    close() {}
   };
 
   document.addEventListener("DOMContentLoaded", () => {

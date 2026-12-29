@@ -78,22 +78,6 @@ describe("analytics", () => {
       });
     });
 
-    it("should track special_event_expanded event", () => {
-      trackEvent("special_event_expanded", {
-        event_id: "event-123",
-        event_type: "solar_flare",
-        event_name: "X-Class Solar Flare",
-        priority: "high",
-      });
-
-      expect(posthog.capture).toHaveBeenCalledWith("special_event_expanded", {
-        event_id: "event-123",
-        event_type: "solar_flare",
-        event_name: "X-Class Solar Flare",
-        priority: "high",
-      });
-    });
-
     it("should track settings_opened event", () => {
       trackEvent("settings_opened", { section: "privacy" });
 
@@ -190,18 +174,6 @@ describe("analytics", () => {
       expect(posthog.capture).toHaveBeenCalledWith("asteroid_table_filtered", {
         filter_type: "is_hazardous",
         filter_value: true,
-      });
-    });
-
-    it("should track special_event_dismissed event", () => {
-      trackEvent("special_event_dismissed", {
-        event_id: "event-456",
-        event_type: "asteroid_flyby",
-      });
-
-      expect(posthog.capture).toHaveBeenCalledWith("special_event_dismissed", {
-        event_id: "event-456",
-        event_type: "asteroid_flyby",
       });
     });
 

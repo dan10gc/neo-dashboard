@@ -10,12 +10,10 @@ import {
   setTimeZone,
 } from "@/test/browser-settings";
 import {
-  mockActiveEvents,
   refetchNeoData,
   renderWithQueryClient,
   setupDashboardTests,
 } from "@/test/dashboard";
-import { mockSpecialEvent1 } from "@/test/fixtures/specialEvents";
 import { worker } from "@/test/mocks/browser";
 import { failingNeoFeed, mockNeoFeed } from "@/test/mocks/neo-feed";
 
@@ -196,22 +194,6 @@ describe("Dashboard dates", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent(
       /Showing data from Dec 19, 23:50/
-    );
-  });
-
-  it("use the UTC day for special events", async () => {
-    await setTimeZone("America/Los_Angeles");
-    vi.setSystemTime(new Date("2026-12-19T15:42:00-08:00"));
-    mockActiveEvents([
-      { ...mockSpecialEvent1, eventDate: "2026-12-21T00:00:00.000Z" },
-    ]);
-
-    await renderRoute();
-    await screen.findByText(mockSpecialEvent1.name);
-    fireEvent.click(screen.getByRole("button", { name: "Expand details" }));
-
-    expect(screen.getByText("Event Date").parentElement).toHaveTextContent(
-      "Dec 21, 2026"
     );
   });
 });

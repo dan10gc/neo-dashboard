@@ -15,11 +15,7 @@ import {
   setLanguage,
   setReducedMotion,
 } from "@/test/browser-settings";
-import {
-  API_URL,
-  refetchNeoData,
-  setupDashboardTests,
-} from "@/test/dashboard";
+import { refetchNeoData, setupDashboardTests } from "@/test/dashboard";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
 import { worker } from "@/test/mocks/browser";
 import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
@@ -183,16 +179,6 @@ describe("App header", () => {
       await waitFor(() =>
         expect(readout("Status")).toHaveTextContent("LIVE · just now")
       );
-    });
-
-    it("stays LIVE without the special events connection", async () => {
-      worker.use(
-        http.get(`${API_URL}/api/events/stream`, () => HttpResponse.error())
-      );
-      await renderLoadedApp();
-
-      expect(readout("Status")).toHaveTextContent("LIVE");
-      expect(document.body).not.toHaveTextContent("OFFLINE");
     });
   });
 

@@ -31,7 +31,6 @@ Dan checks the result by eye before the PR is marked ready.
 | `failed-refresh` | The refresh notice, over data from 10 minutes ago |
 | `delayed-data` | Data that is 3 hours old, with no error |
 | `loading` | The loading placeholders |
-| `event-banner` | A special event for a PHA |
 | `failed-section` | "This section couldn't load". Needs the extra command below |
 
 1. Check out the base in a separate worktree, and serve it and your branch on different ports: `cd apps/web && npx vite --port <port> --strictPort`. The dev server turns Sky Watch on. For a base from before #139, start the server with `VITE_FEATURE_SKY_WATCH=true`. To turn it off, use `VITE_FEATURE_SKY_WATCH=false`.
