@@ -20,30 +20,6 @@ export type AnalyticsEvents = {
     is_first_visit?: boolean;
   };
 
-  // Asteroid interaction events
-  asteroid_clicked: {
-    asteroid_id: string;
-    asteroid_name: string;
-    source: 'table' | 'watchlist' | 'chart';
-    is_hazardous?: boolean;
-  };
-
-  asteroid_table_sorted: {
-    column: string;
-    direction: 'asc' | 'desc';
-  };
-
-  asteroid_table_filtered: {
-    filter_type: string;
-    filter_value: string | number | boolean;
-  };
-
-  // Chart events
-  chart_interaction: {
-    chart_type: 'approaches_bar' | 'size_velocity_scatter';
-    interaction_type: 'hover' | 'click';
-  };
-
   // Alert card events
   contributing_factors_expanded: {
     alert_level: string;

@@ -95,6 +95,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - Run tests with `npm test` or `npm run test:ui` for Vitest UI
    - Every Storybook story also runs as a test, in `npm test` and in CI. A crash or an accessibility problem fails it (`a11y.test: "error"` in `.storybook/preview.tsx`)
    - Stories cover how each state looks. Page tests cover behavior
+   - The table and both charts are tested by themselves, beside their code. Render them with `renderSection` from `src/test/section.tsx`, not through the page
    - `.storybook/preview.tsx` already gives stories a router, a query client and PostHog. Don't add a second router
 
 5. **Analytics**:

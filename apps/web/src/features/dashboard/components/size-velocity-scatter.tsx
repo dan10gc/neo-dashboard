@@ -23,8 +23,6 @@ import {
   formatSpeed,
 } from "@/lib/units";
 
-import { useChartTracking } from "../hooks/useChartTracking";
-
 import { AXIS_STYLE, AXIS_TICK } from "./chart-axis";
 import { ChartContainer } from "./chart-container";
 
@@ -88,7 +86,6 @@ export const SizeVelocityScatter = ({
   approaches,
 }: SizeVelocityScatterProps) => {
   const headingId = useId();
-  const tracking = useChartTracking("size_velocity_scatter");
   const { unitSystem } = useUnitSystem();
 
   // The log scale has no place for a size of 0
@@ -109,11 +106,9 @@ export const SizeVelocityScatter = ({
 
       {plotted.length > 0 ? (
         <>
-          <div {...tracking}>
-            <ChartContainer height={HEIGHT}>
-              <Plot approaches={plotted} unitSystem={unitSystem} />
-            </ChartContainer>
-          </div>
+          <ChartContainer height={HEIGHT}>
+            <Plot approaches={plotted} unitSystem={unitSystem} />
+          </ChartContainer>
           <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 text-xs text-muted-foreground lg:text-sm">
             <p>Speed, {SPEED_UNITS[unitSystem]} ↑ · Diameter →</p>
             <Legend />

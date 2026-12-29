@@ -1,53 +1,37 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import posthog from "posthog-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import * as analytics from "@/lib/analytics";
-import { DESKTOP, MOBILE, renderApp } from "@/test/app";
-import { setupDashboardTests } from "@/test/dashboard";
+import { getCloseApproaches } from "@/lib/transformers/transformers";
+import type { UnitSystem } from "@/lib/units";
+import { DESKTOP, MOBILE } from "@/test/app";
+import { axisLabels, axisTicks, findChart } from "@/test/charts";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
-import { worker } from "@/test/mocks/browser";
-import { NASA_FEED_URL } from "@/test/mocks/neo-feed";
-import type { NearEarthObject, NeoFeedResponse } from "@/types/neo";
+import { renderSection } from "@/test/section";
+
+import { SizeVelocityScatter } from "./size-velocity-scatter";
 
 const AMBER = "rgb(245, 166, 35)";
 const TEAL_GREY = "rgb(94, 138, 150)";
 
-const mockFeed = (response: NeoFeedResponse) =>
-  worker.use(http.get(NASA_FEED_URL, () => HttpResponse.json(response)));
-
-/** The week with every object changed */
-const weekWith = (
-  change: (neo: NearEarthObject) => NearEarthObject
-): NeoFeedResponse => ({
-  ...mockNeoWeekResponse,
-  near_earth_objects: Object.fromEntries(
-    Object.entries(mockNeoWeekResponse.near_earth_objects).map(
-      ([date, neos]) => [date, neos.map(change)]
-    )
-  ),
-});
+const week = getCloseApproaches(mockNeoWeekResponse);
 
 /** The week with some objects' diameters changed, by name, in meters */
 const weekWithSizes = (sizes: Record<string, number>) =>
-  weekWith((neo) =>
-    neo.name in sizes
-      ? {
-          ...neo,
-          estimated_diameter: {
-            ...neo.estimated_diameter,
-            meters: {
-              estimated_diameter_min: sizes[neo.name] / Math.sqrt(5),
-              estimated_diameter_max: sizes[neo.name],
-            },
-          },
-        }
-      : neo
-  );
+  week.map((pass) => ({
+    ...pass,
+    diameter: sizes[pass.name] ?? pass.diameter,
+  }));
 
-const findSection = () =>
-  screen.findByRole("region", { name: "Size vs. speed" });
+/** Renders the chart, and returns its card */
+const renderChart = (approaches = week, unitSystem?: UnitSystem) => {
+  renderSection(<SizeVelocityScatter approaches={approaches} />, {
+    isHalfWidth: true,
+    unitSystem,
+  });
+  return screen.getByRole("region", { name: "Size vs. speed" });
+};
 
 const queryPoints = (section: HTMLElement) => [
   ...section.querySelectorAll<SVGElement>(
@@ -55,22 +39,11 @@ const queryPoints = (section: HTMLElement) => [
   ),
 ];
 
-const nextFrame = () =>
-  act(
-    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-  );
-
-/** Waits for the chart, which is drawn again once its width is known */
 const findPoints = async (section: HTMLElement, count = 40) => {
   await waitFor(() => expect(queryPoints(section)).toHaveLength(count), {
     timeout: 3_000,
   });
-  let chart: Element | null = null;
-  while (chart !== section.querySelector(".recharts-wrapper")) {
-    chart = section.querySelector(".recharts-wrapper");
-    await nextFrame();
-    await nextFrame();
-  }
+  await findChart(section);
   return queryPoints(section);
 };
 
@@ -86,26 +59,11 @@ const expectInside = (inner: Element, outer: Element) => {
   expect(box(inner).bottom).toBeLessThanOrEqual(box(outer).bottom);
 };
 
-const ticks = (section: HTMLElement, axis: "xAxis" | "yAxis") => [
-  ...section.querySelectorAll(
-    `.recharts-${axis} .recharts-cartesian-axis-tick-value`
-  ),
-];
-
-const setupWeek = (viewport: readonly [number, number]) => {
-  setupDashboardTests();
-
-  beforeEach(async () => {
-    await page.viewport(...viewport);
-    vi.useFakeTimers({
-      now: new Date("2026-12-21T14:00:00Z"),
-      toFake: ["Date"],
-    });
-    mockFeed(mockNeoWeekResponse);
-  });
+const setupViewport = (viewport: readonly [number, number]) => {
+  beforeEach(() => page.viewport(...viewport));
 
   afterEach(async () => {
-    vi.useRealTimers();
+    vi.restoreAllMocks();
     await page.viewport(414, 896);
   });
 };
@@ -114,11 +72,10 @@ describe.each([
   { layout: "desktop", viewport: DESKTOP },
   { layout: "mobile", viewport: MOBILE },
 ])("Size vs. speed on $layout", ({ viewport }) => {
-  setupWeek(viewport);
+  setupViewport(viewport);
 
   it("draws PHAs as amber diamonds and other objects as teal-grey circles", async () => {
-    renderApp();
-    const points = await findPoints(await findSection());
+    const points = await findPoints(renderChart());
     const drawn = points.map(
       (point) => `${point.tagName} ${getComputedStyle(point).fill}`
     );
@@ -127,9 +84,8 @@ describe.each([
     expect(drawn.filter((d) => d === `circle ${TEAL_GREY}`)).toHaveLength(37);
   });
 
-  it("names both shapes in a legend", async () => {
-    renderApp();
-    const section = await findSection();
+  it("names both shapes in a legend", () => {
+    const section = renderChart();
 
     expect(
       within(section).getAllByRole("listitem").map((item) => item.textContent)
@@ -138,10 +94,9 @@ describe.each([
   });
 
   it("has size steps from 10 m to 100 km that don't overlap", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     await findPoints(section);
-    const steps = ticks(section, "xAxis");
+    const steps = axisTicks(section, "xAxis");
 
     expect(steps.map((tick) => tick.textContent)).toEqual([
       "10 m", "100 m", "1 km", "10 km", "100 km",
@@ -158,25 +113,22 @@ describe.each([
       sizes: { "(2013 UX2)": 0.4, "(2015 XG352)": 99_000 },
     },
   ])("shows every object in full in $week", async ({ sizes }) => {
-    mockFeed(weekWithSizes(sizes));
-    renderApp();
-    const section = await findSection();
+    const section = renderChart(weekWithSizes(sizes));
     const points = await findPoints(section);
 
     for (const point of points) expectInside(point, plotOf(section));
   });
 
   it("keeps axis labels outside the plot", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     await findPoints(section);
     const plot = box(plotOf(section));
 
-    for (const tick of ticks(section, "yAxis")) {
+    for (const tick of axisTicks(section, "yAxis")) {
       expect(box(tick).right).toBeLessThanOrEqual(plot.left);
     }
     const captions = [
-      ...ticks(section, "xAxis"),
+      ...axisTicks(section, "xAxis"),
       within(section).getByText("Speed, km/s ↑ · Diameter →"),
     ];
     for (const caption of captions) {
@@ -186,44 +138,13 @@ describe.each([
   });
 
   it("is about 280px tall", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     await findPoints(section);
     expect(box(section.querySelector(".recharts-wrapper")!).height).toBe(280);
   });
 
-  it("has a placeholder of the same size", async () => {
-    let respond = () => {};
-    const responded = new Promise<void>((resolve) => {
-      respond = resolve;
-    });
-    worker.use(
-      http.get(NASA_FEED_URL, async () => {
-        await responded;
-        return HttpResponse.json(mockNeoWeekResponse);
-      })
-    );
-    renderApp();
-    const { width, height } = box(
-      await screen.findByTestId("size-vs-speed-skeleton")
-    );
-
-    respond();
-    const section = await findSection();
-
-    expect(box(section).width).toBeCloseTo(width, 0);
-    expect(box(section).height).toBeCloseTo(height, 0);
-  });
-
-  it("says so when there are no objects", async () => {
-    mockFeed({
-      ...mockNeoWeekResponse,
-      element_count: 0,
-      near_earth_objects: {},
-    });
-    renderApp();
-
-    expect(await findSection()).toHaveTextContent(
+  it("says so when there are no objects", () => {
+    expect(renderChart([])).toHaveTextContent(
       "No objects pass near Earth this week"
     );
   });
@@ -255,11 +176,10 @@ describe.each([
   { layout: "desktop", viewport: DESKTOP },
   { layout: "mobile", viewport: MOBILE },
 ])("Size vs. speed details on $layout", ({ viewport }) => {
-  setupWeek(viewport);
+  setupViewport(viewport);
 
   it("shows a PHA's name, size and speed as the table does", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     const { x, y } = center((await findPhas(section))[2]);
 
     // Near the point, not on it
@@ -274,9 +194,7 @@ describe.each([
 
   it("rounds an object's size down, as the table does", async () => {
     // Alone in the corner, so it is the nearest point
-    mockFeed(weekWithSizes({ "(2013 UX2)": 0.4 }));
-    renderApp();
-    const section = await findSection();
+    const section = renderChart(weekWithSizes({ "(2013 UX2)": 0.4 }));
     const [first] = (await findPoints(section)).sort(
       (a, b) => box(a).left - box(b).left
     );
@@ -291,8 +209,7 @@ describe.each([
   });
 
   it("highlights the point it picked", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     const { x, y } = center((await findPhas(section))[2]);
     tap(section, x + 12, y + 12);
 
@@ -302,8 +219,7 @@ describe.each([
   });
 
   it("shows nothing for empty space, and closes there", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     const { x, y } = center((await findPhas(section))[2]);
     const plot = box(plotOf(section));
 
@@ -317,53 +233,22 @@ describe.each([
   });
 
   it("stays open until there is a tap outside the chart", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     const { x, y } = center((await findPhas(section))[2]);
     tap(section, x, y);
     expect(queryDetails()).not.toBeNull();
 
-    fireEvent.pointerUp(screen.getByText("This week near Earth"));
+    fireEvent.pointerUp(
+      screen.getByRole("heading", { name: "Size vs. speed" })
+    );
 
     expect(queryDetails()).toBeNull();
   });
 });
 
-const findCards = async () => ({
-  table: await screen.findByRole("region", { name: "Close approaches" }),
-  perDay: await screen.findByRole("region", { name: "Approaches per day" }),
-  sizeVsSpeed: await findSection(),
-});
-
-describe("Size vs. speed position", () => {
-  setupWeek(DESKTOP);
-
-  it("is beside approaches per day and below the table on desktop", async () => {
-    renderApp();
-    const { table, perDay, sizeVsSpeed } = await findCards();
-
-    await waitFor(() => {
-      expect(box(sizeVsSpeed).left).toBeGreaterThan(box(perDay).right);
-      expect(box(sizeVsSpeed).top).toBe(box(perDay).top);
-      expect(box(sizeVsSpeed).height).toBe(box(perDay).height);
-      expect(box(sizeVsSpeed).top).toBeGreaterThan(box(table).bottom);
-    });
-  });
-
-  it("is last on mobile", async () => {
-    await page.viewport(...MOBILE);
-    renderApp();
-    const { perDay, sizeVsSpeed } = await findCards();
-
-    await waitFor(() =>
-      expect(box(sizeVsSpeed).top).toBeGreaterThan(box(perDay).bottom)
-    );
-  });
-});
-
 // The steps in issue #103
 describe("Size vs. speed when the screen gets narrower", () => {
-  setupWeek(DESKTOP);
+  setupViewport(DESKTOP);
 
   it.each([
     { details: "open", from: 812 },
@@ -374,10 +259,9 @@ describe("Size vs. speed when the screen gets narrower", () => {
     "doesn't scroll sideways from $from px with the details $details",
     async ({ details, from }) => {
       // The largest object, at the right edge
-      mockFeed(weekWithSizes({ "33342 (1998 WT24)": 90_000 }));
+      const approaches = weekWithSizes({ "33342 (1998 WT24)": 90_000 });
       await page.viewport(from, 800);
-      renderApp();
-      const section = await findSection();
+      const section = renderChart(approaches);
       const before = center((await findPhas(section))[2]);
       tap(section, before.x, before.y);
       expectInside(queryDetails()!, section);
@@ -407,12 +291,56 @@ describe("Size vs. speed when the screen gets narrower", () => {
   );
 });
 
+describe.each([
+  { layout: "desktop", viewport: DESKTOP, stepsWithTinyObject: 5 },
+  // Too little room for every step
+  { layout: "mobile", viewport: MOBILE, stepsWithTinyObject: 3 },
+])(
+  "Size vs. speed in imperial on $layout",
+  ({ viewport, stepsWithTinyObject }) => {
+    setupViewport(viewport);
+
+    it("changes the axes, the caption and the details", async () => {
+      const section = renderChart(week, "imperial");
+      const { x, y } = center((await findPhas(section))[2]);
+      tap(section, x, y);
+
+      expect(axisLabels(section, "xAxis")).toEqual([
+        "100 ft", "1,000 ft", "1 mi", "10 mi", "50 mi",
+      ]);
+      expect(axisLabels(section, "yAxis")).toEqual(["0", "5", "10", "15", "20"]);
+      expect(section).toHaveTextContent("Speed, mi/s ↑");
+      expect(queryDetails()).toHaveTextContent(
+        /^33342 \(1998 WT24\)Diameter: (\d,\d{3} ft|\d\.\d mi)Speed: 7\.6 mi\/s/
+      );
+      expect(section).not.toHaveTextContent(/\d (m|km)\b|km\/s/);
+    });
+
+    it.each<{ week: string; sizes: Record<string, number>; steps: number }>([
+      { week: "a normal week", sizes: {}, steps: 5 },
+      {
+        week: "a week with a tiny object",
+        sizes: { "(2013 UX2)": 0.4 },
+        steps: stepsWithTinyObject,
+      },
+    ])("has size steps that don't overlap in $week", async ({ sizes, steps }) => {
+      const section = renderChart(weekWithSizes(sizes), "imperial");
+      await findPoints(section);
+
+      const boxes = axisTicks(section, "xAxis").map(box);
+      expect(boxes).toHaveLength(steps);
+      boxes.slice(1).forEach(({ left }, i) => {
+        expect(left).toBeGreaterThan(boxes[i].right);
+      });
+    });
+  }
+);
+
 describe("Size vs. speed by keyboard", () => {
-  setupWeek(DESKTOP);
+  setupViewport(DESKTOP);
 
   it("goes through the objects by size with the arrow keys", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     await findPoints(section);
     const chart = within(section).getByRole("application", {
       name: /arrow keys/,
@@ -442,7 +370,7 @@ describe("Size vs. speed by keyboard", () => {
 });
 
 describe("Size vs. speed name label", () => {
-  setupWeek(DESKTOP);
+  setupViewport(DESKTOP);
 
   const queryLabels = (section: HTMLElement) =>
     [...section.querySelectorAll(".recharts-scatter-symbol text")].map(
@@ -450,22 +378,19 @@ describe("Size vs. speed name label", () => {
     );
 
   it("names only the closest PHA on desktop", async () => {
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     await waitFor(() => expect(queryLabels(section)).toEqual(["(2019 YZ3)"]));
   });
 
   it("shows a long name in full beside a large object", async () => {
     // The narrowest desktop, with a tiny object that pushes the rest right
     await page.viewport(1024, 800);
-    const week = weekWithSizes({ "(2013 UX2)": 0.4, "(2019 YZ3)": 4_500 });
     const name = "4179 Toutatis (1989 AC)";
-    for (const neo of Object.values(week.near_earth_objects).flat()) {
-      if (neo.name === "(2019 YZ3)") neo.name = name;
-    }
-    mockFeed(week);
-    renderApp();
-    const section = await findSection();
+    const section = renderChart(
+      weekWithSizes({ "(2013 UX2)": 0.4, "(2019 YZ3)": 4_500 }).map((pass) =>
+        pass.name === "(2019 YZ3)" ? { ...pass, name } : pass
+      )
+    );
     await findPoints(section);
 
     expectInside(
@@ -476,44 +401,30 @@ describe("Size vs. speed name label", () => {
 
   it("isn't there on mobile", async () => {
     await page.viewport(...MOBILE);
-    renderApp();
-    const section = await findSection();
+    const section = renderChart();
     await findPhas(section);
     expect(queryLabels(section)).toEqual([]);
   });
 
   it("isn't there in a week without PHAs", async () => {
-    mockFeed(
-      weekWith((neo) => ({ ...neo, is_potentially_hazardous_asteroid: false }))
+    const section = renderChart(
+      week.map((pass) => ({ ...pass, isPha: false, isClosestPha: false }))
     );
-    renderApp();
-    const section = await findSection();
     await findPoints(section);
     expect(queryLabels(section)).toEqual([]);
   });
 });
 
-vi.mock("@/lib/analytics", { spy: true });
-
 describe("Size vs. speed analytics", () => {
-  setupWeek(DESKTOP);
+  setupViewport(DESKTOP);
 
-  it("tracks every click and only the first hover", async () => {
-    const trackEvent = vi.mocked(analytics.trackEvent).mockClear();
-    renderApp();
-    const section = await findSection();
+  it("sends none", async () => {
+    const capture = vi.spyOn(posthog, "capture");
+    const section = renderChart();
     const { x, y } = center((await findPhas(section))[2]);
     tap(section, x, y);
-    tap(section, x, y);
+    expect(queryDetails()).not.toBeNull();
 
-    const interactions = trackEvent.mock.calls
-      .filter(([event]) => event === "chart_interaction")
-      .map(([, properties]) => properties);
-    const chart = { chart_type: "size_velocity_scatter" };
-    expect(interactions).toEqual([
-      { ...chart, interaction_type: "hover" },
-      { ...chart, interaction_type: "click" },
-      { ...chart, interaction_type: "click" },
-    ]);
+    expect(capture).not.toHaveBeenCalled();
   });
 });
