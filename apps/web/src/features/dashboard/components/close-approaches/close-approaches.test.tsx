@@ -14,7 +14,7 @@ import {
   setTimeZone,
 } from "@/test/browser-settings";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
-import { renderSection } from "@/test/section";
+import { type SectionOptions, renderSection } from "@/test/section";
 
 import { CloseApproaches } from "./close-approaches";
 
@@ -38,7 +38,7 @@ const getSection = () =>
 /** Renders the table, and returns its card */
 const renderTable = (
   approaches: CloseApproach[] = week,
-  options?: Parameters<typeof renderSection>[1]
+  options?: SectionOptions
 ) => {
   renderSection(<CloseApproaches approaches={approaches} />, options);
   return getSection();

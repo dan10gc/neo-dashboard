@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import posthog from "posthog-js";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { getAsteroidCountsByDate } from "@/lib/transformers/transformers";
@@ -222,16 +222,18 @@ describe("Approaches per day when the screen gets narrower", () => {
   );
 });
 
-it("writes dates in the browser's language", async () => {
-  onTestFinished(async () => {
-    await setLanguage("");
-    await page.viewport(414, 896);
-  });
-  await page.viewport(...DESKTOP);
-  await setLanguage("de-DE");
-  const section = renderChart();
+describe("Approaches per day in another language", () => {
+  resetBrowserSettingsAfterEach();
 
-  await waitFor(() =>
-    expect(axisLabels(section, "xAxis")[0]).toBe("21. Dez.")
-  );
+  afterEach(() => page.viewport(414, 896));
+
+  it("writes dates in the browser's language", async () => {
+    await page.viewport(...DESKTOP);
+    await setLanguage("de-DE");
+    const section = renderChart();
+
+    await waitFor(() =>
+      expect(axisLabels(section, "xAxis")[0]).toBe("21. Dez.")
+    );
+  });
 });

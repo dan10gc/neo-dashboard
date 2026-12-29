@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { DESKTOP, MOBILE, renderApp } from "@/test/app";
+import { findChart } from "@/test/charts";
 import { refetchNeoData, setupDashboardTests } from "@/test/dashboard";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
 import { worker } from "@/test/mocks/browser";
@@ -134,5 +135,38 @@ describe("Dashboard table and chart positions", () => {
     await waitFor(() =>
       expect(box(sizeVsSpeed).top).toBeGreaterThan(box(perDay).bottom)
     );
+  });
+});
+
+// The steps in issue #103, once on the whole page. Each chart's own tests cover
+// the rest
+describe("Dashboard table and charts when the screen gets narrower", () => {
+  setup(DESKTOP);
+
+  it("don't make the page scroll sideways", async () => {
+    renderApp();
+    const section = await findPerDay();
+    await findSizeVsSpeed();
+    const chart = await findChart(section);
+    const { right, top, height } = box(chart);
+    // Opens the last day's tooltip, at the right edge
+    fireEvent.mouseMove(chart, {
+      clientX: right - 20,
+      clientY: top + height / 2,
+    });
+    const tooltip = section.querySelector(".recharts-tooltip-wrapper")!;
+    // Beyond the narrower page
+    await waitFor(() => {
+      expect(tooltip).toBeVisible();
+      expect(box(tooltip).right).toBeGreaterThan(400);
+      expect(tooltip.getAnimations()).toEqual([]);
+    });
+
+    await act(() => page.viewport(375, 800));
+
+    await waitFor(() => {
+      expect(box(section).width).toBeLessThan(375);
+      expect(document.documentElement.scrollWidth).toBe(375);
+    });
   });
 });
