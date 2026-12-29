@@ -28,6 +28,7 @@ npm run build:web        # Web app only
 npm run test             # Run tests across all apps
 npm run test:coverage    # Generate coverage report
 cd apps/web && npm run test:ui  # Vitest UI
+cd apps/web && npx vitest --project=storybook  # Stories only (--project=web for the rest)
 npx playwright install chromium # Once per machine: web tests run in Chromium
 
 # Linting
@@ -92,7 +93,9 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - To test a failed chunk, fail its request with MSW: a `vi.mock` factory that throws doesn't work in browser mode
    - Test fixtures in `src/test/fixtures/` with realistic NASA data
    - Run tests with `npm test` or `npm run test:ui` for Vitest UI
-   - Storybook integration for component testing (temporarily disabled)
+   - Every Storybook story also runs as a test, in `npm test` and in CI. A crash or an accessibility problem fails it (`a11y.test: "error"` in `.storybook/preview.tsx`)
+   - Stories cover how each state looks. Page tests cover behavior
+   - `.storybook/preview.tsx` already gives stories a router, a query client and PostHog. Don't add a second router
 
 5. **Analytics**:
    - PostHog integration for event tracking

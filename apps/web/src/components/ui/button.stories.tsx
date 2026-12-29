@@ -123,6 +123,7 @@ export const Large: Story = {
 export const Icon: Story = {
   args: {
     size: "icon",
+    "aria-label": "Launch",
     children: <Rocket />,
   },
 };
@@ -133,6 +134,7 @@ export const Icon: Story = {
 export const IconSmall: Story = {
   args: {
     size: "icon-sm",
+    "aria-label": "Send email",
     children: <Mail />,
   },
 };
@@ -143,6 +145,7 @@ export const IconSmall: Story = {
 export const IconLarge: Story = {
   args: {
     size: "icon-lg",
+    "aria-label": "Next",
     children: <ChevronRight />,
   },
 };
@@ -235,13 +238,13 @@ export const AllSizes: Story = {
 export const AllIconSizes: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-4">
-      <Button size="icon-sm">
+      <Button size="icon-sm" aria-label="Launch, small">
         <Rocket />
       </Button>
-      <Button size="icon">
+      <Button size="icon" aria-label="Launch">
         <Rocket />
       </Button>
-      <Button size="icon-lg">
+      <Button size="icon-lg" aria-label="Launch, large">
         <Rocket />
       </Button>
     </div>

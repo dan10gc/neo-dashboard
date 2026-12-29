@@ -65,7 +65,7 @@ export const WithAction: Story = {
         <CardTitle>System Status</CardTitle>
         <CardDescription>Real-time monitoring active</CardDescription>
         <CardAction>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" aria-label="More options">
             <MoreVertical />
           </Button>
         </CardAction>
