@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BrowserRouter } from "react-router";
 
 import { ALERT_LEVELS, type CloseApproachAssessment } from "@/lib/transformers";
 
@@ -12,13 +11,6 @@ const meta = {
   parameters: {
     layout: "padded",
   },
-  decorators: [
-    (Story) => (
-      <BrowserRouter>
-        <Story />
-      </BrowserRouter>
-    ),
-  ],
 } satisfies Meta<typeof AlertCard>;
 
 export default meta;

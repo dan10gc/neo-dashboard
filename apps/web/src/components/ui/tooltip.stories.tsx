@@ -46,7 +46,7 @@ export const OnIconButton: Story = {
   render: () => (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="outline" size="icon">
+        <Button variant="outline" size="icon" aria-label="Add">
           <Plus />
         </Button>
       </TooltipTrigger>
@@ -64,7 +64,7 @@ export const LongText: Story = {
   render: () => (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost">
+        <Button variant="ghost" aria-label="Hazard details">
           <Info />
         </Button>
       </TooltipTrigger>
@@ -110,7 +110,7 @@ export const Multiple: Story = {
     <div className="flex gap-2">
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" aria-label="Add">
             <Plus />
           </Button>
         </TooltipTrigger>
@@ -120,7 +120,7 @@ export const Multiple: Story = {
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" aria-label="Settings">
             <Settings />
           </Button>
         </TooltipTrigger>
@@ -130,7 +130,7 @@ export const Multiple: Story = {
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" aria-label="Information">
             <Info />
           </Button>
         </TooltipTrigger>
@@ -140,7 +140,7 @@ export const Multiple: Story = {
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="outline" size="icon">
+          <Button variant="outline" size="icon" aria-label="Alerts">
             <AlertTriangle />
           </Button>
         </TooltipTrigger>
@@ -283,7 +283,7 @@ export const Compact: Story = {
     <div className="flex gap-2">
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon-sm">
+          <Button variant="ghost" size="icon-sm" aria-label="Alerts">
             <AlertTriangle className="text-amber-500" />
           </Button>
         </TooltipTrigger>
@@ -293,7 +293,7 @@ export const Compact: Story = {
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon-sm">
+          <Button variant="ghost" size="icon-sm" aria-label="Information">
             <Info className="text-blue-500" />
           </Button>
         </TooltipTrigger>

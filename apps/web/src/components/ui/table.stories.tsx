@@ -408,7 +408,8 @@ export const Selectable: Story = {
       <TableHeader>
         <TableRow>
           <TableHead className="w-12">
-            <input type="checkbox" />
+            <span className="sr-only">Selected</span>
+            <input type="checkbox" aria-label="Select all" />
           </TableHead>
           <TableHead>Designation</TableHead>
           <TableHead>Date</TableHead>
@@ -418,7 +419,7 @@ export const Selectable: Story = {
       <TableBody>
         <TableRow>
           <TableCell>
-            <input type="checkbox" />
+            <input type="checkbox" aria-label="Select 99942 Apophis" />
           </TableCell>
           <TableCell>99942 Apophis</TableCell>
           <TableCell>2029-04-13</TableCell>
@@ -426,7 +427,11 @@ export const Selectable: Story = {
         </TableRow>
         <TableRow data-state="selected">
           <TableCell>
-            <input type="checkbox" defaultChecked />
+            <input
+              type="checkbox"
+              defaultChecked
+              aria-label="Select 101955 Bennu"
+            />
           </TableCell>
           <TableCell>101955 Bennu</TableCell>
           <TableCell>2135-09-25</TableCell>
@@ -434,7 +439,7 @@ export const Selectable: Story = {
         </TableRow>
         <TableRow>
           <TableCell>
-            <input type="checkbox" />
+            <input type="checkbox" aria-label="Select 16 Psyche" />
           </TableCell>
           <TableCell>16 Psyche</TableCell>
           <TableCell>2025-12-15</TableCell>

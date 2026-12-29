@@ -37,7 +37,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   render: () => (
     <Select>
-      <SelectTrigger className="w-[200px]">
+      <SelectTrigger className="w-[200px]" aria-label="Asteroid">
         <SelectValue placeholder="Select asteroid" />
       </SelectTrigger>
       <SelectContent>
@@ -57,7 +57,7 @@ export const Default: Story = {
 export const WithGroups: Story = {
   render: () => (
     <Select>
-      <SelectTrigger className="w-[250px]">
+      <SelectTrigger className="w-[250px]" aria-label="Asteroid">
         <SelectValue placeholder="Select by rarity" />
       </SelectTrigger>
       <SelectContent>
@@ -94,7 +94,7 @@ export const WithGroups: Story = {
 export const WithIcons: Story = {
   render: () => (
     <Select>
-      <SelectTrigger className="w-[220px]">
+      <SelectTrigger className="w-[220px]" aria-label="Unit system">
         <SelectValue placeholder="Select unit system" />
       </SelectTrigger>
       <SelectContent>
@@ -121,7 +121,7 @@ export const WithIcons: Story = {
 export const Small: Story = {
   render: () => (
     <Select>
-      <SelectTrigger size="sm" className="w-[180px]">
+      <SelectTrigger size="sm" className="w-[180px]" aria-label="Sort by">
         <SelectValue placeholder="Sort by" />
       </SelectTrigger>
       <SelectContent>
@@ -140,7 +140,7 @@ export const Small: Story = {
 export const WithDefaultValue: Story = {
   render: () => (
     <Select defaultValue="7">
-      <SelectTrigger className="w-[220px]">
+      <SelectTrigger className="w-[220px]" aria-label="Observation window">
         <SelectValue placeholder="Observation window" />
       </SelectTrigger>
       <SelectContent>
@@ -160,7 +160,7 @@ export const WithDefaultValue: Story = {
 export const Disabled: Story = {
   render: () => (
     <Select disabled>
-      <SelectTrigger className="w-[200px]">
+      <SelectTrigger className="w-[200px]" aria-label="Example">
         <SelectValue placeholder="Disabled select" />
       </SelectTrigger>
       <SelectContent>
@@ -177,7 +177,7 @@ export const Disabled: Story = {
 export const DisabledOptions: Story = {
   render: () => (
     <Select>
-      <SelectTrigger className="w-[250px]">
+      <SelectTrigger className="w-[250px]" aria-label="Mission target">
         <SelectValue placeholder="Select mission target" />
       </SelectTrigger>
       <SelectContent>
@@ -203,7 +203,7 @@ export const DisabledOptions: Story = {
 export const DistanceUnits: Story = {
   render: () => (
     <Select defaultValue="km">
-      <SelectTrigger className="w-[200px]">
+      <SelectTrigger className="w-[200px]" aria-label="Distance unit">
         <SelectValue placeholder="Distance unit" />
       </SelectTrigger>
       <SelectContent>
@@ -222,7 +222,7 @@ export const DistanceUnits: Story = {
 export const VelocityUnits: Story = {
   render: () => (
     <Select defaultValue="km/s">
-      <SelectTrigger className="w-[200px]">
+      <SelectTrigger className="w-[200px]" aria-label="Velocity unit">
         <SelectValue placeholder="Velocity unit" />
       </SelectTrigger>
       <SelectContent>
@@ -241,7 +241,7 @@ export const VelocityUnits: Story = {
 export const FilterSelect: Story = {
   render: () => (
     <Select>
-      <SelectTrigger className="w-[250px]">
+      <SelectTrigger className="w-[250px]" aria-label="Hazard level">
         <SelectValue placeholder="Filter by hazard level" />
       </SelectTrigger>
       <SelectContent>
@@ -264,9 +264,9 @@ export const FormLayout: Story = {
   render: () => (
     <div className="w-[400px] space-y-4">
       <div className="space-y-2">
-        <label className="text-sm font-medium">Asteroid</label>
+        <label htmlFor="asteroid" className="text-sm font-medium">Asteroid</label>
         <Select>
-          <SelectTrigger>
+          <SelectTrigger id="asteroid">
             <SelectValue placeholder="Select asteroid" />
           </SelectTrigger>
           <SelectContent>
@@ -278,9 +278,9 @@ export const FormLayout: Story = {
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Distance Unit</label>
+          <label htmlFor="distance-unit" className="text-sm font-medium">Distance Unit</label>
           <Select defaultValue="km">
-            <SelectTrigger>
+            <SelectTrigger id="distance-unit">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -291,9 +291,9 @@ export const FormLayout: Story = {
           </Select>
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium">Velocity Unit</label>
+          <label htmlFor="velocity-unit" className="text-sm font-medium">Velocity Unit</label>
           <Select defaultValue="km/s">
-            <SelectTrigger>
+            <SelectTrigger id="velocity-unit">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -305,9 +305,9 @@ export const FormLayout: Story = {
         </div>
       </div>
       <div className="space-y-2">
-        <label className="text-sm font-medium">Observation Window</label>
+        <label htmlFor="observation-window" className="text-sm font-medium">Observation Window</label>
         <Select defaultValue="7">
-          <SelectTrigger>
+          <SelectTrigger id="observation-window">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -328,7 +328,7 @@ export const FormLayout: Story = {
 export const LongList: Story = {
   render: () => (
     <Select>
-      <SelectTrigger className="w-[250px]">
+      <SelectTrigger className="w-[250px]" aria-label="Asteroid">
         <SelectValue placeholder="Select asteroid" />
       </SelectTrigger>
       <SelectContent>

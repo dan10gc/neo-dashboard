@@ -120,7 +120,7 @@ export const WithIconTrigger: Story = {
   render: () => (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon">
+        <Button variant="ghost" size="icon" aria-label="More information">
           <Info />
         </Button>
       </PopoverTrigger>

@@ -106,6 +106,7 @@ export const Disabled: Story = {
 export const WithDefaultValue: Story = {
   args: {
     defaultValue: "99942 Apophis",
+    "aria-label": "Asteroid name",
   },
   render: (args) => <Input {...args} className="w-[300px]" />,
 };
