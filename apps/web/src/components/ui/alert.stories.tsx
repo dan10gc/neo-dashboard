@@ -127,7 +127,7 @@ export const LongContent = {
   render: () => (
     <Alert className="w-[500px]">
       <AlertTriangle />
-      <AlertTitle>Special Event: Apophis Close Approach 2029</AlertTitle>
+      <AlertTitle>Apophis Close Approach 2029</AlertTitle>
       <AlertDescription>
         <p className="mb-2">
           On April 13, 2029, asteroid 99942 Apophis will pass within 31,600 km

@@ -11,10 +11,8 @@
   "scripts": {
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=web",
-    "dev:server": "turbo run dev --filter=server",
     "build": "turbo run build",
     "build:web": "turbo run build --filter=web",
-    "build:server": "turbo run build --filter=server",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",

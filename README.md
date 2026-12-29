@@ -1,6 +1,6 @@
 # NEO Monitor Monorepo 🌌
 
-A Turborepo monorepo containing the NEO Monitor web application and API server for tracking Near Earth Objects using NASA's API.
+A Turborepo monorepo containing the NEO Monitor web application for tracking Near Earth Objects using NASA's API.
 
 ![NASA API](https://img.shields.io/badge/NASA-API-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
@@ -19,7 +19,6 @@ This Turborepo includes the following apps and packages:
 ### Apps
 
 - **[web](./apps/web)**: React 19 + Vite web application for NEO tracking
-- **[server](./apps/server)**: Express API server for backend services
 
 ### Packages
 
@@ -46,11 +45,6 @@ This Turborepo includes the following apps and packages:
 - **UI Components**: Radix UI
 - **Testing**: Vitest + React Testing Library
 - **Storybook**: Component development
-
-### API Server
-- **Framework**: Express 5
-- **Language**: TypeScript
-- **Runtime**: Node.js
 
 ### Monorepo
 - **Build System**: Turborepo 2.3
@@ -90,46 +84,20 @@ cp apps/web/.env.example apps/web/.env
 VITE_NASA_API_KEY=your_nasa_api_key_here
 ```
 
-5. (Optional) Set up server environment:
-
-```bash
-cp apps/server/.env.example apps/server/.env
-```
-
 ### Development
 
-Run all apps in development mode:
+Run the web app at http://localhost:5173:
 
 ```bash
 npm run dev
 ```
 
-Or run individual apps:
-
-```bash
-# Web app only (http://localhost:5173)
-npm run dev:web
-
-# Server only (http://localhost:3001)
-npm run dev:server
-```
-
 ### Build
 
-Build all apps for production:
+Build for production:
 
 ```bash
 npm run build
-```
-
-Or build individual apps:
-
-```bash
-# Build web app
-npm run build:web
-
-# Build server
-npm run build:server
 ```
 
 ### Other Commands
@@ -153,18 +121,14 @@ npm run storybook
 ```text
 neo-dashboard/
 ├── apps/
-│   ├── web/                    # React web application
-│   │   ├── src/
-│   │   │   ├── components/    # React components
-│   │   │   ├── features/      # Feature modules
-│   │   │   ├── hooks/         # Custom React hooks
-│   │   │   ├── lib/           # Utilities and helpers
-│   │   │   └── types/         # TypeScript types
-│   │   ├── public/
-│   │   └── package.json
-│   └── server/                 # Express API server
+│   └── web/                    # React web application
 │       ├── src/
-│       │   └── index.ts
+│       │   ├── components/    # React components
+│       │   ├── features/      # Feature modules
+│       │   ├── hooks/         # Custom React hooks
+│       │   ├── lib/           # Utilities and helpers
+│       │   └── types/         # TypeScript types
+│       ├── public/
 │       └── package.json
 ├── packages/
 │   ├── typescript-config/      # Shared TS configs
@@ -185,12 +149,6 @@ This project is configured for deployment on Render using the included [render.y
 - Build Command: `npm install && npm run build:web`
 - Publish Directory: `apps/web/dist`
 - Environment Variable: `VITE_NASA_API_KEY`
-
-**API Server (Web Service)**:
-
-- Build Command: `npm install && npm run build:server`
-- Start Command: `npm run start --filter=server`
-- Environment Variables: `NODE_ENV`, `PORT`
 
 You can deploy using:
 

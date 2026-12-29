@@ -268,7 +268,7 @@ export const WithCustomBorder: Story = {
   render: () => (
     <Card className="w-[350px] border-amber-500/50 bg-amber-500/5">
       <CardHeader>
-        <CardTitle className="text-amber-400">Special Event</CardTitle>
+        <CardTitle className="text-amber-400">Close Approach</CardTitle>
         <CardDescription>Rare close approach detected</CardDescription>
       </CardHeader>
       <CardContent>

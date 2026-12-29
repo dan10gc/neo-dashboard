@@ -1,13 +1,8 @@
 import { act, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { TransformedNeoData } from "@/hooks/useNeoNasaQuery";
-import {
-  mockActiveEvents,
-  renderDashboard,
-  setupDashboardTests,
-} from "@/test/dashboard";
-import { mockSpecialEvent1 } from "@/test/fixtures/specialEvents";
+import { renderDashboard, setupDashboardTests } from "@/test/dashboard";
 
 // Stand-ins for the heavy sections, which count how often they render
 const sectionRenders = vi.hoisted(() => ({ count: 0 }));
@@ -25,18 +20,16 @@ vi.mock("./lazy-sections", async (importOriginal) => {
 });
 
 setupDashboardTests();
-beforeEach(() => mockActiveEvents([mockSpecialEvent1]));
 
 afterEach(() => {
   localStorage.clear();
   vi.useRealTimers();
 });
 
-// Wait out everything that re-renders the dashboard after it mounts: the chunks,
-// the stream connecting and sending its event, and the animations
+// Wait out everything that re-renders the dashboard after it mounts: the chunks
+// and the animations
 const settle = async () => {
   await act(() => vi.dynamicImportSettled());
-  await act(() => vi.waitFor(() => screen.getByText(mockSpecialEvent1.name)));
   await act(() => vi.advanceTimersByTimeAsync(5_000));
 };
 
@@ -66,7 +59,7 @@ describe("Dashboard charts and table", () => {
     sectionRenders.count = 0;
   };
 
-  it("do not re-render while the event stream is connected and idle", async () => {
+  it("do not re-render while the dashboard is idle", async () => {
     await renderSettledDashboard();
 
     await act(() => vi.advanceTimersByTimeAsync(60_000));

@@ -308,11 +308,11 @@ describe("Card composition", () => {
   it.skip("should apply custom border styling", () => {
     render(
       <Card className="border-amber-500/50 bg-amber-500/5">
-        <CardContent>Special Event</CardContent>
+        <CardContent>Close Approach</CardContent>
       </Card>
     );
 
-    const card = screen.getByText("Special Event").parentElement?.parentElement;
+    const card = screen.getByText("Close Approach").parentElement?.parentElement;
     expect(card).toHaveClass("border-amber-500/50");
     expect(card).toHaveClass("bg-amber-500/5");
   });

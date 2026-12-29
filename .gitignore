@@ -39,7 +39,6 @@ storybook-static
 # Build outputs
 apps/*/dist
 apps/*/build
-apps/server/dist
 
 # Backups
 *.backup

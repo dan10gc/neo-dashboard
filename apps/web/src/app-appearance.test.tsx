@@ -1,18 +1,13 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
 import { DESKTOP, renderApp } from "@/test/app";
 import { findLowContrastText } from "@/test/contrast";
-import {
-  mockActiveEvents,
-  refetchNeoData,
-  setupDashboardTests,
-} from "@/test/dashboard";
+import { refetchNeoData, setupDashboardTests } from "@/test/dashboard";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
-import { mockSpecialEvent1, mockSpecialEvent3 } from "@/test/fixtures/specialEvents";
 import { worker } from "@/test/mocks/browser";
 import { failingNeoFeed, NASA_FEED_URL } from "@/test/mocks/neo-feed";
 
@@ -42,12 +37,10 @@ describe("App appearance", () => {
   });
 
   describe("text contrast is at least 4.5:1", () => {
-    it("on the dashboard, with an event and Sky Watch", async () => {
+    it("on the dashboard, with Sky Watch", async () => {
       vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
-      mockActiveEvents([mockSpecialEvent1]);
       await page.viewport(...DESKTOP);
       await renderLoadedDashboard();
-      fireEvent.click(await screen.findByLabelText("Expand details"));
 
       expect(findLowContrastText()).toEqual([]);
     });
@@ -84,23 +77,6 @@ describe("App appearance", () => {
 
       fireEvent.click(viewObjects);
       await screen.findByText("Observable asteroids tonight");
-      expect(findLowContrastText()).toEqual([]);
-    });
-
-    it("on the banner for a potentially hazardous event", async () => {
-      mockActiveEvents([mockSpecialEvent3]);
-      await renderLoadedDashboard();
-      fireEvent.click(await screen.findByLabelText("Expand details"));
-      const title = screen.getByRole("heading", {
-        name: mockSpecialEvent3.name,
-      });
-      // The approaches per day chart's legend has the same words
-      const badge = within(title.parentElement!).getByText(
-        "Potentially hazardous"
-      );
-      // The banner can take a moment to slide in
-      await waitFor(() => expect(badge).toBeVisible());
-
       expect(findLowContrastText()).toEqual([]);
     });
 

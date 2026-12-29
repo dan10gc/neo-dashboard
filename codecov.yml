@@ -27,7 +27,3 @@ flags:
     paths:
       - apps/web/src/
     carryforward: true
-  server:
-    paths:
-      - apps/server/src/
-    carryforward: true
