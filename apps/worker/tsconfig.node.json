@@ -1,0 +1,12 @@
+{
+  "extends": "@neo-monitor/typescript-config/base.json",
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["vitest.config.ts", "test/routing.test.ts"]
+}

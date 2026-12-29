@@ -1,0 +1,722 @@
+{
+  "start": "2026-12-26",
+  "end": "2027-01-01",
+  "checkedAt": "2026-12-26T17:00:00.000Z",
+  "passes": [
+    {
+      "designation": "2026 YR1",
+      "fullName": "2026 YR1",
+      "isPha": false,
+      "closestAt": "2026-12-26T01:16:57.000Z",
+      "closestAtSigma": "01:08",
+      "missDistanceAu": {
+        "best": 0.10363921041086,
+        "min": 0.101978274422991,
+        "max": 0.105300118116133
+      },
+      "speedKmPerSecond": 9.23142212566046,
+      "h": 24.285,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 36.9,
+        "maxMeters": 82.6
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 YE1",
+      "fullName": "2026 YE1",
+      "isPha": false,
+      "closestAt": "2026-12-26T04:48:47.000Z",
+      "closestAtSigma": "00:05",
+      "missDistanceAu": {
+        "best": 0.0479754834330064,
+        "min": 0.0477459844157241,
+        "max": 0.0482049725734133
+      },
+      "speedKmPerSecond": 4.83579931231814,
+      "h": 25.698,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 19.3,
+        "maxMeters": 43.1
+      },
+      "path": null
+    },
+    {
+      "designation": "2015 XN",
+      "fullName": "2015 XN",
+      "isPha": false,
+      "closestAt": "2026-12-26T13:23:04.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.118018165544067,
+        "min": 0.118017812210275,
+        "max": 0.118018518877879
+      },
+      "speedKmPerSecond": 4.20123508512576,
+      "h": 24.1,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 40.2,
+        "maxMeters": 90
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 VX3",
+      "fullName": "2026 VX3",
+      "isPha": true,
+      "closestAt": "2026-12-26T16:26:43.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.155157925602655,
+        "min": 0.155136207744731,
+        "max": 0.155179643475616
+      },
+      "speedKmPerSecond": 10.8615083811746,
+      "h": 21.53,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 131.4,
+        "maxMeters": 293.8
+      },
+      "path": null
+    },
+    {
+      "designation": "2021 PF7",
+      "fullName": "2021 PF7",
+      "isPha": false,
+      "closestAt": "2026-12-26T19:17:10.000Z",
+      "closestAtSigma": "18:19",
+      "missDistanceAu": {
+        "best": 0.0397311205479323,
+        "min": 0.0201820814744386,
+        "max": 0.0613061825385761
+      },
+      "speedKmPerSecond": 7.67157289378591,
+      "h": 27.81,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 7.3,
+        "maxMeters": 16.3
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 MF2",
+      "fullName": "2026 MF2",
+      "isPha": false,
+      "closestAt": "2026-12-26T20:16:00.000Z",
+      "closestAtSigma": "01:34",
+      "missDistanceAu": {
+        "best": 0.107386853748107,
+        "min": 0.106677010964528,
+        "max": 0.108096654766571
+      },
+      "speedKmPerSecond": 3.35779612902192,
+      "h": 25.733,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 19,
+        "maxMeters": 42.4
+      },
+      "path": null
+    },
+    {
+      "designation": "2009 DT10",
+      "fullName": "2009 DT10",
+      "isPha": false,
+      "closestAt": "2026-12-26T20:59:30.000Z",
+      "closestAtSigma": "00:01",
+      "missDistanceAu": {
+        "best": 0.194387390799009,
+        "min": 0.19438609782823,
+        "max": 0.194388683769811
+      },
+      "speedKmPerSecond": 12.4440097802997,
+      "h": 22.84,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 71.9,
+        "maxMeters": 160.7
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 XK3",
+      "fullName": "2026 XK3",
+      "isPha": false,
+      "closestAt": "2026-12-27T04:27:52.000Z",
+      "closestAtSigma": "00:06",
+      "missDistanceAu": {
+        "best": 0.0725801157271259,
+        "min": 0.0724769632350336,
+        "max": 0.0726832656355428
+      },
+      "speedKmPerSecond": 2.96275118124476,
+      "h": 25.548,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 20.7,
+        "maxMeters": 46.2
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 YU1",
+      "fullName": "2026 YU1",
+      "isPha": false,
+      "closestAt": "2026-12-27T09:01:58.000Z",
+      "closestAtSigma": "00:36",
+      "missDistanceAu": {
+        "best": 0.118926519973814,
+        "min": 0.116184000992856,
+        "max": 0.121669012305603
+      },
+      "speedKmPerSecond": 14.5832480821129,
+      "h": 23.344,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 57,
+        "maxMeters": 127.4
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 YJ",
+      "fullName": "2026 YJ",
+      "isPha": false,
+      "closestAt": "2026-12-27T09:16:58.000Z",
+      "closestAtSigma": "00:01",
+      "missDistanceAu": {
+        "best": 0.0774215245269953,
+        "min": 0.0761405939138493,
+        "max": 0.0787024448456739
+      },
+      "speedKmPerSecond": 16.8417736091249,
+      "h": 24.356,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 35.8,
+        "maxMeters": 80
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 YP",
+      "fullName": "2026 YP",
+      "isPha": false,
+      "closestAt": "2026-12-27T10:04:07.000Z",
+      "closestAtSigma": "00:08",
+      "missDistanceAu": {
+        "best": 0.00363128811550881,
+        "min": 0.00361581306187975,
+        "max": 0.00364673831420084
+      },
+      "speedKmPerSecond": 2.32212392172884,
+      "h": 29.404,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 3.5,
+        "maxMeters": 7.8
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 YD",
+      "fullName": "2026 YD",
+      "isPha": false,
+      "closestAt": "2026-12-27T13:56:20.000Z",
+      "closestAtSigma": "00:11",
+      "missDistanceAu": {
+        "best": 0.0349476741027227,
+        "min": 0.03464765664464,
+        "max": 0.0352476800699422
+      },
+      "speedKmPerSecond": 8.23117566410464,
+      "h": 25.638,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 19.8,
+        "maxMeters": 44.3
+      },
+      "path": null
+    },
+    {
+      "designation": "2001 YO2",
+      "fullName": "2001 YO2",
+      "isPha": false,
+      "closestAt": "2026-12-27T14:17:46.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.191447406149266,
+        "min": 0.191444105543638,
+        "max": 0.191450706784092
+      },
+      "speedKmPerSecond": 28.3842170648061,
+      "h": 21.33,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 144.1,
+        "maxMeters": 322.1
+      },
+      "path": null
+    },
+    {
+      "designation": "393569",
+      "fullName": "393569 (2003 JC13)",
+      "isPha": false,
+      "closestAt": "2026-12-27T15:51:40.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.167788479763044,
+        "min": 0.167788108285257,
+        "max": 0.1677888512427
+      },
+      "speedKmPerSecond": 7.44036593102353,
+      "h": 20.3,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "measured",
+        "meters": 551
+      },
+      "path": null
+    },
+    {
+      "designation": "2020 AF2",
+      "fullName": "2020 AF2",
+      "isPha": false,
+      "closestAt": "2026-12-27T23:35:18.000Z",
+      "closestAtSigma": "08:39",
+      "missDistanceAu": {
+        "best": 0.115137766259764,
+        "min": 0.104542989322526,
+        "max": 0.125764167558944
+      },
+      "speedKmPerSecond": 7.75602225358208,
+      "h": 24.7,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 30.5,
+        "maxMeters": 68.2
+      },
+      "path": null
+    },
+    {
+      "designation": "2022 YR2",
+      "fullName": "2022 YR2",
+      "isPha": false,
+      "closestAt": "2026-12-28T00:52:30.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.1000099589637,
+        "min": 0.100008502607954,
+        "max": 0.100011415652348
+      },
+      "speedKmPerSecond": 19.997586298248,
+      "h": 23.71,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 48.1,
+        "maxMeters": 107.7
+      },
+      "path": null
+    },
+    {
+      "designation": "2018 YC2",
+      "fullName": "2018 YC2",
+      "isPha": false,
+      "closestAt": "2026-12-28T05:04:46.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.17036547299552,
+        "min": 0.170364472319935,
+        "max": 0.170366473671231
+      },
+      "speedKmPerSecond": 41.510474348018,
+      "h": 22.7,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 76.7,
+        "maxMeters": 171.4
+      },
+      "path": null
+    },
+    {
+      "designation": "2024 XH2",
+      "fullName": "2024 XH2",
+      "isPha": false,
+      "closestAt": "2026-12-28T06:46:08.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.0414412302788231,
+        "min": 0.0414402378836362,
+        "max": 0.0414422226740641
+      },
+      "speedKmPerSecond": 8.3950350350406,
+      "h": 23.86,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 44.9,
+        "maxMeters": 100.5
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 XD5",
+      "fullName": "2026 XD5",
+      "isPha": false,
+      "closestAt": "2026-12-28T08:18:01.000Z",
+      "closestAtSigma": "00:01",
+      "missDistanceAu": {
+        "best": 0.0383640972902854,
+        "min": 0.0378797482091866,
+        "max": 0.0388484075201432
+      },
+      "speedKmPerSecond": 6.63305111825413,
+      "h": 25.93,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 17.3,
+        "maxMeters": 38.7
+      },
+      "path": null
+    },
+    {
+      "designation": "2020 AM",
+      "fullName": "2020 AM",
+      "isPha": false,
+      "closestAt": "2026-12-28T11:35:48.000Z",
+      "closestAtSigma": "3_22:06",
+      "missDistanceAu": {
+        "best": 0.169984556746082,
+        "min": 0.126936696680335,
+        "max": 0.225546983047374
+      },
+      "speedKmPerSecond": 2.82813248030517,
+      "h": 24.7,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 30.5,
+        "maxMeters": 68.2
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 XZ6",
+      "fullName": "2026 XZ6",
+      "isPha": false,
+      "closestAt": "2026-12-28T11:48:24.000Z",
+      "closestAtSigma": "00:06",
+      "missDistanceAu": {
+        "best": 0.119654338556969,
+        "min": 0.118820510027924,
+        "max": 0.120488190485006
+      },
+      "speedKmPerSecond": 8.52490710910436,
+      "h": 22.783,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 73.8,
+        "maxMeters": 165
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 YS1",
+      "fullName": "2026 YS1",
+      "isPha": false,
+      "closestAt": "2026-12-29T08:34:29.000Z",
+      "closestAtSigma": "00:08",
+      "missDistanceAu": {
+        "best": 0.049151699268413,
+        "min": 0.0485721047077746,
+        "max": 0.0497312846351713
+      },
+      "speedKmPerSecond": 11.9043200991385,
+      "h": 25.358,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 22.5,
+        "maxMeters": 50.4
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 XM9",
+      "fullName": "2026 XM9",
+      "isPha": false,
+      "closestAt": "2026-12-29T18:28:15.000Z",
+      "closestAtSigma": "00:01",
+      "missDistanceAu": {
+        "best": 0.0797177623638633,
+        "min": 0.0785287208867514,
+        "max": 0.0809067958953208
+      },
+      "speedKmPerSecond": 17.0155466090164,
+      "h": 22.444,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 86.2,
+        "maxMeters": 192.9
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 XO9",
+      "fullName": "2026 XO9",
+      "isPha": false,
+      "closestAt": "2026-12-30T05:38:41.000Z",
+      "closestAtSigma": "00:05",
+      "missDistanceAu": {
+        "best": 0.0192973354635213,
+        "min": 0.0190650494727208,
+        "max": 0.0195296077681067
+      },
+      "speedKmPerSecond": 10.4650763688662,
+      "h": 24.637,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 31.4,
+        "maxMeters": 70.2
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 WE1",
+      "fullName": "2026 WE1",
+      "isPha": false,
+      "closestAt": "2026-12-30T07:59:18.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.0525424318651896,
+        "min": 0.0525121978399247,
+        "max": 0.052572665821671
+      },
+      "speedKmPerSecond": 6.86149586574974,
+      "h": 23.985,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 42.4,
+        "maxMeters": 94.9
+      },
+      "path": null
+    },
+    {
+      "designation": "5693",
+      "fullName": "5693 (1993 EA)",
+      "isPha": true,
+      "closestAt": "2026-12-30T10:19:56.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.0530701948279121,
+        "min": 0.0530701123505867,
+        "max": 0.0530702773052376
+      },
+      "speedKmPerSecond": 17.2193642306337,
+      "h": 16.78,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 1171,
+        "maxMeters": 2618.4
+      },
+      "path": null
+    },
+    {
+      "designation": "2023 CS3",
+      "fullName": "2023 CS3",
+      "isPha": false,
+      "closestAt": "2026-12-30T16:51:31.000Z",
+      "closestAtSigma": "3_21:03",
+      "missDistanceAu": {
+        "best": 0.197547565389483,
+        "min": 0.147709276613531,
+        "max": 0.247560280419209
+      },
+      "speedKmPerSecond": 10.6473713354201,
+      "h": 26.94,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 10.9,
+        "maxMeters": 24.3
+      },
+      "path": null
+    },
+    {
+      "designation": "2023 XC8",
+      "fullName": "2023 XC8",
+      "isPha": false,
+      "closestAt": "2026-12-30T23:42:07.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.076576931310099,
+        "min": 0.0765768126319563,
+        "max": 0.0765770499882462
+      },
+      "speedKmPerSecond": 5.55242923811132,
+      "h": 24.99,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 26.7,
+        "maxMeters": 59.7
+      },
+      "path": null
+    },
+    {
+      "designation": "2021 AM6",
+      "fullName": "2021 AM6",
+      "isPha": false,
+      "closestAt": "2026-12-31T00:03:08.000Z",
+      "closestAtSigma": "04:53",
+      "missDistanceAu": {
+        "best": 0.155639658392221,
+        "min": 0.144213177594489,
+        "max": 0.16707841484953
+      },
+      "speedKmPerSecond": 10.2220403394595,
+      "h": 26.62,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 12.6,
+        "maxMeters": 28.2
+      },
+      "path": null
+    },
+    {
+      "designation": "2022 AP1",
+      "fullName": "2022 AP1",
+      "isPha": false,
+      "closestAt": "2026-12-31T13:45:33.000Z",
+      "closestAtSigma": "03:42",
+      "missDistanceAu": {
+        "best": 0.103991671642376,
+        "min": 0.0838838926646624,
+        "max": 0.124126855903717
+      },
+      "speedKmPerSecond": 13.8846208288056,
+      "h": 28.39,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 5.6,
+        "maxMeters": 12.5
+      },
+      "path": null
+    },
+    {
+      "designation": "2026 YQ1",
+      "fullName": "2026 YQ1",
+      "isPha": false,
+      "closestAt": "2026-12-31T14:01:39.000Z",
+      "closestAtSigma": "00:01",
+      "missDistanceAu": {
+        "best": 0.0559636493029248,
+        "min": 0.0555304779680286,
+        "max": 0.0563968090721796
+      },
+      "speedKmPerSecond": 7.44377890829501,
+      "h": 25.715,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 19.1,
+        "maxMeters": 42.8
+      },
+      "path": null
+    },
+    {
+      "designation": "2024 AV2",
+      "fullName": "2024 AV2",
+      "isPha": false,
+      "closestAt": "2026-12-31T14:24:40.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.0817920779604953,
+        "min": 0.0817913954645633,
+        "max": 0.0817927604568459
+      },
+      "speedKmPerSecond": 6.10907736461064,
+      "h": 26.64,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 12.5,
+        "maxMeters": 27.9
+      },
+      "path": null
+    },
+    {
+      "designation": "2004 XO29",
+      "fullName": "2004 XO29",
+      "isPha": false,
+      "closestAt": "2027-01-01T04:15:17.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.190006117292575,
+        "min": 0.190004527335872,
+        "max": 0.1900077072504
+      },
+      "speedKmPerSecond": 26.6838109817877,
+      "h": 20.97,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 170,
+        "maxMeters": 380.2
+      },
+      "path": null
+    },
+    {
+      "designation": "2008 BX2",
+      "fullName": "2008 BX2",
+      "isPha": false,
+      "closestAt": "2027-01-01T14:32:51.000Z",
+      "closestAtSigma": "< 00:01",
+      "missDistanceAu": {
+        "best": 0.110941870133649,
+        "min": 0.110925465178256,
+        "max": 0.11095827561135
+      },
+      "speedKmPerSecond": 12.6906638707269,
+      "h": 23.6,
+      "brightestMagnitude": null,
+      "size": {
+        "kind": "estimated",
+        "minMeters": 50.6,
+        "maxMeters": 113.3
+      },
+      "path": null
+    }
+  ],
+  "moon": [],
+  "sun": []
+}

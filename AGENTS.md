@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc
 
 ## Project Overview
 
-NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's NeoWs API. It has one app, a React 19 web app for visualization.
+NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's NeoWs API. It has two apps: a React 19 web app for visualization, and a Cloudflare Worker that will serve the site and already has its own API. The page doesn't use that API yet, and the live site is still on Render.
 
 **Live Demo**: https://neomonitor.app/
 
@@ -14,7 +14,7 @@ NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's
 
 ```bash
 # Development
-npm run dev              # Run all apps in dev mode
+npm run dev              # Page (http://localhost:5173) and Worker (8787) together. The page's /api goes to the Worker
 npm run dev:web          # Web app only (http://localhost:5173)
 
 # Mock API mode (web only)
@@ -30,6 +30,8 @@ npm run test:coverage    # Generate coverage report
 cd apps/web && npm run test:ui  # Vitest UI
 cd apps/web && npx vitest --project=storybook  # Stories only (--project=web for the rest)
 npx playwright install chromium # Once per machine: web tests run in Chromium
+cd apps/worker && npx vitest run --project=worker # Worker tests, without the web build that --project=routing needs
+npm run update-saved -w worker # After a deliberate API change: rewrite the saved API response
 
 # Linting
 npm run lint
@@ -61,6 +63,8 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 ### Monorepo Structure
 
 - **apps/web**: React 19 + Vite SPA with NASA NEO data visualization
+- **apps/worker**: Cloudflare Worker that serves the built site and `GET /api/close-approaches`, and gets the data from JPL every hour
+- **packages/close-approaches**: The API's response type and one saved response, for the Worker and the page
 - **packages/typescript-config**: Shared TS configs (base.json, react.json)
 - **packages/eslint-config**: Shared ESLint configuration
 
@@ -107,6 +111,24 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - One metric/imperial choice changes size and speed on the whole page. Read it with `useUnitSystem`, and format with `formatSize` and `formatSpeed` from `src/lib/units.ts`
    - Data stays in metric until it is shown. Miss distances are always in LD, with AU below them on desktop
 
+### Worker Architecture
+
+**Tech Stack**: Cloudflare Workers, KV, one Cron Trigger. Config is in `apps/worker/wrangler.jsonc`
+
+- **The hourly job** (`src/hourly-job.ts`) gets two lists from JPL, builds the week and saves it as one KV value. If either list still fails after two retries, the last saved week stays unchanged and the run fails
+- **The API** (`src/api.ts`) only reads what is saved. Visitors never trigger a JPL request
+- **JPL allows one request at a time.** Send every request through `requestJpl` (`src/jpl/request.ts`), and never in parallel
+- **Never call JPL from local development, previews or tests.** Only `DATA_SOURCE=jpl`, the deployed setting, may. Start the Worker with `npm run dev`, not a bare `wrangler dev`, which uses the deployed setting. Everything else answers with the saved response, moved to the current week
+- **JPL's times are TDB**, about 69 seconds ahead of UTC. Convert them with `utcFromTdb` before choosing a day
+- **Calculations** (`src/calculations/`) are pure and need 100% coverage, or `npm run test:coverage` fails
+- **Static files are served before the Worker runs.** Don't set `run_worker_first`: missing script files would return HTML. The Worker returns uncached 404s for unknown `/api/*` and `/assets/*` paths, and the page for the rest
+- **`noindex` on `workers.dev`** is set in two places: `apps/web/public/_headers` for static files, and `src/index.ts` for the Worker's own responses
+
+**Tests**:
+- `--project=worker` runs in the Workers runtime with local KV. JPL is faked with its saved responses (`test/fixtures/jpl/`), and nothing can reach the network
+- `--project=routing` sends requests to a locally running Worker that serves `apps/web/dist`. `npm test` builds the web app first
+- The API test compares its response with `packages/close-approaches/saved/close-approaches.json`, which page tests will use. If they differ, it fails
+
 ## Important Notes
 
 ### NASA API Constraints
@@ -152,6 +174,11 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 - Build: `npm install && npm run build:web`
 - Publish: `apps/web/dist`
 - Requires `VITE_NASA_API_KEY` environment variable
+
+**Worker** (Cloudflare, not connected yet, see #181):
+- Build: `npm run build`
+- Deploy: `npx wrangler deploy` from `apps/worker`, after the build. Previews: `npx wrangler preview`
+- The first deploy creates the KV storage
 
 ## Agent skills
 
