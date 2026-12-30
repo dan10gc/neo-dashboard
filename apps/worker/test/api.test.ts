@@ -109,6 +109,27 @@ describe("unknown paths", () => {
   );
 });
 
+describe("other methods", () => {
+  it("answers HEAD like GET, without a body", async () => {
+    fakeJpl();
+    await runJob("2026-12-26T17:00:00.000Z");
+
+    const response = await exports.default.fetch(API, { method: "HEAD" });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=60");
+    expect(await response.text()).toBe("");
+  });
+
+  it("returns an uncached 404 for POST", async () => {
+    const response = await exports.default.fetch(API, { method: "POST" });
+    await response.text();
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+});
+
 describe("search engines", () => {
   it.each(["/api/close-approaches", "/api/nope"])(
     "are told not to index %s on workers.dev",

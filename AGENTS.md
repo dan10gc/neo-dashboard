@@ -114,9 +114,10 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 ### Worker Architecture
 
-**Tech Stack**: Cloudflare Workers, KV, one Cron Trigger. Config is in `apps/worker/wrangler.jsonc`
+**Tech Stack**: Cloudflare Workers, Hono 5, KV, one Cron Trigger. Config is in `apps/worker/wrangler.jsonc`
 
 - **The hourly job** (`src/hourly-job.ts`) gets two lists from JPL, builds the week and saves it as one KV value. If either list still fails after two retries, the last saved week stays unchanged and the run fails
+- **Routes** are in `src/index.ts`. Add new ones above the `/api/*` 404, or they are never reached
 - **The API** (`src/api.ts`) only reads what is saved. Visitors never trigger a JPL request
 - **JPL allows one request at a time.** Send every request through `requestJpl` (`src/jpl/request.ts`), and never in parallel
 - **Never call JPL from local development, previews or tests.** Only `DATA_SOURCE=jpl`, the deployed setting, may. Start the Worker with `npm run dev`, not a bare `wrangler dev`, which uses the deployed setting. Everything else answers with the saved response, moved to the current week

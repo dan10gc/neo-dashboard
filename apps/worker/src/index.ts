@@ -1,34 +1,40 @@
+import { Hono, type MiddlewareHandler } from "hono";
+
 import { closeApproaches } from "./api.ts";
 import { type Env, usesJpl } from "./env.ts";
 import { refreshSavedWeek } from "./hourly-job.ts";
 
-function notFound() {
-  return new Response("Not found", {
+/** Static files get this from apps/web/public/_headers instead */
+const noindexOnWorkersDev: MiddlewareHandler = async (c, next) => {
+  await next();
+  if (new URL(c.req.url).hostname.endsWith(".workers.dev")) {
+    c.header("X-Robots-Tag", "noindex");
+  }
+};
+
+const notFound = () =>
+  new Response("Not found", {
     status: 404,
     headers: { "Cache-Control": "no-store" },
   });
-}
 
 /** Everything except static files, which Cloudflare serves before this runs */
-async function route(request: Request, env: Env): Promise<Response> {
-  const { hostname, pathname } = new URL(request.url);
-  const isOurs = pathname.startsWith("/api/") || pathname.startsWith("/assets/");
-  // The page, for addresses such as /close-approach-info
-  if (!isOurs) return env.ASSETS.fetch(request);
+const app = new Hono<{ Bindings: Env }>();
 
-  const response =
-    pathname === "/api/close-approaches"
-      ? await closeApproaches(env)
-      : notFound();
-  // Static files get this from apps/web/public/_headers instead
-  if (hostname.endsWith(".workers.dev")) {
-    response.headers.set("X-Robots-Tag", "noindex");
-  }
-  return response;
-}
+app.use("/api/*", noindexOnWorkersDev);
+app.use("/assets/*", noindexOnWorkersDev);
+
+app.get("/api/close-approaches", (c) => closeApproaches(c.env));
+
+// After the routes above, so only unknown addresses get here
+app.all("/api/*", notFound);
+app.all("/assets/*", notFound);
+
+// The page, for addresses such as /close-approach-info
+app.notFound((c) => c.env.ASSETS.fetch(c.req.raw));
 
 export default {
-  fetch: route,
+  fetch: app.fetch,
 
   async scheduled(_controller, env) {
     if (usesJpl(env)) await refreshSavedWeek(env);
