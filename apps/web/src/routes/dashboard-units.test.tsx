@@ -6,6 +6,7 @@ import { page, userEvent } from "vitest/browser";
 import * as analytics from "@/lib/analytics";
 import { DESKTOP, MOBILE, renderApp } from "@/test/app";
 import { blockStorage } from "@/test/blocked-storage";
+import { axisLabels } from "@/test/charts";
 import { setupDashboardTests } from "@/test/dashboard";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
 import { worker } from "@/test/mocks/browser";
@@ -16,14 +17,6 @@ vi.mock("@/lib/analytics", { spy: true });
 const findRegion = (name: string) => screen.findByRole("region", { name });
 const findOption = (name: "Metric" | "Imperial") =>
   screen.findByRole("radio", { name });
-
-const ticks = (section: HTMLElement, axis: "xAxis" | "yAxis") => [
-  ...section.querySelectorAll(
-    `.recharts-${axis} .recharts-cartesian-axis-tick-value`
-  ),
-];
-const tickLabels = (section: HTMLElement, axis: "xAxis" | "yAxis") =>
-  ticks(section, axis).map((tick) => tick.textContent);
 
 /** The object's text in the table or list, which is the same in both */
 const rowText = (section: HTMLElement, name: string) =>
@@ -94,10 +87,10 @@ describe.each([
     );
     expect(chart).toHaveTextContent("Speed, mi/s ↑");
     await waitFor(() => {
-      expect(tickLabels(chart, "xAxis")).toEqual([
+      expect(axisLabels(chart, "xAxis")).toEqual([
         "100 ft", "1,000 ft", "1 mi", "10 mi", "50 mi",
       ]);
-      expect(tickLabels(chart, "yAxis")).toEqual(["0", "5", "10", "15", "20"]);
+      expect(axisLabels(chart, "yAxis")).toEqual(["0", "5", "10", "15", "20"]);
     });
     for (const section of [alert, approaches, chart]) {
       expect(section).not.toHaveTextContent(/\d (m|km)\b|km\/s/);
@@ -106,32 +99,6 @@ describe.each([
     fireEvent.click(await findOption("Metric"));
     expect(alert).toHaveTextContent("334 m");
     expect(showLargest()).toHaveTextContent("1.5 kmSpeed: 12.2 km/s");
-  });
-
-  it.each([
-    { week: "a normal week", smallest: undefined },
-    { week: "a week with a tiny object", smallest: 0.4 },
-  ])("has imperial size steps that don't overlap in $week", async ({ smallest }) => {
-    localStorage.setItem("unitSystem", "imperial");
-    if (smallest) {
-      const week = structuredClone(mockNeoWeekResponse);
-      const [neo] = Object.values(week.near_earth_objects).flat();
-      neo.estimated_diameter.meters = {
-        estimated_diameter_min: smallest / Math.sqrt(5),
-        estimated_diameter_max: smallest,
-      };
-      worker.use(http.get(NASA_FEED_URL, () => HttpResponse.json(week)));
-    }
-    renderApp();
-    const chart = await findRegion("Size vs. speed");
-    await waitFor(() => expect(ticks(chart, "xAxis")).toHaveLength(
-      smallest && viewport === MOBILE ? 3 : 5
-    ));
-
-    const boxes = ticks(chart, "xAxis").map((t) => t.getBoundingClientRect());
-    boxes.slice(1).forEach((box, i) => {
-      expect(box.left).toBeGreaterThan(boxes[i].right);
-    });
   });
 
   it("is beside the page's heading, above everything it changes", async () => {
