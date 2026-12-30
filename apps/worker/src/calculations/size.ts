@@ -1,4 +1,4 @@
-import type { Size } from "@neo-monitor/close-approaches";
+import type { Size } from "@neo-monitor/api-contract";
 
 /** Lighter surfaces reflect more, so the same brightness means a smaller asteroid */
 const LIGHTEST_ALBEDO = 0.25;

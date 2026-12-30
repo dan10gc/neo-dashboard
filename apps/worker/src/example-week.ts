@@ -1,5 +1,5 @@
-import type { CloseApproaches } from "@neo-monitor/close-approaches";
-import saved from "@neo-monitor/close-approaches/saved";
+import type { CloseApproaches } from "@neo-monitor/api-contract";
+import saved from "@neo-monitor/api-contract/saved";
 
 import { trackingWindow } from "./calculations/tracking-window.ts";
 

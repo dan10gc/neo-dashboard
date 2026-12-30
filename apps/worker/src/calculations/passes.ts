@@ -1,4 +1,4 @@
-import type { Pass } from "@neo-monitor/close-approaches";
+import type { Pass } from "@neo-monitor/api-contract";
 
 import type { ListedPass } from "../jpl/close-approach-list.ts";
 

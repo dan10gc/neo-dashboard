@@ -1,5 +1,5 @@
 {
-  "name": "@neo-monitor/close-approaches",
+  "name": "@neo-monitor/api-contract",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",

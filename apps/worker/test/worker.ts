@@ -1,7 +1,7 @@
 import { createScheduledController } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 
-import type { CloseApproaches } from "@neo-monitor/close-approaches";
+import type { CloseApproaches } from "@neo-monitor/api-contract";
 import { vi } from "vitest";
 
 import type { Env } from "../src/env.ts";

@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 
-import type { CloseApproaches } from "@neo-monitor/close-approaches";
-import exampleWeek from "@neo-monitor/close-approaches/saved";
+import type { CloseApproaches } from "@neo-monitor/api-contract";
+import exampleWeek from "@neo-monitor/api-contract/saved";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import worker from "../src/index.ts";
@@ -68,7 +68,7 @@ describe("GET /api/close-approaches", () => {
     const week = JSON.parse((await get(API)).text);
 
     await expect(JSON.stringify(week, null, 2) + "\n").toMatchFileSnapshot(
-      "../../../packages/close-approaches/saved/close-approaches.json",
+      "../../../packages/api-contract/saved/close-approaches.json",
     );
   });
 });

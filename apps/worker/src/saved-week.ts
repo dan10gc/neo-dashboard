@@ -1,4 +1,4 @@
-import type { CloseApproaches } from "@neo-monitor/close-approaches";
+import type { CloseApproaches } from "@neo-monitor/api-contract";
 
 import type { Env } from "./env.ts";
 

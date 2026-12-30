@@ -64,7 +64,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 - **apps/web**: React 19 + Vite SPA with NASA NEO data visualization
 - **apps/worker**: Cloudflare Worker that serves the built site and `GET /api/close-approaches`, and gets the data from JPL every hour
-- **packages/close-approaches**: The API's response type and one saved response, for the Worker and the page
+- **packages/api-contract**: The API's response type and one saved response, for the Worker and the page
 - **packages/typescript-config**: Shared TS configs (base.json, react.json)
 - **packages/eslint-config**: Shared ESLint configuration
 
@@ -128,7 +128,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 **Tests**:
 - `--project=worker` runs in the Workers runtime with local KV. JPL is faked with its saved responses (`test/fixtures/jpl/`), and nothing can reach the network
 - `--project=routing` sends requests to a locally running Worker that serves `apps/web/dist`. `npm test` builds the web app first
-- The API test compares its response with `packages/close-approaches/saved/close-approaches.json`, which page tests will use. If they differ, it fails
+- The API test compares its response with `packages/api-contract/saved/close-approaches.json`, which page tests will use. If they differ, it fails
 
 ## Important Notes
 

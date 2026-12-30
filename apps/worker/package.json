@@ -13,7 +13,7 @@
     "update-saved": "vitest run test/api.test.ts --update -t \"the page tests use\""
   },
   "dependencies": {
-    "@neo-monitor/close-approaches": "*"
+    "@neo-monitor/api-contract": "*"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
