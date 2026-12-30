@@ -23,7 +23,7 @@ This Turborepo includes the following apps and packages:
 
 ### Packages
 
-- **[@neo-monitor/api-contract](./packages/api-contract)**: The API's response type and a saved response
+- **[@neo-monitor/api-contract](./packages/api-contract)**: The API's response as a Zod schema, its types and a saved response
 - **[@neo-monitor/typescript-config](./packages/typescript-config)**: Shared TypeScript configurations
 - **[@neo-monitor/eslint-config](./packages/eslint-config)**: Shared ESLint configurations
 
@@ -134,7 +134,7 @@ neo-dashboard/
 │   │   └── package.json
 │   └── worker/                 # Cloudflare Worker: API and hourly job
 ├── packages/
-│   ├── api-contract/           # API response type and a saved response
+│   ├── api-contract/           # API response schema, types and a saved response
 │   ├── typescript-config/      # Shared TS configs
 │   └── eslint-config/          # Shared ESLint configs
 ├── package.json                # Root workspace config

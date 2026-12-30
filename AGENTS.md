@@ -64,7 +64,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 - **apps/web**: React 19 + Vite SPA with NASA NEO data visualization
 - **apps/worker**: Cloudflare Worker that serves the built site and `GET /api/close-approaches`, and gets the data from JPL every hour
-- **packages/api-contract**: The API's response type and one saved response, for the Worker and the page
+- **packages/api-contract**: The API's response as a Zod schema, the types inferred from it, and one saved response, for the Worker and the page. The page may only use `import type` from this package, so Zod stays out of its bundle
 - **packages/typescript-config**: Shared TS configs (base.json, react.json)
 - **packages/eslint-config**: Shared ESLint configuration
 
@@ -116,9 +116,9 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 **Tech Stack**: Cloudflare Workers, Hono 5, KV, one Cron Trigger. Config is in `apps/worker/wrangler.jsonc`
 
-- **The hourly job** (`src/hourly-job.ts`) gets two lists from JPL, builds the week and saves it as one KV value. If either list still fails after two retries, the last saved week stays unchanged and the run fails
+- **The hourly job** (`src/hourly-job.ts`) gets two lists from JPL, builds the week and saves it as one KV value. If either list still fails after two retries, or the finished week doesn't match the schema in `packages/api-contract`, the last saved week stays unchanged and the run fails
 - **Routes** are in `src/index.ts`. Add new ones above the `/api/*` 404, or they are never reached
-- **The API** (`src/api.ts`) only reads what is saved. Visitors never trigger a JPL request
+- **The API** (`src/api.ts`) only reads what is saved, and returns it without parsing it. Visitors never trigger a JPL request
 - **JPL allows one request at a time.** Send every request through `requestJpl` (`src/jpl/request.ts`), and never in parallel
 - **Never call JPL from local development, previews or tests.** Only `DATA_SOURCE=jpl`, the deployed setting, may. Start the Worker with `npm run dev`, not a bare `wrangler dev`, which uses the deployed setting. Everything else answers with the saved response, moved to the current week
 - **JPL's times are TDB**, about 69 seconds ahead of UTC. Convert them with `utcFromTdb` before choosing a day

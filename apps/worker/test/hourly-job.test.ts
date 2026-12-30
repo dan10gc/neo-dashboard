@@ -287,6 +287,21 @@ describe("when a request fails", () => {
   });
 });
 
+describe("when the finished week isn't valid", () => {
+  it("keeps the last saved week and fails the run", async () => {
+    await runJob(EARLIER);
+    const before = await getWeek();
+    // Each value is a number, so the list itself is read without a problem
+    jpl.addPasses(savedRow("2026 YP", { des: "2026 ZZ1", v_rel: "-2.3" }));
+
+    await expect(runJob("2026-12-27T00:00:00.000Z")).rejects.toThrow(
+      "speedKmPerSecond",
+    );
+
+    expect(await getWeek()).toEqual(before);
+  });
+});
+
 describe("the PHA list", () => {
   const { signature, fields } = passList;
 

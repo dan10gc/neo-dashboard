@@ -1,58 +1,80 @@
-/** The response of `GET /api/close-approaches`: the saved week, as facts. */
-export type CloseApproaches = {
-  /** First UTC day, such as "2026-12-26" */
-  start: string;
-  /** Last UTC day, inclusive */
-  end: string;
-  /** When JPL was last checked successfully */
-  checkedAt: string;
-  /** In order of closest time, one per asteroid */
-  passes: Pass[];
-  /** Empty until paths are added */
-  moon: PathPoint[];
-  /** Unit vectors from Earth. Empty until paths are added */
-  sun: { minute: number; direction: [number, number, number] }[];
-};
-
-export type Pass = {
-  /** JPL's primary designation, such as "2026 YP" or "5693" */
-  designation: string;
-  fullName: string;
-  isPha: boolean;
-  /** UTC */
-  closestAt: string;
-  /** 3-sigma, as JPL writes it: "D_HH:MM", "HH:MM" or "< 00:01" */
-  closestAtSigma: string | null;
-  /** `min` and `max` are 3-sigma */
-  missDistanceAu: { best: number; min: number; max: number };
-  speedKmPerSecond: number;
-  /** Absolute magnitude */
-  h: number | null;
-  brightestMagnitude: number | null;
-  /** `null` means the size is unknown */
-  size: Size | null;
-  /** `null` means the path is not available */
-  path: Path | null;
-};
-
-export type Size =
-  | { kind: "measured"; meters: number }
-  | { kind: "estimated"; minMeters: number; maxMeters: number };
-
-export type Path = {
-  points: PathPoint[];
-  /** 3-sigma. `null` when JPL gives none */
-  maxUncertaintyKm: number | null;
-  isUncertain: boolean;
-};
+import { z } from "zod";
 
 /** [minutes since start, x, y, z (km), vx, vy, vz (km/s)] */
-export type PathPoint = [
-  minute: number,
-  x: number,
-  y: number,
-  z: number,
-  vx: number,
-  vy: number,
-  vz: number,
-];
+const pathPointSchema = z.tuple([
+  z.number(),
+  z.number(),
+  z.number(),
+  z.number(),
+  z.number(),
+  z.number(),
+  z.number(),
+]);
+
+const pathSchema = z.object({
+  points: z.array(pathPointSchema),
+  /** 3-sigma. `null` when JPL gives none */
+  maxUncertaintyKm: z.number().nonnegative().nullable(),
+  isUncertain: z.boolean(),
+});
+
+const sizeSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("measured"), meters: z.number().nonnegative() }),
+  z.object({
+    kind: z.literal("estimated"),
+    minMeters: z.number().nonnegative(),
+    maxMeters: z.number().nonnegative(),
+  }),
+]);
+
+const passSchema = z.object({
+  /** JPL's primary designation, such as "2026 YP" or "5693" */
+  designation: z.string().min(1),
+  fullName: z.string().min(1),
+  isPha: z.boolean(),
+  /** UTC */
+  closestAt: z.iso.datetime(),
+  /** 3-sigma, as JPL writes it: "D_HH:MM", "HH:MM" or "< 00:01" */
+  closestAtSigma: z.string().nullable(),
+  /** `min` and `max` are 3-sigma */
+  missDistanceAu: z.object({
+    best: z.number().nonnegative(),
+    min: z.number().nonnegative(),
+    max: z.number().nonnegative(),
+  }),
+  speedKmPerSecond: z.number().nonnegative(),
+  /** Absolute magnitude */
+  h: z.number().nullable(),
+  brightestMagnitude: z.number().nullable(),
+  /** `null` means the size is unknown */
+  size: sizeSchema.nullable(),
+  /** `null` means the path is not available */
+  path: pathSchema.nullable(),
+});
+
+/** The response of `GET /api/close-approaches`: the saved week, as facts. */
+export const closeApproachesSchema = z.object({
+  /** First UTC day, such as "2026-12-26" */
+  start: z.iso.date(),
+  /** Last UTC day, inclusive */
+  end: z.iso.date(),
+  /** When JPL was last checked successfully */
+  checkedAt: z.iso.datetime(),
+  /** In order of closest time, one per asteroid */
+  passes: z.array(passSchema),
+  /** Empty until paths are added */
+  moon: z.array(pathPointSchema),
+  /** Unit vectors from Earth. Empty until paths are added */
+  sun: z.array(
+    z.object({
+      minute: z.number(),
+      direction: z.tuple([z.number(), z.number(), z.number()]),
+    }),
+  ),
+});
+
+export type CloseApproaches = z.infer<typeof closeApproachesSchema>;
+export type Pass = z.infer<typeof passSchema>;
+export type Size = z.infer<typeof sizeSchema>;
+export type Path = z.infer<typeof pathSchema>;
+export type PathPoint = z.infer<typeof pathPointSchema>;
