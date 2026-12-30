@@ -56,7 +56,7 @@ This Turborepo includes the following apps and packages:
 
 ### Prerequisites
 
-- Node.js 22.19+ and npm
+- Node.js 26+ and npm
 - A free NASA API key from [https://api.nasa.gov/](https://api.nasa.gov/)
 
 ### Installation
