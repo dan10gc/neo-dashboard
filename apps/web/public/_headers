@@ -1,0 +1,4 @@
+# Cloudflare adds these to static files. The Worker sets its own (apps/worker).
+# workers.dev shows the same site as neomonitor.app, so search engines skip it
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex

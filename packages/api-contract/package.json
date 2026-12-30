@@ -1,0 +1,14 @@
+{
+  "name": "@neo-monitor/api-contract",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./saved": "./saved/close-approaches.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.6"
+  }
+}

@@ -36,6 +36,10 @@ storybook-static
 # Turborepo
 .turbo
 
+# Wrangler
+.wrangler
+.dev.vars*
+
 # Build outputs
 apps/*/dist
 apps/*/build

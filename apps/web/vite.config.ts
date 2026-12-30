@@ -7,6 +7,10 @@ import { defineConfig } from 'vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    // The Worker, which `npm run dev` starts next to this server
+    proxy: { "/api": "http://localhost:8787" },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -1,0 +1,35 @@
+{
+  "name": "worker",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "mkdir -p ../web/dist && wrangler dev --var DATA_SOURCE:saved",
+    "build": "tsc && tsc -p tsconfig.node.json && wrangler deploy --dry-run --outdir dist",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "update-saved": "vitest run test/api.test.ts --update -t \"the page tests use\""
+  },
+  "dependencies": {
+    "@neo-monitor/api-contract": "*",
+    "hono": "^5.0.6"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261225.1",
+    "@eslint/js": "^9.36.0",
+    "@neo-monitor/typescript-config": "*",
+    "@types/node": "^24.6.0",
+    "@vitest/coverage-istanbul": "^4.1.12",
+    "eslint": "^9.36.0",
+    "eslint-import-resolver-typescript": "^4.4.4",
+    "eslint-plugin-import": "^2.32.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.45.0",
+    "vitest": "^4.1.12",
+    "web": "*",
+    "wrangler": "^4.177.0"
+  }
+}

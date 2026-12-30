@@ -19,9 +19,11 @@ This Turborepo includes the following apps and packages:
 ### Apps
 
 - **[web](./apps/web)**: React 19 + Vite web application for NEO tracking
+- **[worker](./apps/worker)**: Cloudflare Worker with the close approaches API and the hourly job that gets its data from JPL. Not live yet
 
 ### Packages
 
+- **[@neo-monitor/api-contract](./packages/api-contract)**: The API's response as a Zod schema, its types and a saved response
 - **[@neo-monitor/typescript-config](./packages/typescript-config)**: Shared TypeScript configurations
 - **[@neo-monitor/eslint-config](./packages/eslint-config)**: Shared ESLint configurations
 
@@ -54,7 +56,7 @@ This Turborepo includes the following apps and packages:
 
 ### Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 24 (run `nvm use` to match `.nvmrc`) and npm
 - A free NASA API key from [https://api.nasa.gov/](https://api.nasa.gov/)
 
 ### Installation
@@ -86,7 +88,7 @@ VITE_NASA_API_KEY=your_nasa_api_key_here
 
 ### Development
 
-Run the web app at http://localhost:5173:
+Run the web app at http://localhost:5173, with the API behind it on saved data:
 
 ```bash
 npm run dev
@@ -121,16 +123,18 @@ npm run storybook
 ```text
 neo-dashboard/
 ├── apps/
-│   └── web/                    # React web application
-│       ├── src/
-│       │   ├── components/    # React components
-│       │   ├── features/      # Feature modules
-│       │   ├── hooks/         # Custom React hooks
-│       │   ├── lib/           # Utilities and helpers
-│       │   └── types/         # TypeScript types
-│       ├── public/
-│       └── package.json
+│   ├── web/                    # React web application
+│   │   ├── src/
+│   │   │   ├── components/    # React components
+│   │   │   ├── features/      # Feature modules
+│   │   │   ├── hooks/         # Custom React hooks
+│   │   │   ├── lib/           # Utilities and helpers
+│   │   │   └── types/         # TypeScript types
+│   │   ├── public/
+│   │   └── package.json
+│   └── worker/                 # Cloudflare Worker: API and hourly job
 ├── packages/
+│   ├── api-contract/           # API response schema, types and a saved response
 │   ├── typescript-config/      # Shared TS configs
 │   └── eslint-config/          # Shared ESLint configs
 ├── package.json                # Root workspace config

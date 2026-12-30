@@ -1,10 +1,10 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc.) when working with code in this repository. `CLAUDE.md` is a symlink to this file.
+This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc.) when working with code in this repository. `CLAUDE.md` is a symlink to this file. The Worker has its own in `apps/worker`.
 
 ## Project Overview
 
-NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's NeoWs API. It has one app, a React 19 web app for visualization.
+NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's NeoWs API. It has two apps: a React 19 web app for visualization, and a Cloudflare Worker that will serve the site and already has its own API. The page doesn't use that API yet, and the live site is still on Render.
 
 **Live Demo**: https://neomonitor.app/
 
@@ -14,7 +14,7 @@ NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's
 
 ```bash
 # Development
-npm run dev              # Run all apps in dev mode
+npm run dev              # Page (http://localhost:5173) and Worker (8787) together. The page's /api goes to the Worker
 npm run dev:web          # Web app only (http://localhost:5173)
 
 # Mock API mode (web only)
@@ -30,6 +30,8 @@ npm run test:coverage    # Generate coverage report
 cd apps/web && npm run test:ui  # Vitest UI
 cd apps/web && npx vitest --project=storybook  # Stories only (--project=web for the rest)
 npx playwright install chromium # Once per machine: web tests run in Chromium
+cd apps/worker && npx vitest run --project=worker # Worker tests, without the web build that --project=routing needs
+npm run update-saved -w worker # After a deliberate API change: rewrite the saved API response
 
 # Linting
 npm run lint
@@ -61,6 +63,8 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 ### Monorepo Structure
 
 - **apps/web**: React 19 + Vite SPA with NASA NEO data visualization
+- **apps/worker**: Cloudflare Worker that serves the built site and `GET /api/close-approaches`, and gets the data from JPL every hour
+- **packages/api-contract**: The API's response as a Zod schema, the types inferred from it, and one saved response, for the Worker and the page. The page may only use `import type` from this package, so Zod stays out of its bundle
 - **packages/typescript-config**: Shared TS configs (base.json, react.json)
 - **packages/eslint-config**: Shared ESLint configuration
 
@@ -108,6 +112,12 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - One metric/imperial choice changes size and speed on the whole page. Read it with `useUnitSystem`, and format with `formatSize` and `formatSpeed` from `src/lib/units.ts`
    - Data stays in metric until it is shown. Miss distances are always in LD, with AU below them on desktop
 
+### Worker
+
+Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job or how it is deployed.
+
+**Never call JPL from local development, previews or tests.** Start the Worker with `npm run dev`, which uses saved data, not a bare `wrangler dev`, which uses the deployed setting.
+
 ## Important Notes
 
 ### NASA API Constraints
@@ -153,6 +163,11 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 - Build: `npm install && npm run build:web`
 - Publish: `apps/web/dist`
 - Requires `VITE_NASA_API_KEY` environment variable
+
+**Worker** (Cloudflare, not connected yet, see #181):
+- Build: `npm run build`
+- Deploy: `npx wrangler deploy` from `apps/worker`, after the build. Previews: `npx wrangler preview`
+- The first deploy creates the KV storage
 
 ## Agent skills
 
