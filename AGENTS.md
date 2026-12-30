@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc.) when working with code in this repository. `CLAUDE.md` is a symlink to this file.
+This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc.) when working with code in this repository. `CLAUDE.md` is a symlink to this file. The Worker has its own in `apps/worker`.
 
 ## Project Overview
 
@@ -112,25 +112,11 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - One metric/imperial choice changes size and speed on the whole page. Read it with `useUnitSystem`, and format with `formatSize` and `formatSpeed` from `src/lib/units.ts`
    - Data stays in metric until it is shown. Miss distances are always in LD, with AU below them on desktop
 
-### Worker Architecture
+### Worker
 
-**Tech Stack**: Cloudflare Workers, Hono 5, KV, one Cron Trigger. Config is in `apps/worker/wrangler.jsonc`
+Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job or how it is deployed.
 
-- **The hourly job** (`src/hourly-job.ts`) gets two lists from JPL, builds the week and saves it as one KV value. If either list still fails after two retries, or the finished week doesn't match the schema in `packages/api-contract`, the last saved week stays unchanged and the run fails
-- **Routes** are in `src/index.ts`. Add new ones above the `/api/*` 404, or they are never reached
-- **The API** (`src/api.ts`) only reads what is saved, and returns it without parsing it. Visitors never trigger a JPL request
-- **JPL allows one request at a time.** Send every request through `requestJpl` (`src/jpl/request.ts`), and never in parallel
-- **Never call JPL from local development, previews or tests.** Only `DATA_SOURCE=jpl`, the deployed setting, may. Start the Worker with `npm run dev`, not a bare `wrangler dev`, which uses the deployed setting. Everything else answers with the saved response, moved to the current week
-- **JPL's times are TDB**, about 69 seconds ahead of UTC. Convert them with `utcFromTdb` before choosing a day
-- **Calculations** (`src/calculations/`) are pure and need 100% coverage, or `npm run test:coverage` fails
-- **Static files are served before the Worker runs.** Don't set `run_worker_first`: missing script files would return HTML. The Worker returns uncached 404s for unknown `/api/*` and `/assets/*` paths and for methods a route doesn't have, and the page for the rest
-- **Unexpected errors in a request** are logged and answered with an uncached JSON 500 (`app.onError`). Cloudflare doesn't count them as Worker exceptions, so alerts need Sentry or the 500 rate. The hourly job's failures still count
-- **`noindex` on `workers.dev`** is set in two places: `apps/web/public/_headers` for static files, and `src/index.ts` for the Worker's own responses
-
-**Tests**:
-- `--project=worker` runs in the Workers runtime with local KV. JPL is faked with its saved responses (`test/fixtures/jpl/`), and nothing can reach the network
-- `--project=routing` sends requests to a locally running Worker that serves `apps/web/dist`. `npm test` builds the web app first
-- The API test compares its response with `packages/api-contract/saved/close-approaches.json`, which page tests will use. If they differ, it fails
+**Never call JPL from local development, previews or tests.** Start the Worker with `npm run dev`, which uses saved data, not a bare `wrangler dev`, which uses the deployed setting.
 
 ## Important Notes
 
