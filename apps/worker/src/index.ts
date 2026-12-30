@@ -21,8 +21,7 @@ const notFound = () =>
 /** Everything except static files, which Cloudflare serves before this runs */
 const app = new Hono<{ Bindings: Env }>();
 
-app.use("/api/*", noindexOnWorkersDev);
-app.use("/assets/*", noindexOnWorkersDev);
+app.use(noindexOnWorkersDev);
 
 app.get("/api/close-approaches", (c) => closeApproaches(c.env));
 
