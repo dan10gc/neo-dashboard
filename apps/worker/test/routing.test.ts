@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestHarness } from "wrangler";
 
 const PRODUCTION = "https://neomonitor.app";
-const WORKERS_DEV = "https://neo-monitor-web.example.workers.dev";
+const WORKERS_DEV = "https://neo-monitor.example.workers.dev";
 
 const server = createTestHarness({
   workers: [

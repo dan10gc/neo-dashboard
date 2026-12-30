@@ -105,7 +105,7 @@ describe("when the saved week can't be read", () => {
 
     const response = await worker.fetch(
       new Request(
-        "https://neo-monitor-web.example.workers.dev/api/close-approaches",
+        "https://neo-monitor.example.workers.dev/api/close-approaches",
       ),
       env,
     );
@@ -145,7 +145,7 @@ describe("search engines", () => {
     "are told not to index %s on workers.dev",
     async (path) => {
       const { headers } = await get(
-        `https://neo-monitor-web.example.workers.dev${path}`,
+        `https://neo-monitor.example.workers.dev${path}`,
       );
 
       expect(headers.get("X-Robots-Tag")).toBe("noindex");

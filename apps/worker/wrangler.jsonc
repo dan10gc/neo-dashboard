@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   // Must match the Worker's name in Cloudflare, or its builds fail
-  "name": "neo-monitor-web",
+  "name": "neo-monitor",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
   // Without this, opening an unknown /api or /assets address in the browser
