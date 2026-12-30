@@ -33,6 +33,14 @@ app.all("/assets/*", notFound);
 // The page, for addresses such as /close-approach-info
 app.notFound((c) => c.env.ASSETS.fetch(c.req.raw));
 
+// Cloudflare doesn't count these as Worker exceptions, because they are handled
+app.onError((error, c) => {
+  console.error(error);
+  return c.json({ error: "Something went wrong" }, 500, {
+    "Cache-Control": "no-store",
+  });
+});
+
 export default {
   fetch: app.fetch,
 

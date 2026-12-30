@@ -97,6 +97,27 @@ describe("with saved data instead of JPL", () => {
   });
 });
 
+describe("when the saved week can't be read", () => {
+  it("logs the error and returns an uncached JSON 500, not indexed on workers.dev", async () => {
+    const error = new Error("KV is down");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(env.SAVED_WEEK, "get").mockRejectedValue(error);
+
+    const response = await worker.fetch(
+      new Request(
+        "https://neo-monitor-web.example.workers.dev/api/close-approaches",
+      ),
+      env,
+    );
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Something went wrong" });
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(log).toHaveBeenCalledWith(error);
+  });
+});
+
 describe("unknown paths", () => {
   it.each(["/api/nope", "/api/close-approaches/2026", "/assets/old.js"])(
     "returns an uncached 404 for %s",
