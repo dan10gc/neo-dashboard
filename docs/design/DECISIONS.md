@@ -258,6 +258,11 @@ Where this section and anything above disagree, this section wins. The full layo
 - On phones the status is a second line under the title.
 - A notice strip under the header says when an earlier week is shown, with its dates. It is neutral, as amber means PHA and red is for app errors. The alert and the list then give those dates instead of "this week".
 
+**Scene (extends sections 1 and 7)**
+- PHAs are amber ◆ and others teal-grey ●, with their paths in the same colors. Red and green stay out, as in ADR-0002.
+- Everything else is neutral: the Moon, the Sun and the land on Earth are `--foreground`, the Moon's ring is `--muted-foreground`, the other rings are `--bracket`, their labels are `--subtle`, and the ocean is `--border`.
+- The Sun marker is at the edge of the scene. It shows a direction, not a distance.
+
 **Alert card (section 5)**
 - The visual design is unchanged. Its size follows its own width, not the window's, because it is 348px wide on desktop.
 - Sizes are "551 m" when measured, "estimated 1.2–2.6 km" when not, or "size unknown".

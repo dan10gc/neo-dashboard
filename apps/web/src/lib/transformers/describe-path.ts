@@ -4,7 +4,7 @@ import { positionAt } from "@neo-monitor/orbit-math";
 import { KM_PER_AU, KM_PER_LD, LUNAR_DISTANCE_AU, formatLd } from "@/lib/units";
 
 const MINUTE_MS = 60_000;
-const MINUTES_PER_DAY = 24 * 60;
+export const MINUTES_PER_DAY = 24 * 60;
 
 /** Up to this far from the Sun's direction, an object is on the side facing it */
 const FACING_SUN_DEGREES = 60;
@@ -61,7 +61,8 @@ export const describePath = (week: Week, pass: Pass): PathDescription | null => 
   };
 };
 
-const countDays = ({ start, end }: Week) =>
+/** The number of UTC days in the tracking window */
+export const countDays = ({ start, end }: Pick<Week, "start" | "end">) =>
   (Date.parse(end) - Date.parse(start)) / (MINUTES_PER_DAY * MINUTE_MS) + 1;
 
 const closestMinute = (week: Week, pass: Pass) =>
@@ -146,8 +147,11 @@ const describeDirection = (week: Week, pass: Pass, points: PathPoint[]) => {
   return `At its closest, it's ${side}, ${plane} the plane of Earth's orbit.`;
 };
 
-/** Between the two known directions around the time. They are a day apart */
-const sunDirectionAt = (sun: Week["sun"], minute: number): Vector => {
+/**
+ * From Earth to the Sun, between the two known directions around the time. They
+ * are a day apart, so it's a unit vector to within 0.01%.
+ */
+export const sunDirectionAt = (sun: Week["sun"], minute: number): Vector => {
   const next = sun.findIndex((entry) => entry.minute > minute);
   // Before the first known direction, or after the last (-1)
   if (next < 1) return sun.at(next)!.direction;

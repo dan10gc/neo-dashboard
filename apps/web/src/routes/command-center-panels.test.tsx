@@ -178,7 +178,9 @@ describe("Command center panels", () => {
       renderApp();
       await openPasses();
 
-      await userEvent.click(screen.getByRole("status"));
+      await userEvent.click(
+        await screen.findByRole("img", { name: /asteroids passing Earth/ })
+      );
       await userEvent.click(aboutButton());
 
       expect(await findPanel("About")).toBeVisible();
