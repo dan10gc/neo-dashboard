@@ -9,10 +9,25 @@ import {
 } from "./calculate-close-approach-alert";
 import { MINUTES_PER_DAY, countDays } from "./describe-path";
 
-/** An asteroid to draw. The scene decides how each kind looks */
+/** Passes beyond this miss distance are far out, in LD */
+const FAR_OUT_LD = 40;
+
+/** An asteroid to draw. The scene decides how each fact about it looks */
 export interface SceneAsteroid {
   designation: string;
+  /** The full name, such as "5693 (1993 EA)" */
+  name: string;
+  /** Such as "1.4 LD" */
+  missDistance: string;
   kind: "pha" | "other";
+  /** The closest of the week, whatever the time shown */
+  isClosest: boolean;
+  /** JPL can't place its path precisely */
+  isUncertain: boolean;
+  /** Its pass matters less. Never a PHA or the closest */
+  isFarOut: boolean;
+  /** The text always beside it. `null` for one that only has its name when selected */
+  label: string | null;
   points: readonly PathPoint[];
 }
 
@@ -43,16 +58,41 @@ export const describeScene = (
 ): SceneContent => ({
   start: week.start,
   minutes: countDays(week) * MINUTES_PER_DAY,
-  asteroids: week.passes.flatMap(({ designation, isPha, path }) =>
-    path
-      ? [{ designation, kind: isPha ? "pha" : "other", points: path.points }]
-      : []
-  ),
+  asteroids: listAsteroids(week.passes, earlierDates),
   moon: week.moon,
   sun: week.sun,
   summary: summarize(week),
   notDrawn: describeNotDrawn(week.passes, earlierDates),
 });
+
+const listAsteroids = (
+  passes: Pass[],
+  earlierDates?: string
+): SceneAsteroid[] => {
+  const closest = findClosestPass(passes);
+
+  return passes.flatMap((pass) => {
+    const { designation, fullName: name, isPha, path } = pass;
+    if (!path) return [];
+
+    const isClosest = pass === closest;
+    const lunarDistances = toLunarDistances(pass);
+    const closestLabel = `${earlierDates ? "Closest" : "Closest this week"} · ${name}`;
+    return [
+      {
+        designation,
+        name,
+        missDistance: formatLd(lunarDistances),
+        kind: isPha ? "pha" : "other",
+        isClosest,
+        isUncertain: path.isUncertain,
+        isFarOut: lunarDistances > FAR_OUT_LD && !isPha && !isClosest,
+        label: isClosest ? closestLabel : isPha ? name : null,
+        points: path.points,
+      },
+    ];
+  });
+};
 
 const summarize = ({ passes, start, end }: CloseApproaches) => {
   const dates = `${formatUtcDate(start)} to ${formatUtcDate(end)}`;

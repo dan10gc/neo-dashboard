@@ -11,6 +11,11 @@ import { CommandCenterHeader } from "@/features/command-center/components/comman
 import { CommandCenterPanel } from "@/features/command-center/components/command-center-panel";
 import { DataNotice } from "@/features/command-center/components/data-notice";
 import { SceneMessage } from "@/features/command-center/components/scene-message";
+import {
+  canShow,
+  findOpenAsteroid,
+} from "@/features/command-center/find-open-asteroid";
+import { useCovered } from "@/features/command-center/hooks/use-covered";
 import { usePanel } from "@/features/command-center/hooks/use-panel";
 import { useWeek } from "@/features/command-center/hooks/use-week";
 import { SceneArea } from "@/features/command-center/scene/scene-area";
@@ -35,8 +40,13 @@ export function CommandCenterRoute() {
     toggle,
     close,
     openAsteroid,
+    openFromScene,
     replaceWithPasses,
   } = usePanel(week !== undefined);
+  const covered = useCovered(
+    panel && canShow(panel, week) ? panel.name : null,
+    isWide
+  );
   const passesButtonRef = useRef<HTMLButtonElement>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
   const tryAgainRef = useRef<HTMLButtonElement>(null);
@@ -87,7 +97,15 @@ export function CommandCenterRoute() {
             onTryAgain={tryAgain}
             tryAgainRef={tryAgainRef}
           />
-          {sceneContent && <SceneArea content={sceneContent} minute={minute} />}
+          {sceneContent && (
+            <SceneArea
+              content={sceneContent}
+              minute={minute}
+              selected={findOpenAsteroid(panel, week).pass?.designation ?? null}
+              covered={covered}
+              onSelect={openFromScene}
+            />
+          )}
         </div>
         {!isWide &&
           !isUnavailable &&

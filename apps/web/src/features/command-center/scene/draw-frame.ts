@@ -1,9 +1,17 @@
-import { type Body, type Frame, LABEL_SIZE, type ScreenPoint } from "./build-frame";
+import type { Body, Frame, Marker, ScreenPoint } from "./build-frame";
+import { BRACKET_REACH, LABEL_SIZE, type Label } from "./place-labels";
 
 type Context = CanvasRenderingContext2D;
 
 export const LABEL_FONT = `${LABEL_SIZE}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
 const FULL_CIRCLE = 2 * Math.PI;
+
+/** Half as strong, as the asteroid may not be there */
+const UNCERTAIN = 0.5;
+const FAR_OUT = 0.6;
+/** From an asteroid to its white marks. The circle fits inside the brackets */
+const CIRCLE_RADIUS = 11;
+const BRACKET_LENGTH = 6;
 
 /** The theme's colors. docs/design/DECISIONS.md says what the scene uses them for */
 const readColors = (canvas: HTMLCanvasElement) => {
@@ -37,40 +45,48 @@ export const drawFrame = (ctx: Context, frame: Frame) => {
     });
   }
   drawLine(ctx, frame.moonPath, { color: colors.foreground, alpha: 0.7 });
-  for (const { kind, points } of frame.paths) {
+  for (const { kind, isSelected, isUncertain, points } of frame.paths) {
+    const strength = isSelected ? 1 : kind === "pha" ? 0.8 : 0.65;
     drawLine(ctx, points, {
       color: colors[kind],
-      alpha: kind === "pha" ? 0.8 : 0.65,
+      alpha: strength * (isUncertain ? UNCERTAIN : 1),
+      width: isSelected ? 2.5 : 1,
     });
   }
 
   const bodies = [
-    { depth: 0, draw: () => drawEarth(ctx, frame.earth, colors) },
-    { depth: frame.moon.depth, draw: () => drawMoon(ctx, frame.moon, colors) },
-    { depth: frame.sun.depth, draw: () => drawSun(ctx, frame.sun, colors) },
+    { order: 0, draw: () => drawEarth(ctx, frame.earth, colors) },
+    { order: frame.moon.depth, draw: () => drawMoon(ctx, frame.moon, colors) },
+    { order: frame.sun.depth, draw: () => drawSun(ctx, frame.sun, colors) },
     ...frame.markers.map((marker) => ({
-      depth: marker.depth,
+      order: marker.order,
       draw: () => drawMarker(ctx, marker, colors),
     })),
   ];
-  // The nearest last, over the others
-  bodies.sort((a, b) => a.depth - b.depth).forEach(({ draw }) => draw());
+  // The nearest last, over the others. Those with the same order keep it
+  bodies.sort((a, b) => a.order - b.order).forEach(({ draw }) => draw());
 
   for (const { label } of frame.rings) {
-    if (label) drawLabel(ctx, label.text, label, colors.label, colors);
+    if (label) drawLabel(ctx, label, colors.label, colors);
+  }
+  drawLabel(ctx, frame.sun.label, colors.foreground, colors);
+  for (const { label, kind, isClosest, isSelected } of frame.markers) {
+    if (!label) continue;
+    const isWhite = isClosest || isSelected;
+    drawLabel(ctx, label, isWhite ? colors.foreground : colors[kind], colors);
   }
 };
 
 const drawLine = (
   ctx: Context,
   points: ScreenPoint[],
-  style: { color: string; alpha: number; dash?: number[] }
+  style: { color: string; alpha: number; width?: number; dash?: number[] }
 ) => {
   ctx.beginPath();
   for (const { x, y } of points) ctx.lineTo(x, y);
   ctx.strokeStyle = style.color;
   ctx.globalAlpha = style.alpha;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = style.width ?? 1;
   ctx.setLineDash(style.dash ?? []);
   ctx.stroke();
   ctx.setLineDash([]);
@@ -119,35 +135,61 @@ const drawSun = (ctx: Context, sun: Body, colors: Colors) => {
   ctx.strokeStyle = colors.foreground;
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  drawLabel(ctx, "Sun", { x: sun.x, y: sun.y + 22 }, colors.foreground, colors);
 };
 
-const drawMarker = (
-  ctx: Context,
-  marker: Frame["markers"][number],
-  colors: Colors
-) => {
-  const { x, y, kind, scale, foot } = marker;
-  drawLine(ctx, [foot, marker], { color: colors[kind], alpha: 0.18 });
+const drawMarker = (ctx: Context, marker: Marker, colors: Colors) => {
+  const { x, y, kind, scale, foot, isUncertain, isFarOut } = marker;
+  const strength = isUncertain ? UNCERTAIN : isFarOut ? FAR_OUT : 1;
+  if (foot) {
+    drawLine(ctx, [foot, marker], {
+      color: colors[kind],
+      alpha: 0.18 * strength,
+    });
+  }
 
   ctx.fillStyle = colors[kind];
-  if (kind === "other") return fillCircle(ctx, marker, 3.5 * scale);
+  ctx.globalAlpha = strength;
+  if (kind === "other") {
+    fillCircle(ctx, marker, (isFarOut ? 2.5 : 3.5) * scale);
+  } else {
+    const radius = 6.5 * scale;
+    ctx.beginPath();
+    ctx.moveTo(x, y - radius);
+    ctx.lineTo(x + radius, y);
+    ctx.lineTo(x, y + radius);
+    ctx.lineTo(x - radius, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 
-  const radius = 6.5 * scale;
-  ctx.beginPath();
-  ctx.moveTo(x, y - radius);
-  ctx.lineTo(x + radius, y);
-  ctx.lineTo(x, y + radius);
-  ctx.lineTo(x - radius, y);
-  ctx.closePath();
-  ctx.fill();
+  ctx.strokeStyle = colors.foreground;
+  ctx.lineWidth = 1.5;
+  if (marker.isSelected) {
+    ctx.beginPath();
+    ctx.arc(x, y, CIRCLE_RADIUS * scale, 0, FULL_CIRCLE);
+    ctx.stroke();
+  }
+  if (marker.isClosest) drawBrackets(ctx, marker);
 };
 
-/** Centered, with an outline so it can be read over the lines */
+/** The four corners of a square around a marker */
+const drawBrackets = (ctx: Context, { x, y, scale }: Body) => {
+  const reach = BRACKET_REACH * scale;
+  const inner = reach - BRACKET_LENGTH * scale;
+  ctx.beginPath();
+  for (const [right, down] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    ctx.moveTo(x + right * inner, y + down * reach);
+    ctx.lineTo(x + right * reach, y + down * reach);
+    ctx.lineTo(x + right * reach, y + down * inner);
+  }
+  ctx.stroke();
+};
+
+/** With an outline, so it can be read over the lines */
 const drawLabel = (
   ctx: Context,
-  text: string,
-  { x, y }: ScreenPoint,
+  { text, x, y }: Label,
   color: string,
   { background }: Colors
 ) => {

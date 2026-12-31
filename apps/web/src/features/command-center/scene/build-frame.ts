@@ -9,6 +9,17 @@ import {
 import type { Camera } from "./camera";
 import { LAND, toEarthDirection } from "./earth";
 import {
+  BRACKET_REACH,
+  type Box,
+  LABEL_SIZE,
+  type Label,
+  boxOf,
+  isInside,
+  isOverlapping,
+  placeLabels,
+  squareAround,
+} from "./place-labels";
+import {
   type ScenePosition,
   compress,
   toSceneAxes,
@@ -35,17 +46,29 @@ export interface Body extends ScreenPoint {
   scale: number;
 }
 
-export interface Marker extends Body {
-  designation: string;
-  kind: SceneAsteroid["kind"];
-  /** Straight above or below it, in the plane of Earth's orbit */
-  foot: ScreenPoint;
+/** What decides how an asteroid's marker and path look */
+interface Marks extends Pick<
+  SceneAsteroid,
+  "designation" | "kind" | "isUncertain"
+> {
+  isSelected: boolean;
+}
+
+export interface Marker extends Body, Marks {
+  isClosest: boolean;
+  /** Never the selected asteroid */
+  isFarOut: boolean;
+  /** Straight above or below it, in the plane of Earth's orbit. `null` when far out */
+  foot: ScreenPoint | null;
+  /** Higher is drawn over lower. Earth is 0, and is drawn before markers at 0 */
+  order: number;
+  label: Label | null;
 }
 
 export interface Ring {
   lunarDistances: number;
   points: ScreenPoint[];
-  label: (ScreenPoint & { text: string }) | null;
+  label: Label | null;
 }
 
 /** Everything to draw, in screen positions */
@@ -54,15 +77,30 @@ export interface Frame {
   zoom: number;
   rings: Ring[];
   moonPath: ScreenPoint[];
-  paths: (Pick<Marker, "designation" | "kind"> & { points: ScreenPoint[] })[];
+  /** Without those that are far out. The selected one is last */
+  paths: (Marks & { points: ScreenPoint[] })[];
   earth: ScreenPoint & {
     radius: number;
     /** Land on the side facing the viewer. `light` is from 0, at night, to 1 */
     dots: (ScreenPoint & { depth: number; light: number })[];
   };
   moon: Body;
-  sun: Body;
+  sun: Body & { label: Label };
   markers: Marker[];
+}
+
+/** How far a panel reaches over the scene, in CSS pixels */
+export interface Covered {
+  right: number;
+  bottom: number;
+}
+
+export const NOT_COVERED: Covered = { right: 0, bottom: 0 };
+
+interface FrameOptions {
+  /** A designation */
+  selected?: string | null;
+  covered?: Covered;
 }
 
 /** The scene's content, with its paths ready to draw at any time and angle */
@@ -81,12 +119,11 @@ const RINGS = [
 const RING_POINTS = 96;
 /** Narrower scenes have room for one label */
 const LABELS_MIN_WIDTH = 600;
-/** The labels' font size, and the width of its letters */
-export const LABEL_SIZE = 12;
-const LETTER_WIDTH = 7.2;
+/** Under the Sun's marker */
+const SUN_LABEL_OFFSET = 22;
 
 /** How far the viewer is from Earth. The edge of the scene is 1 away */
-const VIEW_DISTANCE = 3.4;
+export const VIEW_DISTANCE = 3.4;
 /** What is nearer looks larger, so the edge of the scene goes past its radius */
 const EDGE = 1 / Math.sqrt(1 - 1 / VIEW_DISTANCE ** 2);
 /** Room for the markers and labels at the edge */
@@ -106,17 +143,28 @@ export const traceScene = (content: SceneContent): TracedScene => ({
   })),
 });
 
+/** The scene's radius in pixels, before zooming. A panel doesn't change it */
+export const getRadius = ({ width, height }: Size) =>
+  Math.max(0, Math.min(width, height) / 2 - MARGIN) / EDGE;
+
+/** The part of the scene that no panel covers, from its top left */
+export const getOpenSize = (size: Size, covered: Covered): Size => ({
+  width: Math.max(0, size.width - covered.right),
+  height: Math.max(0, size.height - covered.bottom),
+});
+
 /** Works out where everything is on the screen, at a time and from an angle */
 export const buildFrame = (
   { content, moonPath, asteroids }: TracedScene,
   minute: number,
   camera: Camera,
-  size: Size
+  size: Size,
+  { selected = null, covered = NOT_COVERED }: FrameOptions = {}
 ): Frame => {
   const rotate = createRotation(camera);
-  const radius =
-    Math.max(0, Math.min(size.width, size.height) / 2 - MARGIN) / EDGE;
-  const center = { x: size.width / 2, y: size.height / 2 };
+  const radius = getRadius(size);
+  const open = getOpenSize(size, covered);
+  const center = { x: open.width / 2, y: open.height / 2 };
 
   const project = (position: ScenePosition): Body => {
     const [x, y, depth] = rotate(position);
@@ -130,20 +178,87 @@ export const buildFrame = (
       return { x, y };
     });
 
-  const sun = toSceneAxes(sunDirectionAt(content.sun, minute));
+  const sunDirection = toSceneAxes(sunDirectionAt(content.sun, minute));
+  // At the edge of the scene. Only its direction is real, not its distance
+  const sun = project(sunDirection);
+  const sunLabel = { text: "Sun", x: sun.x, y: sun.y + SUN_LABEL_OFFSET };
   const earthRadius = EARTH_RADIUS * radius * camera.zoom;
   const time = Date.parse(content.start) + minute * MINUTE_MS;
+
+  const shown = asteroids.map((asteroid) => {
+    const isSelected = asteroid.designation === selected;
+    const isFarOut = asteroid.isFarOut && !isSelected;
+    return { ...asteroid, isSelected, isFarOut };
+  });
+  const toMarks = ({ designation, kind, isUncertain, isSelected }: Marks) => ({
+    designation,
+    kind,
+    isUncertain,
+    isSelected,
+  });
+  const markers = shown.map((asteroid) => {
+    const { isSelected, isClosest, isFarOut } = asteroid;
+    const position = toScenePosition(positionAt(asteroid.points, minute));
+    const body = project(position);
+    const { x, y } = project([position[0], 0, position[2]]);
+    return {
+      ...toMarks(asteroid),
+      ...body,
+      isClosest,
+      isFarOut,
+      foot: isFarOut ? null : { x, y },
+      // Earth is drawn larger than life, so it would hide very close passes
+      order: isClosest || isSelected ? Math.max(0, body.depth) : body.depth,
+    };
+  });
+
+  const rings = buildRings(camera, size, open, project);
+  // The most important first, as they get the best places
+  const textOf = new Map(
+    shown.map(({ designation, label, name, isSelected }) => [
+      designation,
+      label ?? (isSelected ? name : null),
+    ])
+  );
+  const byImportance = markers
+    .map((marker) => ({ ...marker, text: textOf.get(marker.designation) ?? null }))
+    .sort(
+      (a, b) =>
+        Number(b.isSelected) - Number(a.isSelected) ||
+        Number(b.isClosest) - Number(a.isClosest)
+    );
+  const labels = placeLabels(
+    byImportance,
+    markers
+      .filter(({ isClosest, isSelected }) => isClosest || isSelected)
+      .map((marker) => squareAround(marker, BRACKET_REACH * marker.scale)),
+    [
+      ...rings.flatMap(({ label }) => (label ? [boxOf(label)] : [])),
+      boxOf(sunLabel),
+      squareAround(center, earthRadius),
+    ],
+    open
+  );
+  const labelOf = new Map(
+    byImportance.map(({ designation }, i) => [designation, labels[i]])
+  );
+  const isCovered = (label: Label) =>
+    labels.some((other) => other && isOverlapping(boxOf(label), boxOf(other)));
 
   return {
     size,
     zoom: camera.zoom,
-    rings: buildRings(camera, size, project),
+    rings: rings.map((ring) =>
+      ring.label && isCovered(ring.label) ? { ...ring, label: null } : ring
+    ),
     moonPath: projectAll(moonPath),
-    paths: asteroids.map(({ designation, kind, path }) => ({
-      designation,
-      kind,
-      points: projectAll(path),
-    })),
+    paths: shown
+      .filter(({ isFarOut }) => !isFarOut)
+      .sort((a, b) => Number(a.isSelected) - Number(b.isSelected))
+      .map((asteroid) => ({
+        ...toMarks(asteroid),
+        points: projectAll(asteroid.path),
+      })),
     earth: {
       ...center,
       radius: earthRadius,
@@ -156,19 +271,17 @@ export const buildFrame = (
             x: center.x + x * earthRadius,
             y: center.y - y * earthRadius,
             depth,
-            light: Math.max(0, dot(direction, sun)),
+            light: Math.max(0, dot(direction, sunDirection)),
           },
         ];
       }),
     },
     moon: project(toScenePosition(positionAt(content.moon, minute))),
-    // At the edge of the scene. Only its direction is real, not its distance
-    sun: project(sun),
-    markers: asteroids.map(({ designation, kind, points }) => {
-      const position = toScenePosition(positionAt(points, minute));
-      const { x, y } = project([position[0], 0, position[2]]);
-      return { designation, kind, ...project(position), foot: { x, y } };
-    }),
+    sun: { ...sun, label: sunLabel },
+    markers: markers.map((marker) => ({
+      ...marker,
+      label: labelOf.get(marker.designation) ?? null,
+    })),
   };
 };
 
@@ -193,10 +306,11 @@ const createRotation = ({ yaw, pitch }: Camera) => {
 const buildRings = (
   camera: Camera,
   size: Size,
+  open: Size,
   project: (position: ScenePosition) => Body
 ): Ring[] => {
   const isNarrow = size.width < LABELS_MIN_WIDTH;
-  const placed: { left: number; right: number; y: number }[] = [];
+  const placed: Box[] = [];
 
   /** `angle` is from the point nearest to the viewer */
   const pointAt = (lunarDistances: number, angle: number): ScreenPoint => {
@@ -214,18 +328,12 @@ const buildRings = (
     const point = pointAt(lunarDistances, isNarrow ? 0 : -Math.PI / 4);
     // Seen from below, the front of the ring is above Earth
     const y = camera.pitch < 0 ? point.y - 6 : point.y + LABEL_SIZE + 2;
-    const halfWidth = (text.length * LETTER_WIDTH) / 2 + 4;
-    const left = point.x - halfWidth;
-    const right = point.x + halfWidth;
-    const isCovering = placed.some(
-      (other) =>
-        left < other.right &&
-        other.left < right &&
-        Math.abs(y - other.y) < LABEL_SIZE + 2
-    );
-    if (isCovering) return null;
-    placed.push({ left, right, y });
-    return { text, x: point.x, y };
+    const label = { text, x: point.x, y };
+    const box = boxOf(label);
+    if (!isInside(box, open)) return null;
+    if (placed.some((other) => isOverlapping(box, other))) return null;
+    placed.push(box);
+    return label;
   };
 
   return RINGS.map(({ lunarDistances, label, labelOnPhones }) => {

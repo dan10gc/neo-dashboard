@@ -120,6 +120,20 @@ export const usePanel = (hasWeek: boolean) => {
           }
         );
 
+  /**
+   * Opens an asteroid from the scene. It takes the place of an open panel, so Back
+   * closes it instead of returning there. Only an asteroid that came from the list
+   * still has the list behind it
+   */
+  const openFromScene = (designation: string) => {
+    // Or Back would show a link's asteroid again
+    if (current && depth === 0) showNothing();
+    show(
+      { designation },
+      { depth: depth || 1, isOverList, replace: depth > 0 }
+    );
+  };
+
   /** Shows the list in place of an asteroid that isn't in the week */
   const replaceWithPasses = () =>
     isOverList
@@ -135,6 +149,7 @@ export const usePanel = (hasWeek: boolean) => {
     toggle,
     close,
     openAsteroid,
+    openFromScene,
     replaceWithPasses,
   };
 };
