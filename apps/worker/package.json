@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@neo-monitor/api-contract": "*",
+    "@neo-monitor/orbit-math": "*",
     "hono": "^5.0.6"
   },
   "devDependencies": {

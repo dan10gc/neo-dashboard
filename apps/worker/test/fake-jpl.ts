@@ -1,10 +1,13 @@
 import { vi } from "vitest";
 
+import { answerHorizons } from "./fake-horizons.ts";
 import phas from "./fixtures/jpl/jpl-cad-2026-12-26-pha.json";
 import passes from "./fixtures/jpl/jpl-cad-2026-12-26.json";
 
 export type Row = (string | null)[];
 type List = "passes" | "phas";
+/** A list, or a path by its `COMMAND`, such as "DES=2026 YP;" */
+type Target = List | (string & {});
 type Reply = (signal: AbortSignal) => Response | Promise<Response>;
 
 const column = (name: string) => passes.fields.indexOf(name);
@@ -28,6 +31,23 @@ const julianDate = (date: string | null) =>
   Date.parse(date?.includes("T") ? `${date}Z` : `${date}`) / 86_400_000 +
   2440587.5;
 
+const LISTS_URL = "https://ssd-api.jpl.nasa.gov/cad.api";
+const HORIZONS_URL = "https://ssd.jpl.nasa.gov/api/horizons.api";
+
+const isList = (target: Target): target is List =>
+  target === "passes" || target === "phas";
+
+function targetOf(url: URL): Target {
+  const address = url.origin + url.pathname;
+  if (address === LISTS_URL) {
+    return url.searchParams.get("pha") === "true" ? "phas" : "passes";
+  }
+  if (address === HORIZONS_URL) {
+    return (url.searchParams.get("COMMAND") ?? "").replaceAll("'", "");
+  }
+  throw new Error(`Unexpected request to ${url}`);
+}
+
 /**
  * Answers the Worker's requests with JPL's saved responses. Like JPL, it
  * filters by date and by `dist-max`, which is 0.05 AU when it isn't sent.
@@ -35,7 +55,8 @@ const julianDate = (date: string | null) =>
 export function fakeJpl() {
   const requests: Request[] = [];
   const sentAt: number[] = [];
-  const replies: Record<List, Reply[]> = { passes: [], phas: [] };
+  const targets: Target[] = [];
+  const replies = new Map<Target, Reply[]>();
   let extraRows: Row[] = [];
   let active = 0;
   let mostActive = 0;
@@ -59,20 +80,19 @@ export function fakeJpl() {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    if (url.origin + url.pathname !== "https://ssd-api.jpl.nasa.gov/cad.api") {
-      throw new Error(`Unexpected request to ${request.url}`);
-    }
+    const target = targetOf(url);
     requests.push(request);
+    targets.push(target);
     sentAt.push(Date.now());
     mostActive = Math.max(mostActive, ++active);
     try {
-      const list = url.searchParams.get("pha") === "true" ? "phas" : "passes";
-      const reply = replies[list].shift();
+      const reply = replies.get(target)?.shift();
       // Take a moment, so requests sent together would overlap
       await new Promise((resolve) => setTimeout(resolve, 100));
-      return await (reply
-        ? reply(init?.signal ?? request.signal)
-        : answer(url, list));
+      if (reply) return await reply(init?.signal ?? request.signal);
+      return isList(target)
+        ? answer(url, target)
+        : answerHorizons(url);
     } finally {
       active--;
     }
@@ -80,6 +100,14 @@ export function fakeJpl() {
 
   return {
     requests,
+    /** What each request asked for, in order */
+    targets,
+    /** The parameters of each request for one target */
+    sentFor: (target: Target) =>
+      requests
+        .map(({ url }) => new URL(url))
+        .filter((url) => targetOf(url) === target)
+        .map((url) => Object.fromEntries(url.searchParams)),
     /** When each request was sent */
     sentAt,
     get mostActive() {
@@ -88,9 +116,9 @@ export function fakeJpl() {
     addPasses(...rows: Row[]) {
       extraRows = rows;
     },
-    /** The next replies for one list. After them, it answers normally */
-    reply(list: List, ...next: Reply[]) {
-      replies[list].push(...next);
+    /** The next replies for one target. After them, it answers normally */
+    reply(target: Target, ...next: Reply[]) {
+      replies.set(target, [...(replies.get(target) ?? []), ...next]);
     },
   };
 }

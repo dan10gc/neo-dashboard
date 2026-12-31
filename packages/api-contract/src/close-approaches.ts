@@ -12,6 +12,7 @@ const pathPointSchema = z.tuple([
 ]);
 
 const pathSchema = z.object({
+  /** Draw them with `positionAt` from `@neo-monitor/orbit-math` */
   points: z.array(pathPointSchema),
   /** 3-sigma. `null` when JPL gives none */
   maxUncertaintyKm: z.number().nonnegative().nullable(),
@@ -45,6 +46,7 @@ const passSchema = z.object({
   speedKmPerSecond: z.number().nonnegative(),
   /** Absolute magnitude */
   h: z.number().nullable(),
+  /** The brightest it gets in the week. `null` without a path or H */
   brightestMagnitude: z.number().nullable(),
   /** `null` means the size is unknown */
   size: sizeSchema.nullable(),
@@ -62,9 +64,9 @@ export const closeApproachesSchema = z.object({
   checkedAt: z.iso.datetime(),
   /** In order of closest time, one per asteroid */
   passes: z.array(passSchema),
-  /** Empty until paths are added */
+  /** The Moon's path */
   moon: z.array(pathPointSchema),
-  /** Unit vectors from Earth. Empty until paths are added */
+  /** Unit vectors from Earth to the Sun, once a day */
   sun: z.array(
     z.object({
       minute: z.number(),

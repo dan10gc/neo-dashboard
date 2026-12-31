@@ -22,6 +22,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const getPass = async (designation: string) =>
+  (await getWeek()).passes.find((pass) => pass.designation === designation);
+
 const designations = async () =>
   (await getWeek()).passes.map((pass) => pass.designation);
 
@@ -33,8 +36,6 @@ describe("the week", () => {
       start: "2026-12-26",
       end: "2027-01-01",
       checkedAt: SAVED_AT,
-      moon: [],
-      sun: [],
     });
   });
 
@@ -54,9 +55,8 @@ describe("each pass", () => {
   it("has JPL's facts, with the closest time in UTC", async () => {
     await runJob(SAVED_AT);
 
-    const { passes } = await getWeek();
     // JPL lists 10:05 TDB, which is 69 seconds ahead of UTC
-    expect(passes.find((pass) => pass.designation === "2026 YP")).toEqual({
+    expect(await getPass("2026 YP")).toEqual({
       designation: "2026 YP",
       fullName: "2026 YP",
       isPha: false,
@@ -69,9 +69,9 @@ describe("each pass", () => {
       },
       speedKmPerSecond: 2.32212392172884,
       h: 29.404,
-      brightestMagnitude: null,
+      brightestMagnitude: expect.any(Number),
       size: { kind: "estimated", minMeters: 3.5, maxMeters: 7.8 },
-      path: null,
+      path: expect.any(Object),
     });
   });
 
@@ -169,19 +169,21 @@ describe("an asteroid with two passes in the week", () => {
 });
 
 describe("requests to JPL", () => {
-  it("asks for two lists of asteroids, one request at a time", async () => {
+  it("ask for two lists of asteroids, the Moon, the Sun and each path, one at a time", async () => {
     await runJob(SAVED_AT);
 
-    const sent = jpl.requests.map(({ url }) => new URL(url).searchParams);
-    expect(sent.map((params) => params.get("pha"))).toEqual([null, "true"]);
-    expect(sent.map((params) => params.get("kind"))).toEqual(["a", "a"]);
+    expect(jpl.targets.slice(0, 4)).toEqual(["passes", "phas", "301", "10"]);
+    expect(jpl.targets).toHaveLength(4 + 34);
+    expect(new Set(jpl.targets).size).toBe(4 + 34);
+    expect(jpl.sentFor("passes")).toMatchObject([{ kind: "a" }]);
+    expect(jpl.sentFor("phas")).toMatchObject([{ kind: "a" }]);
     expect(jpl.mostActive).toBe(1);
   });
 
   it("says who is asking and how to reach us", async () => {
     await runJob(SAVED_AT);
 
-    expect(jpl.requests).toHaveLength(2);
+    expect(jpl.requests).toHaveLength(38);
     for (const { headers } of jpl.requests) {
       expect(headers.get("User-Agent")).toBe(
         "NEOMonitor/1.0 (+https://github.com/dan10gc/neo-dashboard)",
@@ -203,7 +205,7 @@ describe("requests to JPL", () => {
 
     await runJob(SAVED_AT);
 
-    expect(jpl.requests).toHaveLength(2);
+    expect(jpl.sentFor("phas")).toHaveLength(1);
     expect((await getWeek()).passes.filter((pass) => pass.isPha)).toHaveLength(2);
   });
 });
@@ -282,7 +284,7 @@ describe("when a request fails", () => {
 
     await runJob(SAVED_AT);
 
-    expect(jpl.requests).toHaveLength(3);
+    expect(jpl.sentFor("passes")).toHaveLength(2);
     expect((await getWeek()).passes).toHaveLength(34);
   });
 });
@@ -294,9 +296,7 @@ describe("when the finished week isn't valid", () => {
     // Each value is a number, so the list itself is read without a problem
     jpl.addPasses(savedRow("2026 YP", { des: "2026 ZZ1", v_rel: "-2.3" }));
 
-    await expect(runJob("2026-12-27T00:00:00.000Z")).rejects.toThrow(
-      "speedKmPerSecond",
-    );
+    await expect(runJob(SAVED_AT)).rejects.toThrow("speedKmPerSecond");
 
     expect(await getWeek()).toEqual(before);
   });
@@ -314,7 +314,7 @@ describe("the PHA list", () => {
 
     await runJob(SAVED_AT);
 
-    expect(jpl.requests).toHaveLength(2);
+    expect(jpl.sentFor("phas")).toHaveLength(1);
     const { passes } = await getWeek();
     expect(passes).toHaveLength(34);
     expect(passes.some((pass) => pass.isPha)).toBe(false);
@@ -330,7 +330,7 @@ describe("the PHA list", () => {
 
     await runJob(SAVED_AT);
 
-    expect(jpl.requests).toHaveLength(3);
+    expect(jpl.sentFor("phas")).toHaveLength(2);
     const { passes } = await getWeek();
     expect(passes.filter((pass) => pass.isPha)).toHaveLength(2);
   });
