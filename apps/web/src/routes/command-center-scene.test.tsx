@@ -408,7 +408,8 @@ describe("Command center scene", () => {
       await still();
       await tapAt(scene, placeOf("2026 XO9"));
       await findDetails("2026 XO9");
-      expect(address()).toBe("/?asteroid=2026-XO9");
+      // The details open before the earlier steps have gone from the history
+      await waitFor(() => expect(address()).toBe("/?asteroid=2026-XO9"));
 
       await goBack();
       await expectNoPanel();
