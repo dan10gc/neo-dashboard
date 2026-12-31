@@ -215,7 +215,7 @@ The mocks use the 5 fixture objects. A real week has about 40 (40 objects and 3 
 
 **Units and dates (section 9)**
 - Asteroid dates, the tracking window and daily grouping use UTC, with a small "UTC" label in telemetry and on the table's date column. Sky Watch uses local time.
-- One remembered metric/imperial switch changes size (m/km or ft/mi) and speed (km/s or mi/s) across the page. This replaces "km/s everywhere". Miss distance is always LD, with AU below it on desktop.
+- One remembered metric/imperial switch changes size (m/km or ft/mi) and speed (km/s or mi/s) across the page. This replaces "km/s everywhere". Miss distance is always LD, with AU as the smaller second value, on phones too.
 
 **Charts (section 10)**
 - Size vs. speed also appears on mobile: last, about 280px tall, tap for details, no name label. Fix #103 for both charts.

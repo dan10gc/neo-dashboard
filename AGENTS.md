@@ -107,7 +107,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 6. **Units**:
    - One metric/imperial choice changes size and speed on the whole page. Read it with `useUnitSystem`, and format with `formatSize`, `formatSizeRange` and `formatSpeed` from `src/lib/units.ts`
-   - Data stays in metric until it is shown. Miss distances are always in LD, with AU below them on desktop
+   - Data stays in metric until it is shown. Miss distances are always in LD, with AU as the smaller second value
 
 ### Worker
 
