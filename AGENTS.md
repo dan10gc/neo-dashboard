@@ -166,7 +166,8 @@ Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job
 
 **Worker** (Cloudflare, not connected yet, see #181):
 - Build: `npm run build`
-- Deploy: `npx cf deploy --prebuilt` from `apps/worker`, after the build. Previews: `npx cf previews deploy`, also after the build, which they need for the page
+- Deploy: `npm run deploy` from the root, after the build. It uploads the page and the API together
+- Previews: `npm run deploy:preview`, also after the build, which they need for the page
 - The first deploy creates the KV storage
 
 ## Agent skills
