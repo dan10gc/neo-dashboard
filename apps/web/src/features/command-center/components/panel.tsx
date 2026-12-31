@@ -62,6 +62,7 @@ export function Panel({ isOpen, isWide, ...content }: PanelProps) {
 type ContentProps = Omit<PanelProps, "isOpen" | "isWide">;
 
 const FULL_HEIGHT = "100dvh - 1.5rem";
+// use-covered.ts has this height and the drawer's width too, for the scene
 const HALF_HEIGHT = "50dvh";
 
 const contentClass =

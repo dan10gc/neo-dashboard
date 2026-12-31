@@ -1,11 +1,13 @@
 import type { PathPoint } from "@neo-monitor/api-contract";
 import { describe, expect, it } from "vitest";
 
-import { describeScene } from "@/lib/transformers";
+import { type SceneAsteroid, describeScene } from "@/lib/transformers";
 import { savedWeek } from "@/test/fixtures/saved-week";
 
-import { buildFrame, traceScene } from "./build-frame";
+import { NOT_COVERED, buildFrame, traceScene } from "./build-frame";
 import { type Camera, START_CAMERA, turn, zoom } from "./camera";
+import { faceAsteroid } from "./face-asteroid";
+import { findMarkersNear } from "./find-markers-near";
 
 const DESKTOP = { width: 884, height: 800 };
 const PHONE = { width: 390, height: 640 };
@@ -17,17 +19,31 @@ const week = traceScene(describeScene(savedWeek));
 /** From the side, level with the plane of Earth's orbit */
 const LEVEL: Camera = { yaw: 0, pitch: 0, zoom: 1 };
 
-/** The saved week with one PHA, which stays in one place */
-const withAsteroidAt = (x: number, y: number, z: number) => {
-  const point: PathPoint = [0, x * LD, y * LD, z * LD, 0, 0, 0];
-  return traceScene({
-    ...describeScene(savedWeek),
-    asteroids: [{ designation: "2026 A", kind: "pha", points: [point] }],
-  });
-};
+type Place = [x: number, y: number, z: number];
 
-const marker = (camera: Camera, at: [number, number, number]) =>
-  buildFrame(withAsteroidAt(...at), 0, camera, DESKTOP).markers[0];
+/** An asteroid that stays in one place, in LD */
+const asteroidAt = (
+  [x, y, z]: Place,
+  facts: Partial<SceneAsteroid> = {}
+): SceneAsteroid => ({
+  designation: "2026 A",
+  name: "2026 A",
+  missDistance: { ld: "20.0 LD", au: "0.0514 AU" },
+  kind: "other",
+  isClosest: false,
+  isUncertain: false,
+  isFarOut: false,
+  label: null,
+  points: [[0, x * LD, y * LD, z * LD, 0, 0, 0]] as PathPoint[],
+  ...facts,
+});
+
+/** The saved week's Moon and Sun, with these asteroids */
+const sceneWith = (...asteroids: SceneAsteroid[]) =>
+  traceScene({ ...describeScene(savedWeek), asteroids });
+
+const marker = (camera: Camera, at: Place) =>
+  buildFrame(sceneWith(asteroidAt(at)), 0, camera, DESKTOP).markers[0];
 
 describe("buildFrame", () => {
   it("has Earth in the center, and a marker and a path for every asteroid", () => {
@@ -36,7 +52,8 @@ describe("buildFrame", () => {
     expect(frame.earth).toMatchObject({ x: 442, y: 400 });
     expect(frame.markers).toHaveLength(34);
     expect(frame.markers.filter(({ kind }) => kind === "pha")).toHaveLength(2);
-    expect(frame.paths).toHaveLength(34);
+    // 16 are far out
+    expect(frame.paths).toHaveLength(18);
     expect(frame.moonPath.length).toBeGreaterThanOrEqual(169);
   });
 
@@ -61,9 +78,9 @@ describe("buildFrame", () => {
   it("drops a line from each asteroid to the plane of Earth's orbit", () => {
     const { x, y, foot } = marker(LEVEL, [20, 0, 20]);
 
-    expect(foot.x).toBeCloseTo(x, 0);
-    expect(foot.y).toBeCloseTo(400);
-    expect(y).toBeLessThan(foot.y);
+    expect(foot!.x).toBeCloseTo(x, 0);
+    expect(foot!.y).toBeCloseTo(400);
+    expect(y).toBeLessThan(foot!.y);
   });
 
   it("moves the asteroids and the Moon with the time", () => {
@@ -134,7 +151,8 @@ describe("buildFrame", () => {
     });
 
     it("leave out a label that would cover another", () => {
-      expect(labels(DESKTOP, LEVEL).length).toBeLessThan(4);
+      // So small that the rings are close together
+      expect(labels({ width: 610, height: 120 }, LEVEL).length).toBeLessThan(4);
     });
 
     it.each([
@@ -152,6 +170,16 @@ describe("buildFrame", () => {
       expect(Math.abs(y - earth.y)).toBeGreaterThan(earth.radius);
     });
 
+    it("leave out a label that the edge or a panel would cut off", () => {
+      const { rings } = buildFrame(week, NOON, START_CAMERA, DESKTOP, {
+        covered: { right: 440, bottom: 0 },
+      });
+      expect(rings.map(({ label }) => label?.text)).not.toContain(
+        "60× the Moon's distance"
+      );
+      expect(rings[0].label?.text).toBe("Moon's distance");
+    });
+
     it("keep their labels in place while the scene turns", () => {
       const place = (camera: Camera) =>
         buildFrame(week, NOON, camera, DESKTOP).rings[2].label!;
@@ -159,6 +187,211 @@ describe("buildFrame", () => {
 
       expect(turned.x).toBeCloseTo(place(START_CAMERA).x);
       expect(turned.y).toBeCloseTo(place(START_CAMERA).y);
+    });
+  });
+
+  describe("a far-out asteroid", () => {
+    const show = (selected: string | null) => {
+      const { markers, paths } = buildFrame(week, NOON, START_CAMERA, DESKTOP, {
+        selected,
+      });
+      const isIt = (a: { designation: string }) => a.designation === "2001 YO2";
+      return { marker: markers.find(isIt)!, path: paths.find(isIt) };
+    };
+
+    it("has no path or drop line", () => {
+      const { marker, path } = show(null);
+      expect(marker).toMatchObject({ isFarOut: true, foot: null, label: null });
+      expect(path).toBeUndefined();
+    });
+
+    it("looks like any other once it's selected", () => {
+      const { marker, path } = show("2001 YO2");
+      expect(marker).toMatchObject({ isFarOut: false, isSelected: true });
+      expect(marker.foot).not.toBeNull();
+      expect(marker.label?.text).toBe("2001 YO2");
+      expect(path?.isSelected).toBe(true);
+    });
+  });
+
+  it("marks uncertain asteroids, and their paths", () => {
+    const { markers, paths } = buildFrame(week, NOON, START_CAMERA, DESKTOP);
+    const uncertain = (items: { designation: string; isUncertain: boolean }[]) =>
+      items.filter((a) => a.isUncertain).map((a) => a.designation);
+
+    expect(uncertain(markers)).toHaveLength(7);
+    // The other six are far out
+    expect(uncertain(paths)).toEqual(["2021 PF7"]);
+  });
+
+  it("draws the selected path last, over the others", () => {
+    const { paths } = buildFrame(week, NOON, START_CAMERA, DESKTOP, {
+      selected: "2026 YP",
+    });
+    expect(paths.at(-1)!.designation).toBe("2026 YP");
+  });
+
+  describe("behind Earth", () => {
+    const behind = asteroidAt([0, 0.2, 0]);
+    const order = (asteroid: SceneAsteroid, selected: string | null = null) =>
+      buildFrame(sceneWith(asteroid), 0, LEVEL, DESKTOP, { selected })
+        .markers[0].order;
+
+    // Earth's own is 0, and markers come after it
+    it("hides an asteroid", () => {
+      expect(order(behind)).toBeLessThan(0);
+    });
+
+    it("never hides the closest or the selected asteroid", () => {
+      expect(order({ ...behind, isClosest: true })).toBe(0);
+      expect(order(behind, "2026 A")).toBe(0);
+    });
+  });
+
+  describe("beside a panel", () => {
+    const covered = { right: 440, bottom: 100 };
+
+    it("centers Earth in the space that's left, at the same size", () => {
+      const open = buildFrame(week, NOON, START_CAMERA, DESKTOP);
+      const { earth } = buildFrame(week, NOON, START_CAMERA, DESKTOP, {
+        covered,
+      });
+
+      expect(earth).toMatchObject({ x: 222, y: 350, radius: open.earth.radius });
+    });
+  });
+
+  describe("asteroid labels", () => {
+    const texts = (selected: string | null, size = DESKTOP) =>
+      buildFrame(week, NOON, START_CAMERA, size, { selected })
+        .markers.flatMap(({ label }) => (label ? [label.text] : []))
+        .sort();
+    const ALWAYS = ["2026 VX3", "5693 (1993 EA)", "Closest this week · 2026 YP"];
+
+    it.each([
+      ["desktop", DESKTOP],
+      ["a phone", PHONE],
+    ])("name the closest, PHAs and the selected on %s", (_, size) => {
+      expect(texts(null, size)).toEqual(ALWAYS);
+      expect(texts("2026 XO9", size)).toEqual(
+        [...ALWAYS, "2026 XO9"].sort()
+      );
+      // One that already has a label keeps it
+      expect(texts("2026 YP", size)).toEqual(ALWAYS);
+    });
+
+    it.each([
+      ["desktop", DESKTOP],
+      ["a phone", PHONE],
+    ])("stay in the scene and clear of others on %s, from any side", (_, size) => {
+      for (let yaw = 0; yaw < Math.PI * 2; yaw += 0.2) {
+        const { markers, rings } = buildFrame(
+          week,
+          NOON,
+          { ...START_CAMERA, yaw },
+          size
+        );
+        const labels = [...markers, ...rings].flatMap(({ label }) => label ?? []);
+        for (const [i, a] of labels.entries()) {
+          const width = (text: string) => text.length * 7.2;
+          expect(a.x - width(a.text) / 2).toBeGreaterThanOrEqual(0);
+          expect(a.x + width(a.text) / 2).toBeLessThanOrEqual(size.width);
+          for (const b of labels.slice(i + 1)) {
+            const isCovering =
+              Math.abs(a.x - b.x) < (width(a.text) + width(b.text)) / 2 &&
+              Math.abs(a.y - b.y) < 12;
+            expect(isCovering, `${a.text} and ${b.text}`).toBe(false);
+          }
+        }
+      }
+    });
+
+    it("name every PHA, even where there is no room", () => {
+      const phas = Array.from({ length: 6 }, (_, i) =>
+        asteroidAt([20, 0, 0], {
+          designation: `2026 A${i}`,
+          kind: "pha",
+          label: `2026 A${i}`,
+        })
+      );
+      const { markers } = buildFrame(sceneWith(...phas), 0, LEVEL, DESKTOP);
+      expect(markers.every(({ label }) => label !== null)).toBe(true);
+    });
+
+    it("are kept in a scene that is narrower than the text", () => {
+      const label = "Closest this week · 2026 A";
+      const closest = asteroidAt([5, 0, 0], { isClosest: true, label });
+      const size = { width: 120, height: 120 };
+      const { markers } = buildFrame(sceneWith(closest), 0, LEVEL, size);
+      expect(markers[0].label?.text).toBe(label);
+    });
+
+    it("move a ring's label to the back when they need its place", () => {
+      // At the 20× ring's front, where its label is
+      const front = asteroidAt([0, -20, 0], { isClosest: true, label: "2026 A" });
+      const camera = { ...LEVEL, pitch: 0.5 };
+      const ringLabel = (...asteroids: SceneAsteroid[]) =>
+        buildFrame(sceneWith(...asteroids), 0, camera, PHONE).rings[2].label!;
+
+      expect(ringLabel().y).toBeGreaterThan(320);
+      expect(ringLabel(front).y).toBeLessThan(320);
+      expect(ringLabel(front).text).toBe("20× the Moon's distance");
+    });
+
+    it("go with a marker that is out of view", () => {
+      const pha = asteroidAt([60, 0, 0], { kind: "pha", label: "2026 A" });
+      const camera = { ...LEVEL, zoom: 5 };
+      const [marker] = buildFrame(sceneWith(pha), 0, camera, DESKTOP).markers;
+      expect(marker.label).toBeNull();
+    });
+
+    it("go with a marker that a panel covers", () => {
+      const pha = asteroidAt([60, 0, 0], { kind: "pha", label: "2026 A" });
+      const label = (right: number) =>
+        buildFrame(sceneWith(pha), 0, LEVEL, DESKTOP, {
+          covered: { right, bottom: 0 },
+        }).markers[0].label;
+      expect(label(0)).not.toBeNull();
+      expect(label(440)).toBeNull();
+    });
+
+    it("stay clear of Earth and the circle, whatever is selected", () => {
+      for (const { designation } of week.content.asteroids) {
+        const covered = { right: 0, bottom: 320 };
+        const minute = 1060;
+        const camera = faceAsteroid(
+          week,
+          designation,
+          minute,
+          START_CAMERA,
+          PHONE,
+          covered
+        )!;
+        const { markers, rings, earth } = buildFrame(week, minute, camera, PHONE, {
+          selected: designation,
+          covered,
+        });
+        const { x, y, scale } = markers.find((m) => m.isSelected)!;
+        const isOver = (
+          label: { text: string; x: number; y: number },
+          center: { x: number; y: number },
+          radius: number
+        ) =>
+          // The text is from its baseline up
+          Math.abs(label.x - center.x) - label.text.length * 3.6 < radius &&
+          label.y > center.y - radius &&
+          label.y - 9 < center.y + radius;
+        for (const { label } of markers) {
+          if (!label) continue;
+          const name = `${label.text}, over Earth with ${designation} selected`;
+          expect(isOver(label, earth, earth.radius), name).toBe(false);
+        }
+        for (const { label } of [...markers, ...rings]) {
+          if (!label) continue;
+          const name = `${label.text}, with ${designation} selected`;
+          expect(isOver(label, { x, y }, 11 * scale), name).toBe(false);
+        }
+      }
     });
   });
 
@@ -180,6 +413,112 @@ describe("buildFrame", () => {
         expect(y).toBeLessThan(size.height - 8);
       }
     }
+  });
+});
+
+describe("faceAsteroid", () => {
+  const DRAWER = { right: 440, bottom: 0 };
+  const HALF_SHEET = { right: 0, bottom: 320 };
+
+  it.each([
+    ["on desktop", DESKTOP, DRAWER, 1],
+    ["on a phone", PHONE, HALF_SHEET, 1],
+    ["when zoomed in", PHONE, HALF_SHEET, 5],
+  ])(
+    "brings each to the near side, beside Earth and clear of the panel, %s",
+    (_, size, covered, zoom) => {
+      const start = { ...START_CAMERA, zoom };
+      const open = {
+        width: size.width - covered.right,
+        height: size.height - covered.bottom,
+      };
+      for (const { designation } of week.content.asteroids) {
+        const camera = faceAsteroid(week, designation, NOON, start, size, covered);
+        const { markers, earth } = buildFrame(week, NOON, camera!, size, {
+          selected: designation,
+          covered,
+        });
+        const { x, y, depth } = markers.find(
+          (m) => m.designation === designation
+        )!;
+
+        expect(depth).toBeGreaterThan(0);
+        expect(x).toBeGreaterThan(20);
+        expect(x).toBeLessThan(open.width - 20);
+        expect(y).toBeGreaterThan(20);
+        expect(y).toBeLessThan(open.height - 20);
+        expect(camera!.zoom).toBe(zoom);
+        // In front of Earth, its distance couldn't be seen
+        if (zoom === 1) {
+          expect(Math.hypot(x - earth.x, y - earth.y)).toBeGreaterThan(
+            earth.radius
+          );
+        }
+      }
+    }
+  );
+
+  it("goes the short way round", () => {
+    for (let yaw = -10; yaw < 10; yaw += 0.7) {
+      const start = { ...START_CAMERA, yaw };
+      const camera = faceAsteroid(week, "5693", NOON, start, DESKTOP, NOT_COVERED)!;
+      expect(Math.abs(camera.yaw - yaw)).toBeLessThanOrEqual(Math.PI);
+    }
+  });
+
+  it("keeps the tilt when the asteroid can be seen from it", () => {
+    const scene = sceneWith(asteroidAt([20, 0, 0]));
+    const start = { ...START_CAMERA, pitch: 0.4 };
+    const face = (from: Camera) =>
+      faceAsteroid(scene, "2026 A", 0, from, DESKTOP, NOT_COVERED)!;
+
+    expect(face(start).pitch).toBe(0.4);
+    expect(face({ ...start, pitch: 1.4 }).pitch).toBeLessThan(0.7);
+  });
+
+  it("can face an asteroid straight above Earth", () => {
+    const scene = sceneWith(asteroidAt([0, 0, 20]));
+    const camera = faceAsteroid(scene, "2026 A", 0, LEVEL, DESKTOP, NOT_COVERED)!;
+    expect(buildFrame(scene, 0, camera, DESKTOP).markers[0].depth).toBeGreaterThan(0);
+  });
+
+  it("does nothing for one that isn't drawn", () => {
+    expect(
+      faceAsteroid(week, "2026 ZZ", NOON, START_CAMERA, DESKTOP, NOT_COVERED)
+    ).toBeNull();
+  });
+});
+
+describe("findMarkersNear", () => {
+  const far = asteroidAt([20, 0, 0], { designation: "2026 A" });
+  const frame = buildFrame(sceneWith(far), 0, LEVEL, DESKTOP);
+  const { x, y } = frame.markers[0];
+  const find = (dx: number) =>
+    findMarkersNear(frame, { x: x + dx, y }).map((m) => m.designation);
+
+  it("finds an asteroid within 24px", () => {
+    expect(find(24)).toEqual(["2026 A"]);
+    expect(find(24.1)).toEqual([]);
+  });
+
+  it("has the nearest first", () => {
+    const near = asteroidAt([21, 0, 0], { designation: "2026 B" });
+    const both = buildFrame(sceneWith(far, near), 0, LEVEL, DESKTOP);
+    expect(
+      findMarkersNear(both, both.markers[1]).map((m) => m.designation)
+    ).toEqual(["2026 B", "2026 A"]);
+  });
+
+  it("leaves out one that Earth hides", () => {
+    const behind = asteroidAt([0, 0.2, 0]);
+    const find = (asteroid: SceneAsteroid) => {
+      const frame = buildFrame(sceneWith(asteroid), 0, LEVEL, DESKTOP);
+      return findMarkersNear(frame, frame.earth);
+    };
+    expect(find(behind)).toHaveLength(0);
+    expect(find({ ...behind, isClosest: true })).toHaveLength(1);
+    // In front of it
+    expect(find(asteroidAt([0, -0.2, 0]))).toHaveLength(1);
   });
 });
 

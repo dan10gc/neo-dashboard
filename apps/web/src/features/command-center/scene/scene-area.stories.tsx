@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import { describeScene } from "@/lib/transformers";
 import { savedWeek, weekWithoutPaths } from "@/test/fixtures/saved-week";
@@ -13,7 +13,7 @@ const meta = {
   tags: ["autodocs"],
   parameters: { layout: "fullscreen" },
   // 17:40 UTC on the first day
-  args: { content, minute: 1060 },
+  args: { content, minute: 1060, selected: null, onSelect: fn() },
   decorators: [
     (Story) => (
       <div className="relative h-[700px] max-w-full overflow-clip bg-background">
@@ -32,6 +32,28 @@ export const Default: Story = {
       await canvas.findByRole("img", { name: /^34 asteroids passing Earth/ })
     ).toBeVisible();
   },
+};
+
+/** A white circle, a brighter path and a label. The scene has turned to it */
+export const Selected: Story = { args: { selected: "2026 XO9" } };
+
+/** The closest asteroid keeps its brackets */
+export const ClosestSelected: Story = { args: { selected: "2026 YP" } };
+
+/** It looks as strong as the others while it's selected, and has its path */
+export const FarOutSelected: Story = { args: { selected: "2001 YO2" } };
+
+/** Its path stays fainter than one that JPL knows well */
+export const UncertainSelected: Story = { args: { selected: "2021 PF7" } };
+
+/** Earth is in the middle of the space beside the details */
+export const BesideDrawer: Story = {
+  args: { selected: "2026 XO9", covered: { right: 440, bottom: 0 } },
+};
+
+/** An earlier week, during an outage, isn't "this week" */
+export const EarlierWeek: Story = {
+  args: { content: describeScene(savedWeek, "Dec 26 – Jan 1") },
 };
 
 /** Narrow scenes have one ring label */
@@ -62,7 +84,7 @@ export const Failed: Story = {
   args: {
     content: {
       ...content,
-      asteroids: [{ designation: "2026 YP", kind: "other", points: [] }],
+      asteroids: [{ ...content.asteroids[0], points: [] }],
     },
   },
   play: async ({ canvas }) => {

@@ -3,8 +3,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { lazy, useRef, useState } from "react";
 
 import { LazySection } from "@/components/lazy-section";
-import { findLinkedPass, parseDesignation } from "@/lib/asteroid-link";
 
+import { canShow, findOpenAsteroid } from "../find-open-asteroid";
 import type { OpenPanel, PanelName } from "../hooks/use-panel";
 
 import type { ListPlace } from "./all-passes";
@@ -28,23 +28,6 @@ const PANELS: Record<PanelName, { title: string; section: string }> = {
   passes: { title: "All passes", section: "all-passes" },
   about: { title: "About", section: "about" },
   asteroid: { title: "Asteroid", section: "asteroid-details" },
-};
-
-/** The asteroid's pass, or its checked designation when the week doesn't have it */
-const findAsteroid = (panel: OpenPanel, week: CloseApproaches | undefined) => {
-  if (panel.name !== "asteroid" || !week) return {};
-  const pass = findLinkedPass(week.passes, panel.param);
-  return pass
-    ? { pass }
-    : { missingDesignation: parseDesignation(panel.param) ?? undefined };
-};
-
-/** Whether there is something to show. A link can have any text */
-const canShow = (panel: OpenPanel, week: CloseApproaches | undefined) => {
-  if (panel.name === "about") return true;
-  if (panel.name === "passes") return week !== undefined;
-  const { pass, missingDesignation } = findAsteroid(panel, week);
-  return pass !== undefined || missingDesignation !== undefined;
 };
 
 interface CommandCenterPanelProps {
@@ -85,7 +68,7 @@ export function CommandCenterPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [leftList, setLeftList] = useState<ListPlace & { step: string }>();
 
-  const { pass, missingDesignation } = findAsteroid(shown, week);
+  const { pass, missingDesignation } = findOpenAsteroid(shown, week);
   const passIndex = pass && week ? week.passes.indexOf(pass) : -1;
 
   const passButton = (label: string, neighbour: number) => {
