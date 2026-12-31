@@ -21,6 +21,15 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "component-docs": {
+      "commit": "c762419363d8e9ae275a147aeffb5528756d4a27",
+      "computedHash": "c0ff93cd23de5f55a3159aa70688595cbe3237ca98af50340074ecbcb05f4f1b",
+      "installMode": "copy",
+      "ref": "v11.1.2",
+      "skillPath": "skills/component-docs/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
     "diagnosing-bugs": {
       "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "computedHash": "87c78ae966e591f9ceb177789cc5cc9de69277cd26679ffd36ca5300f430d513",
@@ -119,6 +128,24 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
+    "storybook-setup": {
+      "commit": "c762419363d8e9ae275a147aeffb5528756d4a27",
+      "computedHash": "41d758cf7860913be2f647bb19bee576bdb1af6af3464ede6b0cacf9712f8f72",
+      "installMode": "copy",
+      "ref": "v11.1.2",
+      "skillPath": "skills/storybook-setup/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
+    "storybook-upgrade": {
+      "commit": "c762419363d8e9ae275a147aeffb5528756d4a27",
+      "computedHash": "66a62772f2e86c4e5482d50a1acd14a5e34abfe3cd85be55985c6ee890d2b729",
+      "installMode": "copy",
+      "ref": "v11.1.2",
+      "skillPath": "skills/storybook-upgrade/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
     "tdd": {
       "commit": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
       "computedHash": "bffd3030bb0bf970d839dbff3e643492a45932d2a33e61edc8f193f4f69159a1",
@@ -131,6 +158,15 @@
       "computedHash": "6bc7be78af568fde6118b80731e3499ce6a7ee031ecb8c135218dbb26406dee0",
       "skillPath": "skills/productivity/teach/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "test-stories": {
+      "commit": "c762419363d8e9ae275a147aeffb5528756d4a27",
+      "computedHash": "4a5f46345c391cd65249f36a669e942ea142bdb513125b6c882b2a494ad53b1b",
+      "installMode": "copy",
+      "ref": "v11.1.2",
+      "skillPath": "skills/test-stories/SKILL.md",
+      "source": "storybookjs/skills",
       "sourceType": "github"
     },
     "to-questionnaire": {
@@ -159,6 +195,15 @@
       "computedHash": "4342a07c9ebe0696713ec93a883c46e56503a587a34d824fabab5ca61e3bdfbb",
       "skillPath": "skills/engineering/triage/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "ui-review": {
+      "commit": "c762419363d8e9ae275a147aeffb5528756d4a27",
+      "computedHash": "815d054e688fa19e6b4b77421a8d9a0f74aabd55b7ca835c14379912bb82b2a4",
+      "installMode": "copy",
+      "ref": "v11.1.2",
+      "skillPath": "skills/ui-review/SKILL.md",
+      "source": "storybookjs/skills",
       "sourceType": "github"
     },
     "vercel-composition-patterns": {
@@ -194,6 +239,15 @@
       "computedHash": "54d1fd71fbe6492a4c9ad929804cbccb4ba26564229b47d5b29e321513aced41",
       "skillPath": "skills/engineering/wizard/SKILL.md",
       "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "write-stories": {
+      "commit": "c762419363d8e9ae275a147aeffb5528756d4a27",
+      "computedHash": "05567f5a8d34cd182f1388ccab05a11cff7419240e290489324cbec446947279",
+      "installMode": "copy",
+      "ref": "v11.1.2",
+      "skillPath": "skills/write-stories/SKILL.md",
+      "source": "storybookjs/skills",
       "sourceType": "github"
     },
     "writing-for-agents": {
