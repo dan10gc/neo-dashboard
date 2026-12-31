@@ -6,9 +6,25 @@ const TIMEOUT_MS = 60_000;
 
 const RETRY_DELAYS_MS = [5_000, 20_000];
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Rejects as soon as `signal` is aborted */
+const wait = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", stop);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", stop, { once: true });
+  });
 
-async function requestOnce<T>(url: URL, parse: (body: unknown) => T) {
+async function requestOnce<T>(
+  url: URL,
+  parse: (body: unknown) => T,
+  signal: AbortSignal,
+) {
   const controller = new AbortController();
   const timer = setTimeout(
     () => controller.abort(new Error("JPL took too long to answer")),
@@ -17,7 +33,7 @@ async function requestOnce<T>(url: URL, parse: (body: unknown) => T) {
   try {
     const response = await fetch(url, {
       headers: { "User-Agent": USER_AGENT },
-      signal: controller.signal,
+      signal: AbortSignal.any([controller.signal, signal]),
     });
     if (!response.ok) {
       await response.body?.cancel();
@@ -31,19 +47,23 @@ async function requestOnce<T>(url: URL, parse: (body: unknown) => T) {
 
 /**
  * Gets one JPL response. `parse` throws if the response isn't what we expect,
- * which counts as a failure. A failed request is retried twice.
+ * which counts as a failure. A failed request is retried twice. Aborting
+ * `signal` ends the request or the wait in progress, and nothing more is sent.
  */
 export async function requestJpl<T>(
   url: URL,
   parse: (body: unknown) => T,
+  signal: AbortSignal,
 ): Promise<T> {
+  signal.throwIfAborted();
   for (const delay of RETRY_DELAYS_MS) {
     try {
-      return await requestOnce(url, parse);
+      return await requestOnce(url, parse, signal);
     } catch (error) {
+      signal.throwIfAborted();
       console.warn(`JPL request failed, trying again in ${delay} ms`, error);
-      await wait(delay);
+      await wait(delay, signal);
     }
   }
-  return requestOnce(url, parse);
+  return requestOnce(url, parse, signal);
 }

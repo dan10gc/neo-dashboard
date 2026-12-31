@@ -34,6 +34,8 @@ export type HorizonsPath = {
   points: PathPoint[];
   /** For each point, or `null` where JPL gives none */
   sigmas: (PositionSigma | null)[];
+  /** The orbit it was calculated from, as in JPL's list. `null` if not given */
+  orbitId: string | null;
 };
 
 const unexpected = (problem: string) =>
@@ -80,7 +82,10 @@ function parsePath(
 
   const startMs = Date.parse(window.start);
   const startJulianDate = startMs / DAY_MS + UNIX_EPOCH_JULIAN_DATE;
-  const path: HorizonsPath = { points: [], sigmas: [] };
+  // "{source: JPL#3}". The Moon and the Sun have "{source: DE441}"
+  const orbitId =
+    /^Target body name: .*\{source: JPL#(\S+?)\}/m.exec(result)?.[1] ?? null;
+  const path: HorizonsPath = { points: [], sigmas: [], orbitId };
   for (const line of lines) {
     // Julian date, calendar date, position, velocity, then the uncertainties
     const cells = line.split(",");
@@ -111,6 +116,7 @@ function parsePath(
 function fetchPath(
   { command, matches, step }: Target,
   window: TrackingWindow,
+  signal: AbortSignal,
 ): Promise<HorizonsPath> {
   const settings = {
     COMMAND: command,
@@ -131,7 +137,7 @@ function fetchPath(
   for (const [name, value] of Object.entries(settings)) {
     url.searchParams.set(name, `'${value}'`);
   }
-  return requestJpl(url, (body) => parsePath(body, matches, window));
+  return requestJpl(url, (body) => parsePath(body, matches, window), signal);
 }
 
 function stepFor(missDistanceKm: number): StepSize {
@@ -144,6 +150,7 @@ export function fetchAsteroidPath(
   designation: string,
   missDistanceAu: number,
   window: TrackingWindow,
+  signal: AbortSignal,
 ): Promise<HorizonsPath> {
   const isNumbered = /^\d+$/.test(designation);
   return fetchPath(
@@ -158,17 +165,20 @@ export function fetchAsteroidPath(
       step: stepFor(missDistanceAu * KM_PER_AU),
     },
     window,
+    signal,
   );
 }
 
-export const fetchMoonPath = (window: TrackingWindow) =>
+export const fetchMoonPath = (window: TrackingWindow, signal: AbortSignal) =>
   fetchPath(
     { command: "301", matches: (name) => name === "Moon (301)", step: "1h" },
     window,
+    signal,
   );
 
-export const fetchSunPath = (window: TrackingWindow) =>
+export const fetchSunPath = (window: TrackingWindow, signal: AbortSignal) =>
   fetchPath(
     { command: "10", matches: (name) => name === "Sun (10)", step: "1h" },
     window,
+    signal,
   );

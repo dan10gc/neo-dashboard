@@ -18,6 +18,8 @@ const jplDate = (ms: number) => new Date(ms).toISOString().slice(0, 19);
 /** One row of JPL's close-approach list */
 export type ListedPass = {
   designation: string;
+  /** Changes when JPL recalculates the orbit */
+  orbitId: string | null;
   fullName: string;
   tdbJulianDate: number;
   timeSigma: string | null;
@@ -59,6 +61,7 @@ function parseRow(fields: unknown[], row: unknown[]): ListedPass {
 
   return {
     designation: text("des"),
+    orbitId: optionalText("orbit_id"),
     fullName: text("fullname"),
     tdbJulianDate: number("jd"),
     timeSigma: optionalText("t_sigma_f"),
@@ -97,6 +100,7 @@ function parsePasses(body: unknown): ListedPass[] {
 export function fetchCloseApproachList(
   { start, end }: TrackingWindow,
   { onlyPhas }: { onlyPhas: boolean },
+  signal: AbortSignal,
 ): Promise<ListedPass[]> {
   const url = new URL(CAD_URL);
   url.search = new URLSearchParams({
@@ -108,5 +112,5 @@ export function fetchCloseApproachList(
     diameter: "true",
     ...(onlyPhas && { pha: "true" }),
   }).toString();
-  return requestJpl(url, onlyPhas ? parseList : parsePasses);
+  return requestJpl(url, onlyPhas ? parseList : parsePasses, signal);
 }

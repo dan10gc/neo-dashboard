@@ -246,14 +246,16 @@ describe("when a path fails", () => {
   it.each([
     ["Moon", "301"],
     ["Sun", "10"],
-  ])("keeps the last saved week when the %s fails", async (_, command) => {
+  ])("keeps the last saved week, dates and check time when the %s fails", async (_, command) => {
     await runJob(EARLIER);
     const before = await getWeek();
     jpl.reply(command, fail, fail, fail);
 
-    await expect(runJob(SAVED_AT)).rejects.toThrow("502");
+    // They are fetched only for a new week
+    await expect(runJob("2026-12-27T00:00:00.000Z")).rejects.toThrow("502");
 
     expect(await getWeek()).toEqual(before);
+    expect(before).toMatchObject({ start: "2026-12-26", checkedAt: EARLIER });
   });
 
   it("isn't fooled by an asteroid numbered like the Moon", async () => {

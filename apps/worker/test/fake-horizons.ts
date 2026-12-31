@@ -1,3 +1,4 @@
+import passes from "./fixtures/jpl/jpl-cad-2026-12-26.json";
 import recorded from "./fixtures/jpl/jpl-horizons-response-2026-YP.json";
 import { type RecordedRow, recordedWeek } from "./recorded-paths.ts";
 
@@ -20,21 +21,31 @@ function line([minute, ...values]: RecordedRow) {
   return `${julianDate(Number(minute))}, A.D. 2026-Dec-26 00:00:00.0000,${cells.join(",")},`;
 }
 
+/** The orbit in JPL's list. The Moon and the Sun aren't in it */
+function listedOrbit(command: string) {
+  const designation = command.replace(/^DES=|;$/g, "");
+  const row = passes.data.find(([des]) => des === designation);
+  return row?.[passes.fields.indexOf("orbit_id")];
+}
+
 /** A response in the format of the complete one saved for 2026 YP */
 export function horizonsResponse(
   command: string,
   {
     name = recordedWeek[command].name,
     rows = recordedWeek[command].rows,
-  }: { name?: string; rows?: RecordedRow[] } = {},
+    orbit = listedOrbit(command),
+  }: { name?: string; rows?: RecordedRow[]; orbit?: string | null } = {},
 ) {
   // Horizons mixes debug lines like this one into its output
   const lines = rows.map(
     (row) => `Calling TDBMUT with LBND,LMJD= 0.8E+09  0.6E+05\n${line(row)}\n`,
   );
+  const source = orbit ? `JPL#${orbit}` : "DE441";
+  const target = header.replace("(2026 YP)", name).replace("JPL#3", source);
   return Response.json({
     signature: recorded.signature,
-    result: `${header.replace("(2026 YP)", name)}$$SOE\n${lines.join("")}${footer}`,
+    result: `${target}$$SOE\n${lines.join("")}${footer}`,
   });
 }
 
@@ -46,8 +57,9 @@ export const noMatches = () =>
   });
 
 /**
- * Answers with the recorded points inside the requested dates. They are hourly,
- * whichever step is requested, so check `STEP_SIZE` on the request.
+ * Answers with the recorded week, moved to start on the requested day. The
+ * points are hourly, whichever step is requested, so check `STEP_SIZE` on the
+ * request.
  */
 export function answerHorizons(url: URL) {
   const param = (name: string) =>
@@ -60,6 +72,8 @@ export function answerHorizons(url: URL) {
   const from = minute("START_TIME");
   const to = minute("STOP_TIME");
   return horizonsResponse(param("COMMAND"), {
-    rows: target.rows.filter(([at]) => Number(at) >= from && Number(at) <= to),
+    rows: target.rows
+      .filter(([at]) => Number(at) <= to - from)
+      .map(([at, ...values]) => [Number(at) + from, ...values]),
   });
 }
