@@ -8,8 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { LUNAR_DISTANCE_AU } from "@/lib/transformers";
-import { formatAu } from "@/lib/units";
+import { LUNAR_DISTANCE_AU, formatAu } from "@/lib/units";
 
 import type { VisibleAsteroid } from "../hooks/useAsteroidVisibility";
 import type { ObserverLocation } from "../hooks/useObserverLocation";
