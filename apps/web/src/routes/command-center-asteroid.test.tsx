@@ -14,33 +14,17 @@ import { worker } from "@/test/mocks/browser";
 import { closeApproaches } from "@/test/mocks/close-approaches";
 import {
   box,
+  button,
+  content,
   expectNoPanel,
+  findDetails,
   findPanel,
   findPassesButton,
+  openAsteroid,
   openPasses,
-  settled,
+  row,
 } from "@/test/panels";
 
-const button = (panel: HTMLElement, name: string) =>
-  within(panel).getByRole("button", { name });
-const row = (panel: HTMLElement, name: string) =>
-  within(panel).getByRole("button", {
-    name: (accessibleName) => accessibleName.startsWith(`${name} `),
-  });
-const content = (panel: HTMLElement) =>
-  within(panel).getByRole("group", { name: "Content" });
-
-const findDetails = async (name: string) => {
-  const panel = await findPanel(`Asteroid ${name}`);
-  await within(panel).findByRole("heading", { level: 3, name });
-  await settled(panel);
-  return panel;
-};
-const openAsteroid = async (name: string) => {
-  const list = await openPasses();
-  await userEvent.click(row(list, name));
-  return findDetails(name);
-};
 const weekWith = (
   designation: string,
   changes: Partial<Pass>

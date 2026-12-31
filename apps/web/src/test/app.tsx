@@ -1,6 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render } from "@testing-library/react";
-import { MemoryRouter, type NavigateFunction, useNavigate } from "react-router";
+import {
+  type Location,
+  MemoryRouter,
+  type NavigateFunction,
+  useLocation,
+  useNavigate,
+} from "react-router";
 import { onTestFinished, vi } from "vitest";
 
 import App from "@/App";
@@ -26,8 +32,10 @@ export const renderApp = (path = "/", now = NOW) => {
     defaultOptions: { queries: { retry: false } },
   });
   let navigate: NavigateFunction;
+  let location: Location;
   const History = () => {
     navigate = useNavigate();
+    location = useLocation();
     return null;
   };
 
@@ -43,5 +51,9 @@ export const renderApp = (path = "/", now = NOW) => {
     ...result,
     /** Presses the browser's Back button */
     goBack: () => act(async () => navigate(-1)),
+    /** Opens an address from the current page, as a shared link does */
+    followLink: (address: string) => act(async () => navigate(address)),
+    /** The current address, such as "/?asteroid=2026-YP" */
+    address: () => location.pathname + location.search,
   };
 };

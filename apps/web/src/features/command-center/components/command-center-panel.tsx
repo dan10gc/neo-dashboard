@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { lazy, useRef, useState } from "react";
 
 import { LazySection } from "@/components/lazy-section";
+import { findLinkedPass, parseDesignation } from "@/lib/asteroid-link";
 
 import type { OpenPanel, PanelName } from "../hooks/use-panel";
 
@@ -16,6 +17,11 @@ const About = lazy(() => import("./about").then((m) => ({ default: m.About })));
 const AsteroidDetails = lazy(() =>
   import("./asteroid-details").then((m) => ({ default: m.AsteroidDetails }))
 );
+const AsteroidNotInWeek = lazy(() =>
+  import("./asteroid-not-in-week").then((m) => ({
+    default: m.AsteroidNotInWeek,
+  }))
+);
 
 /** The title, and what error reports call it */
 const PANELS: Record<PanelName, { title: string; section: string }> = {
@@ -24,21 +30,21 @@ const PANELS: Record<PanelName, { title: string; section: string }> = {
   asteroid: { title: "Asteroid", section: "asteroid-details" },
 };
 
-const findPassIndex = (
-  panel: OpenPanel | null,
-  week: CloseApproaches | undefined
-) =>
-  panel?.name === "asteroid"
-    ? (week?.passes.findIndex(
-        ({ designation }) => designation === panel.designation
-      ) ?? -1)
-    : -1;
+/** The asteroid's pass, or its checked designation when the week doesn't have it */
+const findAsteroid = (panel: OpenPanel, week: CloseApproaches | undefined) => {
+  if (panel.name !== "asteroid" || !week) return {};
+  const pass = findLinkedPass(week.passes, panel.param);
+  return pass
+    ? { pass }
+    : { missingDesignation: parseDesignation(panel.param) ?? undefined };
+};
 
-/** Whether there is something to show. A reload or newer data can lose it */
+/** Whether there is something to show. A link can have any text */
 const canShow = (panel: OpenPanel, week: CloseApproaches | undefined) => {
   if (panel.name === "about") return true;
   if (panel.name === "passes") return week !== undefined;
-  return findPassIndex(panel, week) >= 0;
+  const { pass, missingDesignation } = findAsteroid(panel, week);
+  return pass !== undefined || missingDesignation !== undefined;
 };
 
 interface CommandCenterPanelProps {
@@ -51,6 +57,8 @@ interface CommandCenterPanelProps {
   isWide: boolean;
   onClose: () => void;
   onOpenAsteroid: (designation: string) => void;
+  /** From the message that an asteroid isn't in the week */
+  onReplaceWithPasses: () => void;
   onReturnFocus: (closed: PanelName) => void;
 }
 
@@ -63,6 +71,7 @@ export function CommandCenterPanel({
   isWide,
   onClose,
   onOpenAsteroid,
+  onReplaceWithPasses,
   onReturnFocus,
 }: CommandCenterPanelProps) {
   const open = panel && canShow(panel, week) ? panel : null;
@@ -76,8 +85,8 @@ export function CommandCenterPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [leftList, setLeftList] = useState<ListPlace & { step: string }>();
 
-  const passIndex = findPassIndex(shown, week);
-  const pass = week?.passes[passIndex];
+  const { pass, missingDesignation } = findAsteroid(shown, week);
+  const passIndex = pass && week ? week.passes.indexOf(pass) : -1;
 
   const passButton = (label: string, neighbour: number) => {
     const target = week?.passes[neighbour];
@@ -102,7 +111,7 @@ export function CommandCenterPanel({
       isOpen={open !== null}
       isWide={isWide}
       title={PANELS[shown.name].title}
-      subject={pass?.fullName}
+      subject={pass?.fullName ?? missingDesignation}
       opensAtHalfHeight={shown.name === "asteroid"}
       actions={
         pass && (
@@ -136,6 +145,13 @@ export function CommandCenterPanel({
         )}
         {week && pass && (
           <AsteroidDetails week={week} pass={pass} earlierDates={earlierDates} />
+        )}
+        {missingDesignation && (
+          <AsteroidNotInWeek
+            designation={missingDesignation}
+            earlierDates={earlierDates}
+            onSeePasses={onReplaceWithPasses}
+          />
         )}
       </LazySection>
     </Panel>

@@ -22,6 +22,11 @@ describe("Canonical links", () => {
   it.each([
     { path: "/", content: "Command center content", expected: HOME },
     {
+      path: "/?asteroid=2026-YP",
+      content: "Command center content",
+      expected: HOME,
+    },
+    {
       path: "/close-approach-info",
       content: "Understanding Close Approach Alerts",
       expected: ALERT_LEVELS,

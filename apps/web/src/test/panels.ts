@@ -25,3 +25,30 @@ export const openPasses = async () => {
 };
 
 export const box = (element: Element) => element.getBoundingClientRect();
+
+export const button = (panel: HTMLElement, name: string) =>
+  within(panel).getByRole("button", { name });
+
+/** An asteroid's row in the list */
+export const row = (panel: HTMLElement, name: string) =>
+  within(panel).getByRole("button", {
+    name: (accessibleName) => accessibleName.startsWith(`${name} `),
+  });
+
+/** The part of a panel that scrolls */
+export const content = (panel: HTMLElement) =>
+  within(panel).getByRole("group", { name: "Content" });
+
+export const findDetails = async (name: string) => {
+  const panel = await findPanel(`Asteroid ${name}`);
+  await within(panel).findByRole("heading", { level: 3, name });
+  await settled(panel);
+  return panel;
+};
+
+/** Opens an asteroid from the list */
+export const openAsteroid = async (name: string) => {
+  const list = await openPasses();
+  await userEvent.click(row(list, name));
+  return findDetails(name);
+};

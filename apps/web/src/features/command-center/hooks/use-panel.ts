@@ -1,42 +1,80 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+
+import { ASTEROID_PARAM, toAsteroidParam } from "@/lib/asteroid-link";
 
 /** The panels that the header opens */
 export type HeaderPanelName = "passes" | "about";
 
 type PanelContent =
   | { name: HeaderPanelName }
-  | { name: "asteroid"; designation: string };
+  /** `param` comes from the address, so it can be any text */
+  | { name: "asteroid"; param: string };
 
 export type PanelName = PanelContent["name"];
 
 /** A panel, and the step in the browser's history that it belongs to */
 export type OpenPanel = PanelContent & { step: string };
 
-interface PanelState {
-  panel: PanelContent;
-  /** How many steps Back leads to the page without a panel */
+/** What a step in the history keeps. An asteroid is in the address instead */
+interface StepState {
+  panel?: HeaderPanelName;
+  /** How many steps this page has added. 0 for a link that was followed here */
   depth: number;
+  /** Whether the list is one step back */
+  isOverList?: boolean;
 }
 
-const readState = (state: unknown): PanelState | null => {
-  const { panel, depth } = (state ?? {}) as Partial<PanelState>;
-  return panel && depth ? { panel, depth } : null;
+const readPanel = (search: string, state: StepState): PanelContent | null => {
+  if (state.panel) return { name: state.panel };
+  const param = new URLSearchParams(search).get(ASTEROID_PARAM);
+  return param ? { name: "asteroid", param } : null;
+};
+
+/** Changes the asteroid in the address, and keeps the rest of it */
+const withAsteroid = (search: string, designation?: string) => {
+  const params = new URLSearchParams(search);
+  if (designation) params.set(ASTEROID_PARAM, toAsteroidParam(designation));
+  else params.delete(ASTEROID_PARAM);
+  return params.toString();
 };
 
 /**
- * Which panel is open. It's kept in the browser's history and not in the URL, so
- * opening one adds a step and Back closes it. An asteroid picked from the list
- * adds another step, so Back returns to the list.
+ * Which panel is open. It's kept in the browser's history, so opening one adds a
+ * step and Back closes it. An asteroid picked from the list adds another step, so
+ * Back returns to the list. Only an asteroid is also in the address.
+ *
+ * @param hasWeek - Without a week, a link's asteroid can't be shown yet
  */
-export const usePanel = () => {
+export const usePanel = (hasWeek: boolean) => {
   const { key, search, state } = useLocation();
   const navigate = useNavigate();
-  const current = readState(state);
+  const step: StepState = state ?? { depth: 0 };
+  const { depth, isOverList } = step;
+  const current = readPanel(search, step);
+
+  const show = (
+    next: { panel?: HeaderPanelName; designation?: string },
+    { replace, ...nextStep }: Omit<StepState, "panel"> & { replace: boolean }
+  ) =>
+    navigate(
+      { search: withAsteroid(search, next.designation) },
+      { state: { panel: next.panel, ...nextStep }, replace }
+    );
+  const showNothing = () => show({}, { depth: 0, replace: true });
 
   const isLeaving = useRef(false);
+  const [isClosing, setIsClosing] = useState(false);
   useEffect(() => {
     isLeaving.current = false;
+    if (!isClosing) return;
+    // The first step can have a panel too, when it came from a link. It stays
+    // hidden until it's gone, or it would open for a moment and take the focus.
+    // One that hasn't been shown yet still opens with the week
+    if (current && depth === 0 && hasWeek) showNothing();
+    else setIsClosing(false);
+    // Only when the step has changed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   const goBack = (steps: number) => {
@@ -46,35 +84,57 @@ export const usePanel = () => {
     navigate(-steps);
   };
 
-  const show = (next: PanelState, replace: boolean) =>
-    navigate({ search }, { state: next, replace });
-
   const close = () => {
-    if (current) goBack(current.depth);
+    if (!current) return;
+    if (depth === 0) return showNothing();
+    setIsClosing(true);
+    goBack(depth);
   };
 
   const toggle = (name: HeaderPanelName) => {
-    if (current?.panel.name === name) return close();
-    // The list is still there, one step back
-    if (name === "passes" && current?.depth === 2) return goBack(1);
+    if (current?.name === name) return close();
+    if (name === "passes" && isOverList) return goBack(1);
     // One panel replaces another, so Back closes either. Over an asteroid from
-    // the list, it returns to the list, as it would have from the asteroid
-    show({ panel: { name }, depth: current?.depth ?? 1 }, current !== null);
-  };
-
-  /** Opens an asteroid from the list, or from the one before or after it */
-  const openAsteroid = (designation: string) => {
-    const isFromAsteroid = current?.panel.name === "asteroid";
-    const depth = current?.depth ?? 0;
+    // the list, it returns to the list, as it would have from the asteroid. A
+    // link's step stays, or Back would leave the site
     show(
+      { panel: name },
       {
-        panel: { name: "asteroid", designation },
-        depth: isFromAsteroid ? depth : depth + 1,
-      },
-      isFromAsteroid
+        depth: depth || 1,
+        isOverList: isOverList || (depth === 0 && current?.name === "passes"),
+        replace: depth > 0,
+      }
     );
   };
 
-  const panel: OpenPanel | null = current && { ...current.panel, step: key };
-  return { panel, toggle, close, openAsteroid };
+  /** Opens an asteroid from the list, or from the one before or after it */
+  const openAsteroid = (designation: string) =>
+    current?.name === "asteroid"
+      ? show({ designation }, { depth, isOverList, replace: true })
+      : show(
+          { designation },
+          {
+            depth: depth + 1,
+            isOverList: current?.name === "passes",
+            replace: false,
+          }
+        );
+
+  /** Shows the list in place of an asteroid that isn't in the week */
+  const replaceWithPasses = () =>
+    isOverList
+      ? goBack(1)
+      : show({ panel: "passes" }, { depth, replace: true });
+
+  const panel: OpenPanel | null =
+    current && !isClosing ? { ...current, step: key } : null;
+  return {
+    panel,
+    /** Whether an asteroid is open on the step that the visitor arrived on */
+    isLinkedAsteroid: panel?.name === "asteroid" && depth === 0,
+    toggle,
+    close,
+    openAsteroid,
+    replaceWithPasses,
+  };
 };
