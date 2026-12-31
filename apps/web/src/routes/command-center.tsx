@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { AlertBar } from "@/features/command-center/components/alert-bar";
 import { AlertCard } from "@/features/command-center/components/alert-card";
 import {
@@ -6,6 +8,8 @@ import {
 } from "@/features/command-center/components/alert-placeholder";
 import { CommandCenterFooter } from "@/features/command-center/components/command-center-footer";
 import { CommandCenterHeader } from "@/features/command-center/components/command-center-header";
+import { CommandCenterPanel } from "@/features/command-center/components/command-center-panel";
+import { usePanel } from "@/features/command-center/hooks/use-panel";
 import { useCloseApproachesQuery } from "@/hooks/useCloseApproachesQuery";
 import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { assessCloseApproaches } from "@/lib/transformers";
@@ -14,6 +18,9 @@ import { assessCloseApproaches } from "@/lib/transformers";
 export function CommandCenterRoute() {
   const { data, isLoading } = useCloseApproachesQuery();
   const isWide = useMediaQuery(WIDE_QUERY);
+  const { panel, toggle, close } = usePanel();
+  const passesButtonRef = useRef<HTMLButtonElement>(null);
+  const aboutButtonRef = useRef<HTMLButtonElement>(null);
 
   const assessment = data && assessCloseApproaches(data);
   // Without a connection the request waits, so there is no data and no error
@@ -21,8 +28,15 @@ export function CommandCenterRoute() {
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <CommandCenterHeader />
-      <main className="flex min-h-0 flex-1 flex-col wide:flex-row">
+      <CommandCenterHeader
+        trackedCount={data?.passes.length}
+        openPanel={panel}
+        onTogglePanel={toggle}
+        passesButtonRef={passesButtonRef}
+        aboutButtonRef={aboutButtonRef}
+      />
+      {/* Clipped, so the drawer can slide in without widening the page */}
+      <main className="relative isolate flex min-h-0 flex-1 flex-col overflow-clip wide:flex-row">
         {isWide && !hasFailed && (
           // Scrolls by itself in windows too short for the card
           <div className="w-99 shrink-0 overflow-y-auto p-6">
@@ -50,6 +64,15 @@ export function CommandCenterRoute() {
           ) : (
             <AlertBarPlaceholder />
           ))}
+        <CommandCenterPanel
+          panel={panel}
+          week={data}
+          isWide={isWide}
+          onClose={close}
+          onReturnFocus={(closed) =>
+            (closed === "passes" ? passesButtonRef : aboutButtonRef).current?.focus()
+          }
+        />
       </main>
       <CommandCenterFooter />
     </div>

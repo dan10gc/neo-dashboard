@@ -1,9 +1,33 @@
-import { Satellite } from "lucide-react";
+import { Info, Satellite } from "lucide-react";
+import type { ComponentProps, RefObject } from "react";
+
+import { cn } from "@/lib/utils";
+
+import type { PanelName } from "../hooks/use-panel";
+
+interface CommandCenterHeaderProps {
+  /** `undefined` until the week has loaded */
+  trackedCount: number | undefined;
+  openPanel: PanelName | null;
+  onTogglePanel: (panel: PanelName) => void;
+  passesButtonRef: RefObject<HTMLButtonElement | null>;
+  aboutButtonRef: RefObject<HTMLButtonElement | null>;
+}
 
 /** The slim header of the page at `/` */
-export const CommandCenterHeader = () => (
-  <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-4 wide:px-6">
-    <Satellite aria-hidden className="size-6 shrink-0 text-bracket" />
+export const CommandCenterHeader = ({
+  trackedCount,
+  openPanel,
+  onTogglePanel,
+  passesButtonRef,
+  aboutButtonRef,
+}: CommandCenterHeaderProps) => (
+  <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card pr-1 pl-4 wide:pr-4 wide:pl-6">
+    {/* No room for it on the narrowest phones */}
+    <Satellite
+      aria-hidden
+      className="size-6 shrink-0 text-bracket max-[22.5rem]:hidden"
+    />
     <h1 className="font-mono text-base font-bold tracking-widest whitespace-nowrap uppercase">
       NEO Monitor
     </h1>
@@ -13,5 +37,38 @@ export const CommandCenterHeader = () => (
     <p className="ml-auto hidden font-mono text-xs text-subtle wide:block">
       Data: NASA/JPL
     </p>
+    <div className="flex items-center max-wide:ml-auto">
+      {trackedCount !== undefined && (
+        <PanelButton
+          ref={passesButtonRef}
+          aria-expanded={openPanel === "passes"}
+          onClick={() => onTogglePanel("passes")}
+          className="px-2 text-sm font-medium whitespace-nowrap wide:px-3"
+        >
+          All passes · {trackedCount}
+        </PanelButton>
+      )}
+      <PanelButton
+        ref={aboutButtonRef}
+        aria-label="About"
+        aria-expanded={openPanel === "about"}
+        onClick={() => onTogglePanel("about")}
+        className="w-11"
+      >
+        <Info aria-hidden className="size-5" />
+      </PanelButton>
+    </div>
   </header>
+);
+
+const PanelButton = ({ className, ...props }: ComponentProps<"button">) => (
+  <button
+    type="button"
+    aria-haspopup="dialog"
+    className={cn(
+      "flex h-11 cursor-pointer items-center justify-center rounded-md text-link outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-expanded:text-foreground",
+      className
+    )}
+    {...props}
+  />
 );
