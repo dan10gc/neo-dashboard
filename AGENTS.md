@@ -34,7 +34,11 @@ npx playwright install chromium # Once per machine: web tests run in Chromium
 cd apps/worker && npx vitest run --project=worker # Worker tests, without the web build that --project=routing needs
 npm run update-saved -w worker # After a deliberate API change: rewrite the saved API response
 
+# Before you push
+npm run check            # Lint, types and tests in every workspace. Skips what hasn't changed since it last passed
+
 # Linting and types
+npm run check:static     # Both, without tests. CI runs this
 npm run lint
 npm run typecheck        # Every workspace. Generates the Worker's `Env` type first
 
