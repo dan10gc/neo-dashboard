@@ -141,7 +141,7 @@ neo-dashboard/
 
 ### Render
 
-The live site is still an older version on Render, and isn't updated any more. The current code runs on the Cloudflare Worker, which serves the page and its API together. Render was set up with the included [render.yaml](./render.yaml) file.
+The live site is still an older version on Render, and isn't updated any more. The current code will run on the Cloudflare Worker, which will serve the page and its API together. Render was set up with the included [render.yaml](./render.yaml) file.
 
 ## Benefits of Turborepo
 

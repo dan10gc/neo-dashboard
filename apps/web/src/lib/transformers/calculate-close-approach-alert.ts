@@ -1,6 +1,6 @@
 import type { CloseApproaches, Pass, Size } from "@neo-monitor/api-contract";
 
-/** 1 LD in AU: 384,400 km, as in the Worker */
+/** 1 LD in AU, from 384,400 km */
 export const LUNAR_DISTANCE_AU = 384_400 / 149_597_870.7;
 
 /**

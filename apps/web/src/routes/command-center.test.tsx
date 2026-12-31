@@ -1,4 +1,4 @@
-import type { CloseApproaches, Size } from "@neo-monitor/api-contract";
+import type { CloseApproaches } from "@neo-monitor/api-contract";
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import posthog from "posthog-js";
@@ -13,7 +13,7 @@ import {
   setTimeZone,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
-import { savedWeek } from "@/test/fixtures/saved-week";
+import { savedWeek, weekWithClosestPha } from "@/test/fixtures/saved-week";
 import { worker } from "@/test/mocks/browser";
 import {
   closeApproaches,
@@ -32,14 +32,6 @@ const weekWithoutPhas: CloseApproaches = {
   ...savedWeek,
   passes: savedWeek.passes.map((pass) => ({ ...pass, isPha: false })),
 };
-
-/** The week with another size for the closest PHA */
-const weekWithSize = (size: Size | null): CloseApproaches => ({
-  ...savedWeek,
-  passes: savedWeek.passes.map((pass) =>
-    pass.designation === "5693" ? { ...pass, size } : pass
-  ),
-});
 
 const respondWith = (week: CloseApproaches) =>
   worker.use(closeApproaches(week));
@@ -149,7 +141,7 @@ describe("Command center", () => {
       { size: { kind: "measured", meters: 551 } as const, text: "551 m" },
       { size: null, text: "size unknown" },
     ])("shows a size as $text", async ({ size, text }) => {
-      respondWith(weekWithSize(size));
+      respondWith(weekWithClosestPha({ size }));
       renderApp();
 
       expect(await findCard()).toHaveTextContent(

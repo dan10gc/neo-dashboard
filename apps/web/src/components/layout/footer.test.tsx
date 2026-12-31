@@ -5,10 +5,8 @@ import { Footer } from "./footer";
 
 // Mock PostHog
 const mockPostHogCapture = vi.fn();
-vi.mock("posthog-js/react", () => ({
-  usePostHog: () => ({
-    capture: mockPostHogCapture,
-  }),
+vi.mock("posthog-js", () => ({
+  default: { capture: (...args: unknown[]) => mockPostHogCapture(...args) },
 }));
 
 // Mock useLocation from react-router

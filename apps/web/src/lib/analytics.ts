@@ -26,6 +26,17 @@ export type AnalyticsEvents = {
     alert_score: number;
   };
 
+  // Footer links
+  understanding_alerts_clicked: {
+    source: 'footer';
+    from_page: 'dashboard' | 'not_found';
+  };
+
+  back_to_dashboard_clicked: {
+    source: 'footer';
+    from_page: 'close_approach_info';
+  };
+
   // Settings events
   settings_opened: {
     section: 'main' | 'location' | 'display' | 'notifications' | 'tracking' | 'privacy' | 'about';

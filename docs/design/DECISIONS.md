@@ -8,16 +8,16 @@ Design files live next to this doc (see "Design references").
 
 Give the dashboard an OSINT / "ops room" look (inspired by pizzameter.live's colours and surface
 treatment) while cleaning up the current UI. This is a restyle plus a layout cleanup.
-It is **not** a feature copy of Pizza Meter: no terminal feed, news ticker, DEFCON-style hero or
-extra panels.
+It is **not** a feature copy of Pizza Meter: no terminal feed, news ticker or DEFCON-style hero.
+At most two cards sit over the scene, the alert and Sky Watch. Everything else opens on request.
 
 ## Design references
 
 | File | Board | Use it for |
 | --- | --- | --- |
-| `12-desktop.png` | 12 · Combined desktop | Final desktop layout. Build to this. |
-| `13-mobile.png` | 13 · Combined mobile | Final mobile layout. Build to this. |
-| `15-mobile-header.png` | 15 · Header options on mobile | M1 header, collapsed and expanded states |
+| `12-desktop.png` | 12 · Combined desktop | The old dashboard on desktop. Only for the look of cards, the table and charts. |
+| `13-mobile.png` | 13 · Combined mobile | The old dashboard on mobile. Only for the look of cards, the table and charts. |
+| `15-mobile-header.png` | 15 · Header options on mobile | The old mobile header, which is gone |
 | `10-foundations.png` | 10 · OSINT foundations & cleanup list | Tokens, type, layout merges, cleanup order |
 
 If a PNG and this doc disagree, this doc wins. Sample data in the mocks comes from the MSW fixtures,
@@ -241,7 +241,7 @@ The mocks use the 5 fixture objects. A real week has about 40 (40 objects and 3 
 Where this section and anything above disagree, this section wins. The full layout is in the [spec](https://github.com/dan10gc/neo-dashboard/issues/175), and the reasons are in `docs/adr/0006-the-command-center-fills-one-screen.md`. The mocks `12-desktop.png`, `13-mobile.png` and `15-mobile-header.png` no longer show the page at `/`.
 
 **Goal**
-- "No extra panels" now means that at most two cards sit over the scene, the alert and Sky Watch. Everything else opens on request.
+- At most two cards sit over the scene, the alert and Sky Watch. Everything else opens on request.
 - The mobile goal is that the alert level is visible on first load.
 
 **Layout (replaces sections 4 and 8)**

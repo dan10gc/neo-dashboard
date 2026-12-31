@@ -41,7 +41,7 @@ export const SiteNav = () => {
           Alert levels
         </NavLink>
         <p className="eyebrow ml-auto hidden self-center lg:block">
-          Data: NASA/JPL
+          Open data · NASA JPL
         </p>
       </div>
     </nav>

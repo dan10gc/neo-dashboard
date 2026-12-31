@@ -106,15 +106,6 @@ describe("utils", () => {
       );
     });
 
-    it("should handle NASA API key retrieval", () => {
-      vi.stubEnv("VITE_EXAMPLE_API_KEY", "demo-key-12345");
-
-      const result = getEnvVar("VITE_EXAMPLE_API_KEY");
-      expect(result).toBe("demo-key-12345");
-
-      vi.unstubAllEnvs();
-    });
-
     it("should handle PostHog key retrieval", () => {
       vi.stubEnv("VITE_PUBLIC_POSTHOG_KEY", "phc_test_key");
 

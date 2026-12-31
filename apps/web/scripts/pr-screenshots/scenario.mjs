@@ -25,11 +25,15 @@ const weekWithoutPhas = {
   passes: week.passes.map((pass) => ({ ...pass, isPha: false })),
 };
 
+const closestPha = week.passes
+  .filter((pass) => pass.isPha)
+  .reduce((a, b) => (a.missDistanceAu.best <= b.missDistanceAu.best ? a : b));
+
 /** The closest PHA inside the Moon's orbit, for the highest alert level */
 const weekAtLevel5 = {
   ...week,
   passes: week.passes.map((pass) =>
-    pass.designation === "5693"
+    pass === closestPha
       ? { ...pass, missDistanceAu: { best: 0.002, min: 0.002, max: 0.002 } }
       : pass
   ),

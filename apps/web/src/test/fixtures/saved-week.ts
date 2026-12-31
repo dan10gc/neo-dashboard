@@ -1,4 +1,4 @@
-import type { CloseApproaches } from "@neo-monitor/api-contract";
+import type { CloseApproaches, Pass } from "@neo-monitor/api-contract";
 import response from "@neo-monitor/api-contract/saved";
 
 /**
@@ -6,3 +6,17 @@ import response from "@neo-monitor/api-contract/saved";
  * The Worker's tests produce it and check that it is up to date.
  */
 export const savedWeek = response as unknown as CloseApproaches;
+
+const closestPha = savedWeek.passes
+  .filter((pass) => pass.isPha)
+  .reduce((a, b) => (a.missDistanceAu.best <= b.missDistanceAu.best ? a : b));
+
+/** The saved week, with changes to the PHA that sets the alert level */
+export const weekWithClosestPha = (
+  changes: Partial<Pass>
+): CloseApproaches => ({
+  ...savedWeek,
+  passes: savedWeek.passes.map((pass) =>
+    pass === closestPha ? { ...pass, ...changes } : pass
+  ),
+});

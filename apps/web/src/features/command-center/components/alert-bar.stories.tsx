@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { assessCloseApproaches } from "@/lib/transformers";
-import { savedWeek } from "@/test/fixtures/saved-week";
+import { savedWeek, weekWithClosestPha } from "@/test/fixtures/saved-week";
 
 import { AlertBar } from "./alert-bar";
 
@@ -23,13 +23,9 @@ type Story = StoryObj<typeof meta>;
 
 /** The saved week, with its closest PHA at another distance */
 const weekWithClosestPhaAt = (au: number) => ({
-  assessment: assessCloseApproaches({
-    passes: savedWeek.passes.map((pass) =>
-      pass.designation === "5693"
-        ? { ...pass, missDistanceAu: { best: au, min: au, max: au } }
-        : pass
-    ),
-  }),
+  assessment: assessCloseApproaches(
+    weekWithClosestPha({ missDistanceAu: { best: au, min: au, max: au } })
+  ),
 });
 
 export const Tracked: Story = { args: weekWithClosestPhaAt(0.0531) };

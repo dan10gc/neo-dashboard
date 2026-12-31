@@ -4,6 +4,8 @@ The page at `/` fills the window and doesn't scroll. It has a slim header, the 3
 
 A scrolling page doesn't work with the scene, because a swipe on a phone could mean scroll or turn. The sheet opens at half height for an asteroid's details, so the asteroid stays in view.
 
+This describes the finished first release ([spec](https://github.com/dan10gc/neo-dashboard/issues/175)), which is built in steps.
+
 This replaces [ADR-0004](0004-header-telemetry-panel.md). The telemetry panel is gone, because most of it repeats what is already on the page:
 
 | Was in the panel | Now |
