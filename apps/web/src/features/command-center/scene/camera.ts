@@ -1,3 +1,5 @@
+import { clamp } from "./clamp";
+
 /** Where the viewer looks from. Earth is always in the center */
 export interface Camera {
   /** Around Earth, in radians */
@@ -14,9 +16,6 @@ const RADIANS_PER_PIXEL = 0.006;
 const MAX_PITCH = 1.5;
 const MIN_ZOOM = 0.6;
 const MAX_ZOOM = 5;
-
-export const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
 
 export const clampPitch = (pitch: number) =>
   clamp(pitch, -MAX_PITCH, MAX_PITCH);

@@ -1,4 +1,5 @@
 import type { ScreenPoint, Size } from "./build-frame";
+import { clamp } from "./clamp";
 
 /** The labels' font size, and the width of its letters */
 export const LABEL_SIZE = 12;
@@ -54,15 +55,15 @@ interface LabelledMarker extends ScreenPoint {
 
 /**
  * Finds a place beside each marker, the first one first. Where there is little
- * room it covers `obstacles`, then `marks`, and other labels only as a last resort.
+ * room it covers `obstacles`, then `important`, and other labels only as a last resort.
  * A marker that is out of view has no label.
  *
- * @param marks - The brackets and the circle around markers
+ * @param important - Earth, and the brackets and circle around markers
  * @param open - The part of the scene that no panel covers
  */
 export const placeLabels = (
   markers: LabelledMarker[],
-  marks: Box[],
+  important: Box[],
   obstacles: Box[],
   open: Size
 ): (Label | null)[] => {
@@ -72,26 +73,34 @@ export const placeLabels = (
     if (text === null || !isInside(squareAround({ x, y }, 0), open)) return null;
 
     const halfWidth = halfWidthOf(text);
+    const inset = halfWidth + EDGE_ROOM;
     const keepInside = (center: number) =>
-      Math.max(
-        halfWidth + EDGE_ROOM,
-        Math.min(open.width - halfWidth - EDGE_ROOM, center)
-      );
+      clamp(center, inset, open.width - inset);
     const room = MARKER_ROOM * scale;
+    const [below, beside, above] = [
+      y + room + LABEL_SIZE,
+      y + LABEL_SIZE / 3,
+      y - room,
+    ];
     const places: Label[] = [
-      { text, x: keepInside(x), y: y + room + LABEL_SIZE },
-      { text, x: keepInside(x), y: y - room },
-      { text, x: x + room + halfWidth, y: y + LABEL_SIZE / 3 },
-      { text, x: x - room - halfWidth, y: y + LABEL_SIZE / 3 },
+      { text, x: keepInside(x), y: below },
+      { text, x: keepInside(x), y: above },
+      { text, x: x + room + halfWidth, y: beside },
+      { text, x: x - room - halfWidth, y: beside },
+      // Starting or ending at the marker
+      { text, x: keepInside(x + halfWidth), y: below },
+      { text, x: keepInside(x - halfWidth), y: below },
+      { text, x: keepInside(x + halfWidth), y: above },
+      { text, x: keepInside(x - halfWidth), y: above },
     ].filter((place) => isInside(boxOf(place), open));
     const isFree = (boxes: Box[]) => (place: Label) =>
       !boxes.some((box) => isOverlapping(boxOf(place), box));
 
     const label =
-      places.find(isFree([...placed, ...marks, ...obstacles])) ??
-      places.find(isFree([...placed, ...marks])) ??
+      places.find(isFree([...placed, ...important, ...obstacles])) ??
+      places.find(isFree([...placed, ...important])) ??
       places.find(isFree(placed)) ??
-      places[0] ?? { text, x: keepInside(x), y: y - room };
+      places[0] ?? { text, x: keepInside(x), y: above };
     placed.push(boxOf(label));
     return label;
   });

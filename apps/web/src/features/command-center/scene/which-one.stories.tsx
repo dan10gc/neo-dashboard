@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, screen } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { describeScene } from "@/lib/transformers";
 import { savedWeek } from "@/test/fixtures/saved-week";
@@ -37,15 +37,16 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ args, userEvent }) => {
     const [first, second] = args.asteroids;
-    const name = `${second.name} ${second.missDistance}`;
+    const question = await screen.findByRole("dialog", { name: "Which one?" });
+    // It fades in
+    await waitFor(() => expect(question).toBeVisible());
     await expect(
-      await screen.findByRole("dialog", { name: "Which one?" })
-    ).toBeVisible();
-    await expect(
-      screen.getByRole("button", { name: `${first.name} ${first.missDistance}` })
+      screen.getByRole("button", { name: new RegExp(`^${first.name} `) })
     ).toHaveFocus();
 
-    await userEvent.click(screen.getByRole("button", { name }));
+    await userEvent.click(
+      screen.getByRole("button", { name: new RegExp(`^${second.name} `) })
+    );
     await expect(args.onPick).toHaveBeenCalledWith(second.designation);
   },
 };

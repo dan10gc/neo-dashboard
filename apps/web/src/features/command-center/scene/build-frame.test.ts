@@ -28,7 +28,7 @@ const asteroidAt = (
 ): SceneAsteroid => ({
   designation: "2026 A",
   name: "2026 A",
-  missDistance: "20.0 LD",
+  missDistance: { ld: "20.0 LD", au: "0.0514 AU" },
   kind: "other",
   isClosest: false,
   isUncertain: false,
@@ -151,7 +151,8 @@ describe("buildFrame", () => {
     });
 
     it("leave out a label that would cover another", () => {
-      expect(labels(DESKTOP, LEVEL).length).toBeLessThan(4);
+      // So small that the rings are close together
+      expect(labels({ width: 610, height: 120 }, LEVEL).length).toBeLessThan(4);
     });
 
     it.each([
@@ -317,20 +318,24 @@ describe("buildFrame", () => {
       expect(markers.every(({ label }) => label !== null)).toBe(true);
     });
 
-    it("take the place of a ring's label when nowhere else is free", () => {
-      const at = (camera: Camera, ...asteroids: SceneAsteroid[]) =>
-        buildFrame(sceneWith(...asteroids), 0, camera, PHONE);
-      // At the 20× ring's front, where its label is
-      const front = Array.from({ length: 4 }, (_, i) =>
-        asteroidAt([0, -22, 0], {
-          designation: `2026 A${i}`,
-          label: `2026 A${i}`,
-        })
-      );
-      const camera = { ...LEVEL, pitch: 0.5 };
+    it("are kept in a scene that is narrower than the text", () => {
+      const label = "Closest this week · 2026 A";
+      const closest = asteroidAt([5, 0, 0], { isClosest: true, label });
+      const size = { width: 120, height: 120 };
+      const { markers } = buildFrame(sceneWith(closest), 0, LEVEL, size);
+      expect(markers[0].label?.text).toBe(label);
+    });
 
-      expect(at(camera).rings.some(({ label }) => label)).toBe(true);
-      expect(at(camera, ...front).rings.some(({ label }) => label)).toBe(false);
+    it("move a ring's label to the back when they need its place", () => {
+      // At the 20× ring's front, where its label is
+      const front = asteroidAt([0, -20, 0], { isClosest: true, label: "2026 A" });
+      const camera = { ...LEVEL, pitch: 0.5 };
+      const ringLabel = (...asteroids: SceneAsteroid[]) =>
+        buildFrame(sceneWith(...asteroids), 0, camera, PHONE).rings[2].label!;
+
+      expect(ringLabel().y).toBeGreaterThan(320);
+      expect(ringLabel(front).y).toBeLessThan(320);
+      expect(ringLabel(front).text).toBe("20× the Moon's distance");
     });
 
     it("go with a marker that is out of view", () => {
@@ -350,7 +355,7 @@ describe("buildFrame", () => {
       expect(label(440)).toBeNull();
     });
 
-    it("stay clear of the marks around the closest and the selected", () => {
+    it("stay clear of Earth and the circle, whatever is selected", () => {
       for (const { designation } of week.content.asteroids) {
         const covered = { right: 0, bottom: 320 };
         const minute = 1060;
@@ -362,18 +367,29 @@ describe("buildFrame", () => {
           PHONE,
           covered
         )!;
-        const { markers } = buildFrame(week, minute, camera, PHONE, {
+        const { markers, rings, earth } = buildFrame(week, minute, camera, PHONE, {
           selected: designation,
           covered,
         });
         const { x, y, scale } = markers.find((m) => m.isSelected)!;
+        const isOver = (
+          label: { text: string; x: number; y: number },
+          center: { x: number; y: number },
+          radius: number
+        ) =>
+          // The text is from its baseline up
+          Math.abs(label.x - center.x) - label.text.length * 3.6 < radius &&
+          label.y > center.y - radius &&
+          label.y - 9 < center.y + radius;
         for (const { label } of markers) {
           if (!label) continue;
-          // The circle, and the text from its baseline up
-          const dx = Math.abs(label.x - x) - label.text.length * 3.6;
-          const isCovering =
-            dx < 11 * scale && label.y > y - 11 * scale && label.y - 9 < y + 11 * scale;
-          expect(isCovering, `${label.text} over ${designation}`).toBe(false);
+          const name = `${label.text}, over Earth with ${designation} selected`;
+          expect(isOver(label, earth, earth.radius), name).toBe(false);
+        }
+        for (const { label } of [...markers, ...rings]) {
+          if (!label) continue;
+          const name = `${label.text}, with ${designation} selected`;
+          expect(isOver(label, { x, y }, 11 * scale), name).toBe(false);
         }
       }
     });

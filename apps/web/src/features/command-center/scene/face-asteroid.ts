@@ -8,7 +8,8 @@ import {
   getOpenSize,
   getRadius,
 } from "./build-frame";
-import { type Camera, clamp, clampPitch } from "./camera";
+import { type Camera, clampPitch } from "./camera";
+import { clamp } from "./clamp";
 import { toScenePosition } from "./scale";
 
 /**

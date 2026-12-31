@@ -10,7 +10,11 @@ import {
   setReducedMotion,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
-import { savedWeek, weekWithoutPaths } from "@/test/fixtures/saved-week";
+import {
+  savedPass,
+  savedWeek,
+  weekWithoutPaths,
+} from "@/test/fixtures/saved-week";
 import { worker } from "@/test/mocks/browser";
 import { closeApproaches } from "@/test/mocks/close-approaches";
 import {
@@ -295,17 +299,19 @@ describe("Command center scene", () => {
       await expectNoPanel();
     });
 
-    it("asks which one when a tap could mean several", async () => {
-      // Two in the same place
-      const [first, second] = ["2026 XO9", "2026 YD"].map(
-        (name) => savedWeek.passes.find((p) => p.designation === name)!
-      );
+    /** 2026 XO9, and 2026 YD in the same place */
+    const showTwoTogether = () => {
+      const [first, second] = [savedPass("2026 XO9"), savedPass("2026 YD")];
       worker.use(
         closeApproaches({
           ...savedWeek,
           passes: [first, { ...second, path: first.path }],
         })
       );
+    };
+
+    it("asks which one when a tap could mean several", async () => {
+      showTwoTogether();
       const { address } = renderApp();
       const scene = await findDrawnScene();
       await tapAt(scene, markerOf("2026 XO9"));
@@ -315,8 +321,8 @@ describe("Command center scene", () => {
       });
       const options = within(question).getAllByRole("button");
       expect(options.map((option) => option.textContent)).toEqual([
-        "2026 XO9 7.5 LD",
-        "2026 YD 13.6 LD",
+        "2026 XO9 7.5 LD 0.0193 AU",
+        "2026 YD 13.6 LD 0.0349 AU",
       ]);
       expect(options[0]).toHaveFocus();
       expect(findLowContrastText()).toEqual([]);
@@ -329,17 +335,11 @@ describe("Command center scene", () => {
     });
 
     it("closes the question with Escape or a tap elsewhere", async () => {
-      const [first, second] = savedWeek.passes;
-      worker.use(
-        closeApproaches({
-          ...savedWeek,
-          passes: [first, { ...second, path: first.path }],
-        })
-      );
+      showTwoTogether();
       renderApp();
       const scene = await findDrawnScene();
       const ask = async () => {
-        await tapAt(scene, markerOf(first.designation));
+        await tapAt(scene, markerOf("2026 XO9"));
         await screen.findByRole("dialog", { name: "Which one?" });
       };
 
@@ -384,18 +384,47 @@ describe("Command center scene", () => {
       await expectNoPanel();
     });
 
-    it("closes with Back after a link opened another asteroid", async () => {
+    it.each([
+      { before: "a link's asteroid", path: "/?asteroid=2026-YP", open: null },
+      {
+        before: "About over a link's asteroid",
+        path: "/?asteroid=2026-YP",
+        open: async () => {
+          await userEvent.click(screen.getByRole("button", { name: "About" }));
+          await findPanel("About");
+        },
+      },
+      {
+        before: "an asteroid from the list",
+        path: "/",
+        open: () => openAsteroid("2026 YP"),
+      },
+    ])("closes with Back when it took the place of $before", async (panel) => {
       await page.viewport(...DESKTOP);
-      const { goBack, address } = renderApp("/?asteroid=2026-YP");
+      const { goBack, address } = renderApp(panel.path);
       const scene = await findDrawnScene();
-      await findDetails("2026 YP");
+      if (panel.path !== "/") await findDetails("2026 YP");
+      await panel.open?.();
       await still();
       await tapAt(scene, placeOf("2026 XO9"));
       await findDetails("2026 XO9");
+      expect(address()).toBe("/?asteroid=2026-XO9");
 
       await goBack();
       await expectNoPanel();
       expect(address()).toBe("/");
+    });
+
+    it("keeps the way back when the open asteroid is tapped again", async () => {
+      await page.viewport(...DESKTOP);
+      const { goBack } = renderApp();
+      const scene = await findDrawnScene();
+      await openAsteroid("2026 XO9");
+      await still();
+      await tapAt(scene, placeOf("2026 XO9"));
+
+      await goBack();
+      await findPanel("All passes");
     });
 
     it.each([

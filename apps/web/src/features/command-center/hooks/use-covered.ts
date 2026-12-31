@@ -1,7 +1,13 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
-/** `w-110`, the width of the drawer in panel.tsx */
-const DRAWER_WIDTH = 440;
+import type { Covered } from "../scene/build-frame";
+
+import type { PanelName } from "./use-panel";
+
+/** The drawer's width in panel.tsx, `w-110`. In rem, as it grows with the font */
+const DRAWER_REM = 27.5;
+/** The sheet's `HALF_HEIGHT` in panel.tsx */
+const SHEET_SHARE = 0.5;
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("resize", onChange);
@@ -9,20 +15,26 @@ const subscribe = (onChange: () => void) => {
 };
 
 /**
- * How far the open panel reaches over the window's right and bottom edges, for the
- * scene to stay clear of. A full-height sheet counts as half, as it leaves nothing
- * to see, and the list and About dim the scene.
+ * How far the open panel reaches in from the window's right and bottom edges, for
+ * the scene to stay clear of. The sheets of the list and About count as nothing, as
+ * they dim the scene. An asteroid's counts as half height, even when it's pulled up.
  */
 export const useCovered = (
-  openPanel: "passes" | "about" | "asteroid" | null,
+  openPanel: PanelName | null,
   isWide: boolean
-) => {
+): Covered => {
   const windowHeight = useSyncExternalStore(
     subscribe,
     () => window.innerHeight
   );
-  return {
-    right: openPanel && isWide ? DRAWER_WIDTH : 0,
-    bottom: openPanel === "asteroid" && !isWide ? windowHeight / 2 : 0,
-  };
+  return useMemo(() => {
+    const fontSize = parseFloat(
+      getComputedStyle(document.documentElement).fontSize
+    );
+    return {
+      right: openPanel && isWide ? DRAWER_REM * fontSize : 0,
+      bottom:
+        openPanel === "asteroid" && !isWide ? windowHeight * SHEET_SHARE : 0,
+    };
+  }, [openPanel, isWide, windowHeight]);
 };

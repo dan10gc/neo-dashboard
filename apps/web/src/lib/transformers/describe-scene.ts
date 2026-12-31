@@ -1,7 +1,7 @@
 import type { CloseApproaches, Pass, PathPoint } from "@neo-monitor/api-contract";
 
 import { describePeriod, formatUtcDate } from "@/lib/dates";
-import { formatLd } from "@/lib/units";
+import { formatAu, formatLd } from "@/lib/units";
 
 import {
   findClosestPass,
@@ -17,8 +17,8 @@ export interface SceneAsteroid {
   designation: string;
   /** The full name, such as "5693 (1993 EA)" */
   name: string;
-  /** Such as "1.4 LD" */
-  missDistance: string;
+  /** Such as "1.4 LD" and "0.0036 AU" */
+  missDistance: { ld: string; au: string };
   kind: "pha" | "other";
   /** The closest of the week, whatever the time shown */
   isClosest: boolean;
@@ -82,7 +82,10 @@ const listAsteroids = (
       {
         designation,
         name,
-        missDistance: formatLd(lunarDistances),
+        missDistance: {
+          ld: formatLd(lunarDistances),
+          au: formatAu(pass.missDistanceAu.best),
+        },
         kind: isPha ? "pha" : "other",
         isClosest,
         isUncertain: path.isUncertain,

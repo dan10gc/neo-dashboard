@@ -10,7 +10,6 @@ import {
   type Covered,
   type Frame,
   type Marker,
-  NOT_COVERED,
   type ScreenPoint,
   type Size,
   type TracedScene,
@@ -58,13 +57,12 @@ const toSceneEdges = (canvas: HTMLCanvasElement, inWindow: Covered): Covered => 
 interface SceneCanvasOptions {
   minute: number;
   selected: string | null;
-  /** From the window's edges, not the scene's */
-  coveredRight: number;
-  coveredBottom: number;
+  /** From the window's edges, not the scene's. Keep the same object */
+  covered: Covered;
   /** With the asteroids that the tap could mean, the nearest first */
   onTap: (markers: Marker[], point: ScreenPoint) => void;
   /** Called when someone presses or scrolls the scene */
-  onTouch: () => void;
+  onInteract: () => void;
 }
 
 /**
@@ -78,14 +76,13 @@ export const useSceneCanvas = (
   {
     minute,
     selected,
-    coveredRight,
-    coveredBottom,
+    covered,
     onTap,
-    onTouch,
+    onInteract,
   }: SceneCanvasOptions
 ) => {
   const camera = useRef(START_CAMERA);
-  const shown = useRef({ scene, minute, selected, covered: NOT_COVERED });
+  const shown = useRef({ scene, minute, selected, covered });
   const request = useRef<number | null>(null);
   const lastFrame = useRef<Frame | null>(null);
 
@@ -94,7 +91,7 @@ export const useSceneCanvas = (
   /** The yaw and pitch on the way to an asteroid */
   const turning = useRef<Glide | null>(null);
   /** The right and bottom that are covered, on the way to the real ones */
-  const uncovering = useRef<Glide>({ from: [0, 0], to: [0, 0], start: -Infinity });
+  const centering = useRef<Glide>({ from: [0, 0], to: [0, 0], start: -Infinity });
 
   // React's error boundaries don't see errors outside a render
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
@@ -115,9 +112,9 @@ export const useSceneCanvas = (
     const start = isInstant ? -Infinity : now;
     try {
       const target = [covered.right, covered.bottom];
-      if (uncovering.current.to.some((value, i) => value !== target[i])) {
-        const from = glideAt(uncovering.current, now).values;
-        uncovering.current = { from, to: target, start };
+      if (centering.current.to.some((value, i) => value !== target[i])) {
+        const from = glideAt(centering.current, now).values;
+        centering.current = { from, to: target, start };
       }
       if (toFace.current) {
         const from = camera.current;
@@ -137,7 +134,7 @@ export const useSceneCanvas = (
         };
       }
 
-      const cover = glideAt(uncovering.current, now);
+      const cover = glideAt(centering.current, now);
       const [right, bottom] = cover.values;
       const turned = turning.current && glideAt(turning.current, now);
       if (turned) {
@@ -170,10 +167,9 @@ export const useSceneCanvas = (
   }, [drawNow]);
 
   useEffect(() => {
-    const covered = { right: coveredRight, bottom: coveredBottom };
     shown.current = { scene, minute, selected, covered };
     requestDraw();
-  }, [scene, minute, selected, coveredRight, coveredBottom, requestDraw]);
+  }, [scene, minute, selected, covered, requestDraw]);
 
   // Only when it's selected: later the visitor may have turned away from it
   useEffect(() => {
@@ -182,9 +178,9 @@ export const useSceneCanvas = (
   }, [selected]);
 
   // In a ref, so a render during a drag doesn't start the listeners again
-  const handlers = useRef({ onTap, onTouch });
+  const handlers = useRef({ onTap, onInteract });
   useEffect(() => {
-    handlers.current = { onTap, onTouch };
+    handlers.current = { onTap, onInteract };
   });
 
   useEffect(() => {
@@ -225,7 +221,7 @@ export const useSceneCanvas = (
       "pointerdown",
       (event) => {
         if (event.button !== 0) return;
-        handlers.current.onTouch();
+        handlers.current.onInteract();
         tapStart =
           pointers.size === 0 ? { x: event.clientX, y: event.clientY } : null;
         // So a drag goes on outside the scene
@@ -286,7 +282,7 @@ export const useSceneCanvas = (
       "wheel",
       (event) => {
         event.preventDefault();
-        handlers.current.onTouch();
+        handlers.current.onInteract();
         const pixels =
           event.deltaMode === WheelEvent.DOM_DELTA_PIXEL
             ? event.deltaY

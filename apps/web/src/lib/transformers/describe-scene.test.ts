@@ -89,7 +89,7 @@ describe("describeScene", () => {
     it("each with its name and miss distance", () => {
       expect(find("5693")).toMatchObject({
         name: "5693 (1993 EA)",
-        missDistance: "20.7 LD",
+        missDistance: { ld: "20.7 LD", au: "0.0531 AU" },
       });
     });
   });

@@ -31,6 +31,10 @@ const readPanel = (search: string, state: StepState): PanelContent | null => {
   return param ? { name: "asteroid", param } : null;
 };
 
+const isOpenAlready = (panel: PanelContent | null, designation: string) =>
+  panel?.name === "asteroid" &&
+  panel.param.toUpperCase() === toAsteroidParam(designation).toUpperCase();
+
 /** Changes the asteroid in the address, and keeps the rest of it */
 const withAsteroid = (search: string, designation?: string) => {
   const params = new URLSearchParams(search);
@@ -63,10 +67,22 @@ export const usePanel = (hasWeek: boolean) => {
     );
   const showNothing = () => show({}, { depth: 0, replace: true });
 
+  const pushFromScene = (designation: string) =>
+    show({ designation }, { depth: 1, replace: false });
+
   const isLeaving = useRef(false);
+  /** An asteroid from the scene, while the steps before it are being removed */
+  const [opening, setOpening] = useState<string | null>(null);
   const [isClosing, setIsClosing] = useState(false);
   useEffect(() => {
     isLeaving.current = false;
+    if (opening) {
+      if (depth > 0) setOpening(null);
+      // A link's step has an asteroid too
+      else if (current) showNothing();
+      else pushFromScene(opening);
+      return;
+    }
     if (!isClosing) return;
     // The first step can have a panel too, when it came from a link. It stays
     // hidden until it's gone, or it would open for a moment and take the focus.
@@ -121,17 +137,15 @@ export const usePanel = (hasWeek: boolean) => {
         );
 
   /**
-   * Opens an asteroid from the scene. It takes the place of an open panel, so Back
-   * closes it instead of returning there. Only an asteroid that came from the list
-   * still has the list behind it
+   * Opens an asteroid from the scene, with nothing behind it, so Back always
+   * closes it. What was open goes from the history first
    */
   const openFromScene = (designation: string) => {
-    // Or Back would show a link's asteroid again
-    if (current && depth === 0) showNothing();
-    show(
-      { designation },
-      { depth: depth || 1, isOverList, replace: depth > 0 }
-    );
+    if (isLeaving.current || isOpenAlready(current, designation)) return;
+    if (!current) return pushFromScene(designation);
+    setOpening(designation);
+    if (depth === 0) showNothing();
+    else goBack(depth);
   };
 
   /** Shows the list in place of an asteroid that isn't in the week */
@@ -140,12 +154,16 @@ export const usePanel = (hasWeek: boolean) => {
       ? goBack(1)
       : show({ panel: "passes" }, { depth, replace: true });
 
+  // Shown at once, so the panel doesn't close and open again
+  const content: PanelContent | null = opening
+    ? { name: "asteroid", param: toAsteroidParam(opening) }
+    : current;
   const panel: OpenPanel | null =
-    current && !isClosing ? { ...current, step: key } : null;
+    content && !isClosing ? { ...content, step: key } : null;
   return {
     panel,
     /** Whether an asteroid is open on the step that the visitor arrived on */
-    isLinkedAsteroid: panel?.name === "asteroid" && depth === 0,
+    isLinkedAsteroid: panel?.name === "asteroid" && depth === 0 && !opening,
     toggle,
     close,
     openAsteroid,

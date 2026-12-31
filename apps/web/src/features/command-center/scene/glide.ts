@@ -1,4 +1,4 @@
-import { clamp } from "./camera";
+import { clamp } from "./clamp";
 
 const DURATION_MS = 600;
 

@@ -47,14 +47,14 @@ export interface Body extends ScreenPoint {
 }
 
 /** What decides how an asteroid's marker and path look */
-interface Marks extends Pick<
+interface AsteroidLook extends Pick<
   SceneAsteroid,
   "designation" | "kind" | "isUncertain"
 > {
   isSelected: boolean;
 }
 
-export interface Marker extends Body, Marks {
+export interface Marker extends Body, AsteroidLook {
   isClosest: boolean;
   /** Never the selected asteroid */
   isFarOut: boolean;
@@ -78,7 +78,7 @@ export interface Frame {
   rings: Ring[];
   moonPath: ScreenPoint[];
   /** Without those that are far out. The selected one is last */
-  paths: (Marks & { points: ScreenPoint[] })[];
+  paths: (AsteroidLook & { points: ScreenPoint[] })[];
   earth: ScreenPoint & {
     radius: number;
     /** Land on the side facing the viewer. `light` is from 0, at night, to 1 */
@@ -89,7 +89,7 @@ export interface Frame {
   markers: Marker[];
 }
 
-/** How far a panel reaches over the scene, in CSS pixels */
+/** How far a panel reaches in from the right and bottom edges, in CSS pixels */
 export interface Covered {
   right: number;
   bottom: number;
@@ -190,7 +190,7 @@ export const buildFrame = (
     const isFarOut = asteroid.isFarOut && !isSelected;
     return { ...asteroid, isSelected, isFarOut };
   });
-  const toMarks = ({ designation, kind, isUncertain, isSelected }: Marks) => ({
+  const toLook = ({ designation, kind, isUncertain, isSelected }: AsteroidLook) => ({
     designation,
     kind,
     isUncertain,
@@ -202,7 +202,7 @@ export const buildFrame = (
     const body = project(position);
     const { x, y } = project([position[0], 0, position[2]]);
     return {
-      ...toMarks(asteroid),
+      ...toLook(asteroid),
       ...body,
       isClosest,
       isFarOut,
@@ -212,51 +212,41 @@ export const buildFrame = (
     };
   });
 
-  const rings = buildRings(camera, size, open, project);
-  // The most important first, as they get the best places
-  const textOf = new Map(
-    shown.map(({ designation, label, name, isSelected }) => [
-      designation,
-      label ?? (isSelected ? name : null),
-    ])
-  );
-  const byImportance = markers
-    .map((marker) => ({ ...marker, text: textOf.get(marker.designation) ?? null }))
-    .sort(
-      (a, b) =>
-        Number(b.isSelected) - Number(a.isSelected) ||
-        Number(b.isClosest) - Number(a.isClosest)
-    );
-  const labels = placeLabels(
-    byImportance,
-    markers
-      .filter(({ isClosest, isSelected }) => isClosest || isSelected)
-      .map((marker) => squareAround(marker, BRACKET_REACH * marker.scale)),
+  const marks = markers
+    .filter(({ isClosest, isSelected }) => isClosest || isSelected)
+    .map((marker) => squareAround(marker, BRACKET_REACH * marker.scale));
+  const getRings = (avoid: Box[]) =>
+    buildRings(camera, size, open, project, avoid);
+  const labels = labelMarkers(
+    markers,
+    new Map(
+      shown.map(({ designation, label, name, isSelected }) => [
+        designation,
+        label ?? (isSelected ? name : null),
+      ])
+    ),
+    [...marks, squareAround(center, earthRadius)],
     [
-      ...rings.flatMap(({ label }) => (label ? [boxOf(label)] : [])),
+      ...getRings(marks).flatMap(({ label }) => (label ? [boxOf(label)] : [])),
       boxOf(sunLabel),
-      squareAround(center, earthRadius),
     ],
     open
   );
-  const labelOf = new Map(
-    byImportance.map(({ designation }, i) => [designation, labels[i]])
+  const labelBoxes = [...labels.values()].flatMap((label) =>
+    label ? [boxOf(label)] : []
   );
-  const isCovered = (label: Label) =>
-    labels.some((other) => other && isOverlapping(boxOf(label), boxOf(other)));
 
   return {
     size,
     zoom: camera.zoom,
-    rings: rings.map((ring) =>
-      ring.label && isCovered(ring.label) ? { ...ring, label: null } : ring
-    ),
+    // Again, as a ring's label makes room for an asteroid's
+    rings: getRings([...marks, ...labelBoxes]),
     moonPath: projectAll(moonPath),
     paths: shown
       .filter(({ isFarOut }) => !isFarOut)
       .sort((a, b) => Number(a.isSelected) - Number(b.isSelected))
       .map((asteroid) => ({
-        ...toMarks(asteroid),
+        ...toLook(asteroid),
         points: projectAll(asteroid.path),
       })),
     earth: {
@@ -280,9 +270,35 @@ export const buildFrame = (
     sun: { ...sun, label: sunLabel },
     markers: markers.map((marker) => ({
       ...marker,
-      label: labelOf.get(marker.designation) ?? null,
+      label: labels.get(marker.designation) ?? null,
     })),
   };
+};
+
+/** The place of each asteroid's label, by designation */
+const labelMarkers = (
+  markers: Omit<Marker, "label">[],
+  texts: Map<string, string | null>,
+  important: Box[],
+  obstacles: Box[],
+  open: Size
+) => {
+  // The most important first, as they get the best places
+  const sorted = [...markers].sort(
+    (a, b) =>
+      Number(b.isSelected) - Number(a.isSelected) ||
+      Number(b.isClosest) - Number(a.isClosest)
+  );
+  const places = placeLabels(
+    sorted.map((marker) => ({
+      ...marker,
+      text: texts.get(marker.designation) ?? null,
+    })),
+    important,
+    obstacles,
+    open
+  );
+  return new Map(sorted.map(({ designation }, i) => [designation, places[i]]));
 };
 
 const dot = (a: ScenePosition, b: ScenePosition) =>
@@ -307,10 +323,11 @@ const buildRings = (
   camera: Camera,
   size: Size,
   open: Size,
-  project: (position: ScenePosition) => Body
+  project: (position: ScenePosition) => Body,
+  avoid: Box[]
 ): Ring[] => {
   const isNarrow = size.width < LABELS_MIN_WIDTH;
-  const placed: Box[] = [];
+  const placed = [...avoid];
 
   /** `angle` is from the point nearest to the viewer */
   const pointAt = (lunarDistances: number, angle: number): ScreenPoint => {
@@ -323,17 +340,26 @@ const buildRings = (
     return { x, y };
   };
 
-  /** Outside the ring, at the front on phones and at the front left elsewhere */
+  /**
+   * Outside the ring, at the front on phones and at the front left elsewhere. When
+   * there is no room, on the opposite side of Earth
+   */
   const placeLabel = (lunarDistances: number, text: string) => {
-    const point = pointAt(lunarDistances, isNarrow ? 0 : -Math.PI / 4);
-    // Seen from below, the front of the ring is above Earth
-    const y = camera.pitch < 0 ? point.y - 6 : point.y + LABEL_SIZE + 2;
-    const label = { text, x: point.x, y };
-    const box = boxOf(label);
-    if (!isInside(box, open)) return null;
-    if (placed.some((other) => isOverlapping(box, other))) return null;
-    placed.push(box);
-    return label;
+    const front = isNarrow ? 0 : -Math.PI / 4;
+    for (const angle of [front, front + Math.PI]) {
+      const point = pointAt(lunarDistances, angle);
+      // Seen from below, the front of the ring is above Earth
+      const isAbove = camera.pitch < 0 === (angle === front);
+      const y = isAbove ? point.y - 6 : point.y + LABEL_SIZE + 2;
+      const label = { text, x: point.x, y };
+      const box = boxOf(label);
+      const isFree = !placed.some((other) => isOverlapping(box, other));
+      if (isInside(box, open) && isFree) {
+        placed.push(box);
+        return label;
+      }
+    }
+    return null;
   };
 
   return RINGS.map(({ lunarDistances, label, labelOnPhones }) => {

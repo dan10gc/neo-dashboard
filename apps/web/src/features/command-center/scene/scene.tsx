@@ -19,7 +19,7 @@ export interface SceneProps {
   minute: number;
   /** The designation of the open asteroid. The scene turns to it */
   selected: string | null;
-  /** How far a panel reaches over the window's right and bottom edges */
+  /** From the window's edges. Keep the same object until it changes */
   covered?: Covered;
   onSelect: (designation: string) => void;
 }
@@ -47,15 +47,14 @@ export function Scene({
   useSceneCanvas(canvasRef, traced, {
     minute,
     selected,
-    coveredRight: covered.right,
-    coveredBottom: covered.bottom,
+    covered,
     onTap: (markers, point) => {
       if (markers.length === 1) onSelect(markers[0].designation);
       if (markers.length < 2) return;
       setQuestion({ designations: markers.map((m) => m.designation), point });
       setIsAsking(true);
     },
-    onTouch: () => setIsAsking(false),
+    onInteract: () => setIsAsking(false),
   });
 
   return (

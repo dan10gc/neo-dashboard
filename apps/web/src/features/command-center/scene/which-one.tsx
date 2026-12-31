@@ -49,11 +49,14 @@ export const WhichOne = ({
             <button
               type="button"
               onClick={() => onPick(designation)}
-              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-sm px-3 font-mono text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-sm px-3 py-2 font-mono text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset"
             >
               <span className="text-left font-semibold">{name}</span>{" "}
-              <span className="shrink-0 text-muted-foreground">
-                {missDistance}
+              <span className="shrink-0 text-right">
+                {missDistance.ld}{" "}
+                <span className="block text-xs text-subtle">
+                  {missDistance.au}
+                </span>
               </span>
             </button>
           </li>
