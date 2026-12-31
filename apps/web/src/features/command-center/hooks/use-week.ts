@@ -32,6 +32,8 @@ export const useWeek = () => {
   return {
     /** `undefined` while loading, when nothing loads and when the week has ended */
     week,
+    /** The current time, in minutes since the start of the week */
+    minute: week ? (now - Date.parse(week.start)) / 60_000 : 0,
     /** Such as "Updated 40m ago" */
     dataAge: week && status?.label,
     /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */

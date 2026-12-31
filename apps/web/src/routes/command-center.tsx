@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { AlertBar } from "@/features/command-center/components/alert-bar";
 import { AlertCard } from "@/features/command-center/components/alert-card";
@@ -13,13 +13,21 @@ import { DataNotice } from "@/features/command-center/components/data-notice";
 import { SceneMessage } from "@/features/command-center/components/scene-message";
 import { usePanel } from "@/features/command-center/hooks/use-panel";
 import { useWeek } from "@/features/command-center/hooks/use-week";
+import { SceneArea } from "@/features/command-center/scene/scene-area";
 import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
-import { assessCloseApproaches } from "@/lib/transformers";
+import { assessCloseApproaches, describeScene } from "@/lib/transformers";
 
 /** The page at `/`. It fills the window and doesn't scroll: see docs/adr/0006. */
 export function CommandCenterRoute() {
-  const { week, dataAge, earlierDates, isLoading, isUnavailable, tryAgain } =
-    useWeek();
+  const {
+    week,
+    minute,
+    dataAge,
+    earlierDates,
+    isLoading,
+    isUnavailable,
+    tryAgain,
+  } = useWeek();
   const isWide = useMediaQuery(WIDE_QUERY);
   const {
     panel,
@@ -34,6 +42,10 @@ export function CommandCenterRoute() {
   const tryAgainRef = useRef<HTMLButtonElement>(null);
 
   const assessment = week && assessCloseApproaches(week);
+  const sceneContent = useMemo(
+    () => week && describeScene(week, earlierDates),
+    [week, earlierDates]
+  );
 
   // Otherwise the list or an asteroid would open again by itself with the next
   // week. A link still opens its asteroid when the first week loads late
@@ -67,13 +79,16 @@ export function CommandCenterRoute() {
             )}
           </div>
         )}
-        {/* The scene goes here */}
-        <SceneMessage
-          isLoading={isLoading}
-          isUnavailable={isUnavailable}
-          onTryAgain={tryAgain}
-          tryAgainRef={tryAgainRef}
-        />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          {/* Stays when there is a week, so its next message is announced */}
+          <SceneMessage
+            isLoading={isLoading}
+            isUnavailable={isUnavailable}
+            onTryAgain={tryAgain}
+            tryAgainRef={tryAgainRef}
+          />
+          {sceneContent && <SceneArea content={sceneContent} minute={minute} />}
+        </div>
         {!isWide &&
           !isUnavailable &&
           (assessment ? (

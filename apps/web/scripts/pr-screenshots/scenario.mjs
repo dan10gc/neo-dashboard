@@ -39,6 +39,18 @@ const weekAtLevel5 = {
   ),
 };
 
+const closest = week.passes.reduce((a, b) =>
+  a.missDistanceAu.best <= b.missDistanceAu.best ? a : b
+);
+
+/** The closest asteroid without a path, so the scene can't draw it */
+const weekWithClosestNotDrawn = {
+  ...week,
+  passes: week.passes.map((pass) =>
+    pass === closest ? { ...pass, path: null } : pass
+  ),
+};
+
 /**
  * The API's response, or "error" (HTTP 503), "pending" (never answers) or
  * "offline" (the browser loses its connection)
@@ -50,6 +62,7 @@ const scenarios = {
   ended: week,
   "no-phas": weekWithoutPhas,
   "level-5": weekAtLevel5,
+  "not-drawn": weekWithClosestNotDrawn,
   offline: "offline",
   "failed-request": "error",
   loading: "pending",

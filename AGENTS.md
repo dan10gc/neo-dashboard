@@ -76,6 +76,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 1. **Feature-based organization** (`src/features/`):
    - `command-center/` - The page at `/`: header, alert, footer, and the All passes, About and asteroid details panels. It fills one screen and doesn't scroll (`docs/adr/0006`). Its desktop layout starts at 1100px: Tailwind's `wide:`, or `WIDE_QUERY` in code. Panels open in `Panel`, a drawer on desktop and a sheet below that. `usePanel` keeps the open one in the history, so Back closes it, or returns to the list from an asteroid picked there. An open asteroid is also in the address (`/?asteroid=2026-YP`). Anyone can write a link, so only show its text or put it in a URL after `parseDesignation` in `src/lib/asteroid-link.ts` has checked it
+   - `command-center/scene/` - The 3D scene, on Canvas 2D. The page only renders `SceneArea`, with what `describeScene` returns and the time. The scene keeps its own camera, so moving it never renders React. `scale.ts`, `trace-path.ts`, `earth.ts`, `camera.ts` and `build-frame.ts` calculate without a canvas and have 100% coverage. Only `draw-frame.ts` draws. Calculate a position in km first, then scale it (`docs/adr/0007`)
    - `dashboard/` - The table and both charts. Not on the page now, but kept with their tests and stories
    - `sky-watch/` - Which objects are visible from the user's location. Not on the page until the second release
 
@@ -83,7 +84,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - `useCloseApproachesQuery` (in `src/hooks/`) gets the week from our own `GET /api/close-approaches`. The page calls nothing else for data
    - `useWeek` (in `command-center/hooks/`) decides what the page shows: the week, its age, an earlier week's dates, or "Asteroid data isn't available". Use its `week`, which is empty once the saved week has ended, not the query's data. The age rules are in `src/lib/data-status.ts`
    - TanStack Query handles caching (5 minutes stale time) and refetches every 30 minutes while the page is visible
-   - The API sends facts. `assessCloseApproaches` in `src/lib/transformers/` works out the alert level and stats, and `describePath` puts an asteroid's path into words
+   - The API sends facts. `assessCloseApproaches` in `src/lib/transformers/` works out the alert level and stats, `describePath` puts an asteroid's path into words, and `describeScene` chooses what the scene draws
    - `transformers.ts` still reads the old NeoWs format, for the table, charts and Sky Watch only. Don't use it for the page
 
 3. **Path Aliasing**: Use `@/` prefix for imports (e.g., `@/components/ui/button`)
@@ -92,6 +93,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - **100% coverage** on business-critical transformers (`src/lib/transformers/`)
    - Web tests run in headless Chromium through Vitest browser mode, not jsdom
    - Mock Service Worker (MSW) for API mocking (handlers in `src/test/mocks/`)
+   - To check what the scene drew, spy on `draw-frame` with `vi.mock(path, { spy: true })` and read the last `Frame`, as in `command-center-scene.test.tsx`. No screenshot comparisons
    - To test a failed chunk, fail its request with MSW: a `vi.mock` factory that throws doesn't work in browser mode
    - Page tests render the whole app with `renderApp`, on desktop and phone. They use `savedWeek`, the API response that the Worker's tests produce, so change it with `update-saved` and never by hand
    - `renderApp` sets the clock to the saved week's first day. Pass another time as its second argument. Without a set clock, the page says the saved week has ended

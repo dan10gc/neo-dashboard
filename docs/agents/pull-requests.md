@@ -27,6 +27,7 @@ Dan checks the result by eye before the PR is marked ready.
 | `week` | 34 passes, 2 of them PHAs. Alert level 2 |
 | `no-phas` | The same week with no PHAs. Alert level 1 |
 | `level-5` | The same week with a PHA inside the Moon's orbit, which has the longest name |
+| `not-drawn` | The same week with no path for the closest asteroid. The scene names it |
 | `delayed` | The same week, last checked 4 hours ago |
 | `earlier-week` | The same week a day later, during an outage. It has the notice |
 | `ended` | The page when the saved week has ended |
