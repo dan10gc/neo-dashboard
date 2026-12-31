@@ -48,6 +48,9 @@ function targetOf(url: URL): Target {
   throw new Error(`Unexpected request to ${url}`);
 }
 
+/** A reply for a failed request */
+export const fail = () => new Response("Bad gateway", { status: 502 });
+
 /**
  * Answers the Worker's requests with JPL's saved responses. Like JPL, it
  * filters by date and by `dist-max`, which is 0.05 AU when it isn't sent.
@@ -58,6 +61,7 @@ export function fakeJpl() {
   const targets: Target[] = [];
   const replies = new Map<Target, Reply[]>();
   let extraRows: Row[] = [];
+  const changedRows = new Map<string, Row>();
   let active = 0;
   let mostActive = 0;
 
@@ -65,7 +69,7 @@ export function fakeJpl() {
     const saved = list === "phas" ? phas : passes;
     const limit = Number(url.searchParams.get("dist-max") ?? 0.05);
     const rows: Row[] = [
-      ...saved.data,
+      ...saved.data.map((row) => changedRows.get(String(row[0])) ?? row),
       ...(list === "passes" ? extraRows : []),
     ];
     const from = julianDate(url.searchParams.get("date-min"));
@@ -116,9 +120,17 @@ export function fakeJpl() {
     addPasses(...rows: Row[]) {
       extraRows = rows;
     },
+    /** Changes a pass in the list, such as its orbit, from the next request on */
+    changePass(designation: string, changes: Record<string, string | null>) {
+      changedRows.set(designation, savedRow(designation, changes));
+    },
     /** The next replies for one target. After them, it answers normally */
     reply(target: Target, ...next: Reply[]) {
       replies.set(target, [...(replies.get(target) ?? []), ...next]);
+    },
+    /** Answers everything normally again */
+    clearReplies() {
+      replies.clear();
     },
   };
 }

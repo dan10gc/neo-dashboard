@@ -4,7 +4,7 @@ import closeApproaches from "../../test/fixtures/jpl/jpl-cad-2026-12-26.json";
 import jpl from "../../test/fixtures/jpl/jpl-horizons-magnitudes-2026-12-26.json";
 import { commandFor, recordedPoints } from "../../test/recorded-paths.ts";
 
-import { brightestMagnitude } from "./brightness.ts";
+import { brightestMagnitude, brightestMinusH } from "./brightness.ts";
 
 const sun = recordedPoints("10");
 const hColumn = closeApproaches.fields.indexOf("h");
@@ -17,7 +17,10 @@ describe("brightestMagnitude", () => {
       const row = closeApproaches.data.find(([des]) => des === designation);
       const path = recordedPoints(commandFor(designation));
 
-      const brightest = brightestMagnitude(Number(row?.[hColumn]), path, sun);
+      const brightest = brightestMagnitude(
+        Number(row?.[hColumn]),
+        brightestMinusH(path, sun),
+      );
 
       // A lower magnitude is brighter
       const difference = Math.abs(Number(brightest) - Math.min(...magnitudes));
@@ -26,8 +29,6 @@ describe("brightestMagnitude", () => {
   );
 
   it("is unknown without H", () => {
-    const path = recordedPoints("DES=2026 YP;");
-
-    expect(brightestMagnitude(null, path, sun)).toBeNull();
+    expect(brightestMagnitude(null, -5)).toBeNull();
   });
 });

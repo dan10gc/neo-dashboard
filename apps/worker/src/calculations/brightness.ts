@@ -7,10 +7,10 @@ import { KM_PER_AU } from "./units.ts";
 const G = 0.15;
 
 /**
- * Apparent magnitude from the standard H-G formula. `asteroid` and `sun` are
- * positions in km from Earth's center.
+ * Apparent magnitude minus H, from the standard H-G formula. `asteroid` and
+ * `sun` are positions in km from Earth's center.
  */
-function apparentMagnitude(h: number, asteroid: Position, sun: Position) {
+function magnitudeMinusH(asteroid: Position, sun: Position) {
   const fromSun = asteroid.map((value, axis) => value - sun[axis]);
   const earthKm = Math.hypot(...asteroid);
   const sunKm = Math.hypot(...fromSun);
@@ -23,24 +23,22 @@ function apparentMagnitude(h: number, asteroid: Position, sun: Position) {
   const phase2 = Math.exp(-1.87 * tanHalfPhase ** 1.22);
 
   return (
-    h +
     5 * Math.log10((earthKm / KM_PER_AU) * (sunKm / KM_PER_AU)) -
     2.5 * Math.log10((1 - G) * phase1 + G * phase2)
   );
 }
 
 /**
- * The brightest an asteroid gets at any point of its path. The lowest
- * magnitude is the brightest. `null` when JPL gives no H.
+ * The brightest an asteroid gets at any point of its path, minus H. The lowest
+ * magnitude is the brightest. It depends only on the path, not on H.
  */
-export function brightestMagnitude(
-  h: number | null,
-  path: PathPoint[],
-  sun: PathPoint[],
-): number | null {
-  if (h === null) return null;
-  const magnitudes = path.map(([minute, x, y, z]) =>
-    apparentMagnitude(h, [x, y, z], positionAt(sun, minute)),
+export const brightestMinusH = (path: PathPoint[], sun: PathPoint[]): number =>
+  Math.min(
+    ...path.map(([minute, x, y, z]) =>
+      magnitudeMinusH([x, y, z], positionAt(sun, minute)),
+    ),
   );
-  return Number(Math.min(...magnitudes).toFixed(2));
-}
+
+/** `null` when JPL gives no H */
+export const brightestMagnitude = (h: number | null, minusH: number) =>
+  h === null ? null : Number((h + minusH).toFixed(2));

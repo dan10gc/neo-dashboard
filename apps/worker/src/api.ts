@@ -1,23 +1,20 @@
 import { type Env, usesJpl } from "./env.ts";
 import { exampleWeek } from "./example-week.ts";
-import { readSavedWeek } from "./saved-week.ts";
+import { readWeek } from "./saved-week.ts";
 
 /** Answers `GET /api/close-approaches`. It only reads, and never calls JPL */
 export async function closeApproaches(env: Env): Promise<Response> {
   const week = usesJpl(env)
-    ? await readSavedWeek(env)
-    : JSON.stringify(exampleWeek(new Date()));
+    ? await readWeek(env)
+    : exampleWeek(new Date());
 
-  if (week === null) {
+  if (!week) {
     return Response.json(
       { error: "No data has been saved yet" },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
-  return new Response(week, {
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=60",
-    },
+  return Response.json(week, {
+    headers: { "Cache-Control": "public, max-age=60" },
   });
 }

@@ -22,12 +22,15 @@ function closestPerAsteroid<T extends { pass: ListedPass }>(passes: T[]): T[] {
   return [...closest.values()];
 }
 
+/** A pass, and the orbit JPL's list has for its asteroid */
+export type PassWithOrbit = { pass: Pass; orbitId: string | null };
+
 /** The passes in the window, one per asteroid, in order of closest time */
 export function passesInWindow(
   listed: ListedPass[],
   phaDesignations: Set<string>,
   window: TrackingWindow,
-): Pass[] {
+): PassWithOrbit[] {
   const inWindow = listed
     .map((pass) => ({ pass, closestAt: utcFromTdb(pass.tdbJulianDate) }))
     .filter(({ closestAt }) => isInWindow(closestAt, window));
@@ -35,16 +38,19 @@ export function passesInWindow(
   return closestPerAsteroid(inWindow)
     .sort((a, b) => a.closestAt.getTime() - b.closestAt.getTime())
     .map(({ pass, closestAt }) => ({
-      designation: pass.designation,
-      fullName: withoutBrackets(pass.fullName),
-      isPha: phaDesignations.has(pass.designation),
-      closestAt: closestAt.toISOString(),
-      closestAtSigma: pass.timeSigma,
-      missDistanceAu: pass.distanceAu,
-      speedKmPerSecond: pass.speedKmPerSecond,
-      h: pass.h,
-      brightestMagnitude: null,
-      size: asteroidSize(pass.diameterKm, pass.h),
-      path: null,
+      orbitId: pass.orbitId,
+      pass: {
+        designation: pass.designation,
+        fullName: withoutBrackets(pass.fullName),
+        isPha: phaDesignations.has(pass.designation),
+        closestAt: closestAt.toISOString(),
+        closestAtSigma: pass.timeSigma,
+        missDistanceAu: pass.distanceAu,
+        speedKmPerSecond: pass.speedKmPerSecond,
+        h: pass.h,
+        brightestMagnitude: null,
+        size: asteroidSize(pass.diameterKm, pass.h),
+        path: null,
+      },
     }));
 }
