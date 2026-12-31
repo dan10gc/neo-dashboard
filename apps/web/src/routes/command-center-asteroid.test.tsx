@@ -85,6 +85,7 @@ describe("Asteroid details", () => {
           ].join(".*")
         )
       );
+      expect(within(panel).getByTestId("week-curve")).toBeVisible();
       expect(panel).not.toHaveTextContent("Uncertain path");
       expect(panel).not.toHaveTextContent("potentially hazardous");
     });
@@ -131,6 +132,7 @@ describe("Asteroid details", () => {
       const panel = await openAsteroid("2026 YP");
 
       expect(panel).toHaveTextContent("Path not available");
+      expect(within(panel).queryByTestId("week-curve")).toBeNull();
       expect(panel).toHaveTextContent("1.4 LD");
       expect(panel).toHaveTextContent("Size unknown");
       expect(panel).toHaveTextContent("Brightness unknown");

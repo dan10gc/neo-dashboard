@@ -25,8 +25,18 @@ export interface DayDistance {
   lunarDistances: number;
 }
 
-/** What an object's path says about its week, in words */
+/** Where an object is on the curve of its distance through the week */
+export interface CurvePoint {
+  /** Since the start of the tracking window */
+  minute: number;
+  lunarDistances: number;
+  isClosest: boolean;
+}
+
+/** What an object's path says about its week */
 export interface PathDescription {
+  /** Every hour, and the closest point */
+  curve: CurvePoint[];
   /** One for each day of the tracking window */
   days: DayDistance[];
   direction: string;
@@ -43,6 +53,7 @@ export const describePath = (week: Week, pass: Pass): PathDescription | null => 
   const { points, maxUncertaintyKm, isUncertain } = pass.path;
 
   return {
+    curve: traceDistance(week, pass, points),
     days: listDayDistances(week, pass, points),
     direction: describeDirection(week, pass, points),
     shape: describeShape(points),
@@ -50,16 +61,40 @@ export const describePath = (week: Week, pass: Pass): PathDescription | null => 
   };
 };
 
+const countDays = ({ start, end }: Week) =>
+  (Date.parse(end) - Date.parse(start)) / (MINUTES_PER_DAY * MINUTE_MS) + 1;
+
+const closestMinute = (week: Week, pass: Pass) =>
+  (Date.parse(pass.closestAt) - Date.parse(week.start)) / MINUTE_MS;
+
+const traceDistance = (
+  week: Week,
+  pass: Pass,
+  points: PathPoint[]
+): CurvePoint[] => {
+  const closest = closestMinute(week, pass);
+  const hours = Array.from({ length: countDays(week) * 24 + 1 }, (_, i) => i * 60);
+  // A very close pass is too short for whole hours to show how close it gets
+  const minutes = [...new Set([...hours, closest])].sort((a, b) => a - b);
+
+  return minutes.map((minute) => ({
+    minute,
+    lunarDistances:
+      minute === closest
+        ? pass.missDistanceAu.best / LUNAR_DISTANCE_AU
+        : Math.hypot(...positionAt(points, minute)) / KM_PER_LD,
+    isClosest: minute === closest,
+  }));
+};
+
 const listDayDistances = (
-  { start, end }: Week,
+  week: Week,
   pass: Pass,
   points: PathPoint[]
 ): DayDistance[] => {
-  const startMs = Date.parse(start);
-  const dayCount =
-    (Date.parse(end) - startMs) / (MINUTES_PER_DAY * MINUTE_MS) + 1;
+  const startMs = Date.parse(week.start);
 
-  return Array.from({ length: dayCount }, (_, day) => {
+  return Array.from({ length: countDays(week) }, (_, day) => {
     const firstMinute = day * MINUTES_PER_DAY;
     const date = new Date(startMs + firstMinute * MINUTE_MS)
       .toISOString()
@@ -88,8 +123,7 @@ const closestKmInDay = (points: PathPoint[], firstMinute: number) => {
 };
 
 const describeDirection = (week: Week, pass: Pass, points: PathPoint[]) => {
-  const minute =
-    (Date.parse(pass.closestAt) - Date.parse(week.start)) / MINUTE_MS;
+  const minute = closestMinute(week, pass);
   const position = positionAt(points, minute);
 
   const fromSun = angleBetween(position, sunDirectionAt(week.sun, minute));

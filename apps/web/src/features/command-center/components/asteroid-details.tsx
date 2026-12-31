@@ -22,6 +22,7 @@ import {
 } from "@/lib/units";
 
 import { ClosestBadge, KindBadge } from "./pass-badges";
+import { WeekCurve } from "./week-curve";
 
 interface AsteroidDetailsProps {
   week: CloseApproaches;
@@ -75,6 +76,12 @@ export function AsteroidDetails({ week, pass }: AsteroidDetailsProps) {
       {path ? (
         <>
           <Section title="Distance for each day">
+            <WeekCurve
+              curve={path.curve}
+              days={path.days}
+              isPha={pass.isPha}
+              isUncertain={path.uncertainty !== null}
+            />
             <DayDistances days={path.days} />
           </Section>
           <Section title="Direction">

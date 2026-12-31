@@ -85,6 +85,41 @@ describe("describePath", () => {
     });
   });
 
+  describe("curve", () => {
+    it("follows the distance through the week, with the miss distance at its closest", () => {
+      // 3 LD to the side, passing on Dec 28 at 12:20, between two whole hours
+      const pass = straight([3, -10.05556, 0], [0, 4, 0], {
+        closestAt: "2026-12-28T12:20:00.000Z",
+        missDistanceAu: { best: 0.0078, min: 0.007, max: 0.008 },
+      });
+
+      const { curve } = describePath(week, pass)!;
+
+      const minutes = curve.map((point) => point.minute);
+      expect(minutes).toEqual([...minutes].sort((a, b) => a - b));
+      expect(minutes.at(-1)).toBe(7 * DAY);
+      expect(curve[0]).toEqual({
+        minute: 0,
+        lunarDistances: expect.closeTo(10.4936, 3),
+        isClosest: false,
+      });
+      expect(curve.filter((point) => point.isClosest)).toEqual([
+        {
+          minute: 2.5 * DAY + 20,
+          lunarDistances: expect.closeTo(3.0355, 3),
+          isClosest: true,
+        },
+      ]);
+    });
+
+    it("has one point for a pass on a whole hour", () => {
+      const { curve } = describePath(week, straight([3, 0, 0]))!;
+
+      expect(curve).toHaveLength(7 * 24 + 1);
+      expect(curve[0].isClosest).toBe(true);
+    });
+  });
+
   describe("direction", () => {
     const directionAt = (sunAngle: number, planeAngle = 45) =>
       describePath(
