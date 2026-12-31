@@ -86,9 +86,9 @@ function parseList(body: unknown): ListedPass[] {
     throw unexpected("no fields or data");
   }
   if (String(data.length) !== String(count)) {
-    throw unexpected(`${data.length} rows, but a count of ${count}`);
+    throw unexpected(`${data.length} rows, but a count of ${String(count)}`);
   }
-  return data.map((row) => parseRow(fields, row));
+  return data.map((row: unknown[]) => parseRow(fields, row));
 }
 
 /** An empty week never happens, so it means something went wrong */

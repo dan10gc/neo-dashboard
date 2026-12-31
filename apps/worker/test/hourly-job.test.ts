@@ -66,9 +66,9 @@ describe("each pass", () => {
       },
       speedKmPerSecond: 2.32212392172884,
       h: 29.404,
-      brightestMagnitude: expect.any(Number),
+      brightestMagnitude: expect.any(Number) as unknown,
       size: { kind: "estimated", minMeters: 3.5, maxMeters: 7.8 },
-      path: expect.any(Object),
+      path: expect.any(Object) as unknown,
     });
   });
 
@@ -217,7 +217,7 @@ const list = (changes: object) => () =>
 /** Never answers. Like fetch, it rejects when the request is cancelled */
 const hang = (signal: AbortSignal) =>
   new Promise<Response>((_, reject) => {
-    signal.addEventListener("abort", () => reject(signal.reason));
+    signal.addEventListener("abort", () => reject(signal.reason as Error));
   });
 
 describe("when a request fails", () => {

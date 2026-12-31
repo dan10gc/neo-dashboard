@@ -50,24 +50,24 @@ export async function startDevServer() {
           path: pathname + search,
           headers: { ...headers, Host: host },
         },
-        async (message) => {
-          try {
-            const body = Buffer.concat(await message.toArray());
-            const responseHeaders = new Headers();
-            for (const [name, values] of Object.entries(
-              message.headersDistinct,
-            )) {
-              values?.forEach((value) => responseHeaders.append(name, value));
-            }
-            resolve(
-              new Response(body, {
-                status: message.statusCode,
-                headers: responseHeaders,
-              }),
-            );
-          } catch (error) {
-            reject(error);
-          }
+        (message) => {
+          message
+            .toArray()
+            .then((chunks) => {
+              const responseHeaders = new Headers();
+              for (const [name, values] of Object.entries(
+                message.headersDistinct,
+              )) {
+                values?.forEach((value) => responseHeaders.append(name, value));
+              }
+              resolve(
+                new Response(Buffer.concat(chunks), {
+                  status: message.statusCode,
+                  headers: responseHeaders,
+                }),
+              );
+            })
+            .catch(reject);
         },
       )
         .on("error", reject)

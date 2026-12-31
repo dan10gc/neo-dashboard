@@ -2,7 +2,7 @@ import {
   type CloseApproaches,
   closeApproachesSchema,
 } from "@neo-monitor/api-contract";
-import { z } from "zod";
+import * as z from "zod";
 
 import type { JplEnv } from "./env.ts";
 
