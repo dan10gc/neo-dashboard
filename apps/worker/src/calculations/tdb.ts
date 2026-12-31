@@ -1,5 +1,4 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
-const UNIX_EPOCH_JULIAN_DATE = 2440587.5;
+import { DAY_MS, UNIX_EPOCH_JULIAN_DATE } from "./time.ts";
 
 /**
  * How far TDB, the time scale of JPL's close-approach list, is ahead of UTC:
