@@ -1,5 +1,5 @@
 import type { PathPoint } from "@neo-monitor/api-contract";
-import { positionAt } from "@neo-monitor/orbit-math";
+import { type Position, positionAt } from "@neo-monitor/orbit-math";
 
 import { KM_PER_AU } from "./units.ts";
 
@@ -10,7 +10,7 @@ const G = 0.15;
  * Apparent magnitude from the standard H-G formula. `asteroid` and `sun` are
  * positions in km from Earth's center.
  */
-function apparentMagnitude(h: number, asteroid: number[], sun: number[]) {
+function apparentMagnitude(h: number, asteroid: Position, sun: Position) {
   const fromSun = asteroid.map((value, axis) => value - sun[axis]);
   const earthKm = Math.hypot(...asteroid);
   const sunKm = Math.hypot(...fromSun);

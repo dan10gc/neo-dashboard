@@ -5,7 +5,7 @@ import { horizonsResponse, noMatches } from "./fake-horizons.ts";
 import { fakeJpl, savedRow } from "./fake-jpl.ts";
 import recorded from "./fixtures/jpl/jpl-horizons-response-2026-YP.json";
 import { recordedPoints, recordedWeek } from "./recorded-paths.ts";
-import { clearSavedWeek, getWeek, runJob } from "./worker.ts";
+import { clearSavedWeek, getPass, getWeek, runJob } from "./worker.ts";
 
 const EARLIER = "2026-12-26T16:00:00.000Z";
 const SAVED_AT = "2026-12-26T17:00:00.000Z";
@@ -23,13 +23,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-
-async function getPass(designation: string) {
-  const { passes } = await getWeek();
-  const pass = passes.find((p) => p.designation === designation);
-  if (!pass) throw new Error(`${designation} is not in the week`);
-  return pass;
-}
 
 const fail = () => new Response("Bad gateway", { status: 502 });
 

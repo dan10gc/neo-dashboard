@@ -1,16 +1,20 @@
 import type { PathPoint } from "@neo-monitor/api-contract";
 
-import type { TrackingWindow } from "../calculations/tracking-window.ts";
+import {
+  DAY_MINUTES,
+  DAY_MS,
+  UNIX_EPOCH_JULIAN_DATE,
+} from "../calculations/time.ts";
+import {
+  type TrackingWindow,
+  windowEnd,
+} from "../calculations/tracking-window.ts";
 import type { PositionSigma } from "../calculations/uncertain-path.ts";
 import { KM_PER_AU, KM_PER_LD } from "../calculations/units.ts";
 
 import { requestJpl } from "./request.ts";
 
 const HORIZONS_URL = "https://ssd.jpl.nasa.gov/api/horizons.api";
-
-const DAY_MINUTES = 24 * 60;
-const DAY_MS = DAY_MINUTES * 60_000;
-const UNIX_EPOCH_JULIAN_DATE = 2440587.5;
 
 /** Below this, a pass bends so sharply that it needs a point every minute */
 const VERY_CLOSE_KM = 20_000;
@@ -63,7 +67,7 @@ function tableLines(text: string) {
 function parsePath(
   body: unknown,
   matches: Target["matches"],
-  { start, end }: TrackingWindow,
+  window: TrackingWindow,
 ): HorizonsPath {
   const { result } = (body ?? {}) as Record<string, unknown>;
   if (typeof result !== "string") throw unexpected("no text");
@@ -74,7 +78,8 @@ function parsePath(
     throw unexpected(`they are for "${name}"`);
   }
 
-  const startJulianDate = Date.parse(start) / DAY_MS + UNIX_EPOCH_JULIAN_DATE;
+  const startMs = Date.parse(window.start);
+  const startJulianDate = startMs / DAY_MS + UNIX_EPOCH_JULIAN_DATE;
   const path: HorizonsPath = { points: [], sigmas: [] };
   for (const line of lines) {
     // Julian date, calendar date, position, velocity, then the uncertainties
@@ -93,8 +98,7 @@ function parsePath(
   }
 
   const minutes = path.points.map(([minute]) => minute);
-  const weekMinutes =
-    (Date.parse(end) - Date.parse(start)) / 60_000 + DAY_MINUTES;
+  const weekMinutes = (windowEnd(window).getTime() - startMs) / 60_000;
   if (minutes[0] !== 0 || minutes.at(-1) !== weekMinutes) {
     throw unexpected("they don't cover the week");
   }
@@ -108,7 +112,6 @@ function fetchPath(
   { command, matches, step }: Target,
   window: TrackingWindow,
 ): Promise<HorizonsPath> {
-  const nextDay = new Date(Date.parse(window.end) + DAY_MS);
   const settings = {
     COMMAND: command,
     EPHEM_TYPE: "VECTORS",
@@ -120,7 +123,7 @@ function fetchPath(
     VEC_CORR: "NONE", // Where it is, not where its light shows it
     CSV_FORMAT: "YES",
     START_TIME: `${window.start} 00:00`,
-    STOP_TIME: `${nextDay.toISOString().slice(0, 10)} 00:00`,
+    STOP_TIME: `${windowEnd(window).toISOString().slice(0, 10)} 00:00`,
     STEP_SIZE: step,
   };
   const url = new URL(HORIZONS_URL);

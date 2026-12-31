@@ -1,4 +1,5 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DAY_MS } from "./time.ts";
+
 const DAYS = 7;
 
 export type TrackingWindow = {
@@ -17,6 +18,10 @@ export function trackingWindow(now: Date): TrackingWindow {
     end: utcDay(now.getTime() + (DAYS - 1) * DAY_MS),
   };
 }
+
+/** Midnight UTC after the last day */
+export const windowEnd = ({ end }: TrackingWindow) =>
+  new Date(Date.parse(end) + DAY_MS);
 
 export function isInWindow(time: Date, { start, end }: TrackingWindow) {
   const day = utcDay(time.getTime());

@@ -1,6 +1,6 @@
 import type { CloseApproaches, PathPoint } from "@neo-monitor/api-contract";
 
-const DAY_MINUTES = 24 * 60;
+import { DAY_MINUTES } from "./time.ts";
 
 const round = (value: number) => Number(value.toFixed(6));
 

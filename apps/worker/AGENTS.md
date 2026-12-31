@@ -13,7 +13,7 @@ Rules for `apps/worker`, on top of the root `AGENTS.md`. Paths are relative to t
 - **`Env` is generated** from `cloudflare.config.ts` into `.cloudflare/types`, which isn't in git. If types are missing or old, run `npx cf workers types`
 - **`cf` and `wrangler` are pinned to exact versions**, because `wrangler.config.ts` is experimental
 - **Horizons answers with status 200 even when it finds nothing**, and `301` is the Moon while `301;` is an asteroid. `src/jpl/horizons.ts` checks the name, the numbers and that the points cover the week
-- **JPL's list times are TDB**, about 69 seconds ahead of UTC. Horizons is asked for UTC. Convert them with `utcFromTdb` before choosing a day
+- **JPL's list times are TDB**, about 69 seconds ahead of UTC. Convert them with `utcFromTdb` before choosing a day. Horizons already answers in UTC
 - **Calculations** (`src/calculations/`) are pure and need 100% coverage, or `npm run test:coverage` fails
 - **Static files are served before the Worker runs.** Don't set `runWorkerFirst`: missing script files would return HTML. The Worker returns uncached 404s for unknown `/api/*` and `/assets/*` paths and for methods a route doesn't have, and the page for the rest
 - **Unexpected errors in a request** are logged and answered with an uncached JSON 500 (`app.onError`). Cloudflare doesn't count them as Worker exceptions, so alerts need Sentry or the 500 rate. The hourly job's failures still count
