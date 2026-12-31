@@ -7,8 +7,8 @@ import { CommandCenterPanel } from "./command-center-panel";
 
 const PASSES = { name: "passes", step: "list" } as const;
 const ABOUT = { name: "about", step: "about" } as const;
-const asteroid = (designation: string) =>
-  ({ name: "asteroid", designation, step: designation }) as const;
+const asteroid = (param: string) =>
+  ({ name: "asteroid", param, step: param }) as const;
 
 /** Checks the content, not the loading text or a half-open panel */
 const waitUntilReady = async () => {
@@ -31,6 +31,7 @@ const meta = {
   args: {
     onClose: () => {},
     onOpenAsteroid: () => {},
+    onReplaceWithPasses: () => {},
     onReturnFocus: () => {},
     week: savedWeek,
     dataAge: "Updated 40m ago",
@@ -96,6 +97,15 @@ export const AsteroidSheetExpanded: Story = {
       )
     );
   },
+};
+
+/** From a link to an asteroid that the week doesn't have */
+export const AsteroidNotInWeekDrawer: Story = {
+  args: { panel: asteroid("2025-AB3"), isWide: true },
+};
+
+export const AsteroidNotInWeekSheet: Story = {
+  args: { panel: asteroid("2025-AB3"), isWide: false },
 };
 
 /** The first pass of the week has none before it */

@@ -22,6 +22,7 @@ import {
 } from "@/lib/units";
 
 import { ClosestBadge, KindBadge } from "./pass-badges";
+import { ShareButton } from "./share-button";
 import { WeekCurve } from "./week-curve";
 
 interface AsteroidDetailsProps {
@@ -73,6 +74,11 @@ export function AsteroidDetails({
         >
           {formatUtcDate(pass.closestAt, DATE_WITH_WEEKDAY)}
         </Fact>
+      </dl>
+
+      <ShareButton key={pass.designation} pass={pass} />
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
         <Fact label="Speed">
           {formatSpeed(pass.speedKmPerSecond, unitSystem)}
         </Fact>

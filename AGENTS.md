@@ -75,7 +75,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 **Key Patterns**:
 
 1. **Feature-based organization** (`src/features/`):
-   - `command-center/` - The page at `/`: header, alert, footer, and the All passes, About and asteroid details panels. It fills one screen and doesn't scroll (`docs/adr/0006`). Its desktop layout starts at 1100px: Tailwind's `wide:`, or `WIDE_QUERY` in code. Panels open in `Panel`, a drawer on desktop and a sheet below that. `usePanel` keeps the open one in the history, so Back closes it, or returns to the list from an asteroid picked there
+   - `command-center/` - The page at `/`: header, alert, footer, and the All passes, About and asteroid details panels. It fills one screen and doesn't scroll (`docs/adr/0006`). Its desktop layout starts at 1100px: Tailwind's `wide:`, or `WIDE_QUERY` in code. Panels open in `Panel`, a drawer on desktop and a sheet below that. `usePanel` keeps the open one in the history, so Back closes it, or returns to the list from an asteroid picked there. An open asteroid is also in the address (`/?asteroid=2026-YP`). Anyone can write a link, so only show its text or put it in a URL after `parseDesignation` in `src/lib/asteroid-link.ts` has checked it
    - `dashboard/` - The table and both charts. Not on the page now, but kept with their tests and stories
    - `sky-watch/` - Which objects are visible from the user's location. Not on the page until the second release
 

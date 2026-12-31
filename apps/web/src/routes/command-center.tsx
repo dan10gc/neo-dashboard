@@ -21,16 +21,27 @@ export function CommandCenterRoute() {
   const { week, dataAge, earlierDates, isLoading, isUnavailable, tryAgain } =
     useWeek();
   const isWide = useMediaQuery(WIDE_QUERY);
-  const { panel, toggle, close, openAsteroid } = usePanel();
+  const {
+    panel,
+    isLinkedAsteroid,
+    toggle,
+    close,
+    openAsteroid,
+    replaceWithPasses,
+  } = usePanel();
   const passesButtonRef = useRef<HTMLButtonElement>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
   const tryAgainRef = useRef<HTMLButtonElement>(null);
 
   const assessment = week && assessCloseApproaches(week);
 
-  // Otherwise the list or an asteroid would open again by itself with the next week
+  // Otherwise the list or an asteroid would open again by itself with the next
+  // week. A link still opens its asteroid when the first week loads late
+  const hasHadWeek = useRef(false);
   useEffect(() => {
-    if (isUnavailable && panel && panel.name !== "about") close();
+    if (week) hasHadWeek.current = true;
+    if (!isUnavailable || !panel || panel.name === "about") return;
+    if (!isLinkedAsteroid || hasHadWeek.current) close();
   });
 
   return (
@@ -78,6 +89,7 @@ export function CommandCenterRoute() {
           isWide={isWide}
           onClose={close}
           onOpenAsteroid={openAsteroid}
+          onReplaceWithPasses={replaceWithPasses}
           onReturnFocus={(closed) => {
             const opener = closed === "about" ? aboutButtonRef : passesButtonRef;
             // Without data, "All passes" has gone from the header
