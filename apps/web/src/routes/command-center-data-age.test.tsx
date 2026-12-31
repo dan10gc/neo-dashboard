@@ -274,8 +274,9 @@ describe("Command center: the data's age", () => {
     it("closes an asteroid's details, and the list under them", async () => {
       useFakeClock();
       const { goBack } = renderApp("/close-approach-info");
+      await screen.findByText("Understanding Close Approach Alerts");
       await userEvent.click(
-        (await screen.findAllByRole("link", { name: "Back to this week" }))[0]
+        screen.getAllByRole("link", { name: "Back to this week" })[0]
       );
       await userEvent.click(await findPassesButton());
       await userEvent.click(await screen.findByRole("button", { name: /^2026 YP / }));
