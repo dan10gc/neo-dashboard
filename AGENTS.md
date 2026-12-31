@@ -27,14 +27,16 @@ npm run build:web        # Web app only
 # Testing
 npm run test             # Run tests across all apps
 npm run test:coverage    # Generate coverage report
+cd apps/web && npm run test:watch  # Reruns tests as you edit. `npm test` runs them once
 cd apps/web && npm run test:ui  # Vitest UI
 cd apps/web && npx vitest --project=storybook  # Stories only (--project=web for the rest)
 npx playwright install chromium # Once per machine: web tests run in Chromium
 cd apps/worker && npx vitest run --project=worker # Worker tests, without the web build that --project=routing needs
 npm run update-saved -w worker # After a deliberate API change: rewrite the saved API response
 
-# Linting
+# Linting and types
 npm run lint
+npm run typecheck        # Every workspace. Generates the Worker's `Env` type first
 
 # Storybook
 npm run storybook        # Run Storybook on port 6006
