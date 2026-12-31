@@ -36,7 +36,8 @@ storybook-static
 # Turborepo
 .turbo
 
-# Wrangler
+# Cloudflare: builds, generated types and local data
+.cloudflare
 .wrangler
 .dev.vars*
 

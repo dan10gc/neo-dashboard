@@ -1,21 +1,18 @@
 import { readdirSync } from "node:fs";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestHarness } from "wrangler";
+
+import { startDevServer } from "./dev-server.ts";
 
 const PRODUCTION = "https://neomonitor.app";
 const WORKERS_DEV = "https://neo-monitor.example.workers.dev";
 
-const server = createTestHarness({
-  workers: [
-    { configPath: "./wrangler.jsonc", vars: { DATA_SOURCE: "saved" } },
-  ],
-});
+let server: Awaited<ReturnType<typeof startDevServer>>;
 
 beforeAll(async () => {
-  await server.listen();
+  server = await startDevServer();
 });
-afterAll(() => server.close());
+afterAll(() => server?.stop());
 
 const script = readdirSync(new URL("../../web/dist/assets", import.meta.url)).find(
   (file) => file.endsWith(".js"),

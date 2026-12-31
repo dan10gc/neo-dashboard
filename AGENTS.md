@@ -116,7 +116,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job or how it is deployed.
 
-**Never call JPL from local development, previews or tests.** Start the Worker with `npm run dev`, which uses saved data, not a bare `wrangler dev`, which uses the deployed setting.
+**Never call JPL from local development, previews or tests.** `npm run dev` uses saved data. Only `--mode production` calls JPL, so never pass it to `cf dev`.
 
 ## Important Notes
 
@@ -166,7 +166,7 @@ Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job
 
 **Worker** (Cloudflare, not connected yet, see #181):
 - Build: `npm run build`
-- Deploy: `npx wrangler deploy` from `apps/worker`, after the build. Previews: `npx wrangler preview`
+- Deploy: `npx cf deploy --prebuilt` from `apps/worker`, after the build. Previews: `npx cf previews deploy`, also after the build, which they need for the page
 - The first deploy creates the KV storage
 
 ## Agent skills

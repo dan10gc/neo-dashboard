@@ -13,9 +13,11 @@ export default defineConfig({
       {
         plugins: [
           cloudflareTest({
-            wrangler: { configPath: "./wrangler.jsonc" },
+            config: true,
             remoteBindings: false,
             miniflare: {
+              // Tests run without --mode production, which would set this
+              bindings: { DATA_SOURCE: "jpl" },
               // Nothing leaves the machine, even if a test forgets to fake JPL
               outboundService: () =>
                 new Response("Tests never use the network", { status: 599 }),

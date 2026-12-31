@@ -4,8 +4,11 @@ import { env, exports } from "cloudflare:workers";
 import type { CloseApproaches } from "@neo-monitor/api-contract";
 import { vi } from "vitest";
 
-import type { Env } from "../src/env.ts";
+import { type Env, usesJpl } from "../src/env.ts";
 import worker from "../src/index.ts";
+
+if (!usesJpl(env)) throw new Error("These tests need DATA_SOURCE=jpl");
+export const savedWeek = env.SAVED_WEEK;
 
 export const API = "https://neomonitor.app/api/close-approaches";
 
@@ -32,6 +35,6 @@ export async function getWeek(): Promise<CloseApproaches> {
 }
 
 export async function clearSavedWeek() {
-  const { keys } = await env.SAVED_WEEK.list();
-  await Promise.all(keys.map(({ name }) => env.SAVED_WEEK.delete(name)));
+  const { keys } = await savedWeek.list();
+  await Promise.all(keys.map(({ name }) => savedWeek.delete(name)));
 }

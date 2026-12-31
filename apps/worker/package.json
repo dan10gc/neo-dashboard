@@ -5,8 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "mkdir -p ../web/dist && wrangler dev --var DATA_SOURCE:saved",
-    "build": "tsc && tsc -p tsconfig.node.json && wrangler deploy --dry-run --outdir dist",
+    "dev": "mkdir -p ../web/dist && cf dev",
+    "build": "cf workers types && tsc && tsc -p tsconfig.node.json && cf build --mode production",
     "lint": "eslint .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -18,11 +18,11 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
-    "@cloudflare/workers-types": "^5.20261225.1",
     "@eslint/js": "^9.36.0",
     "@neo-monitor/typescript-config": "*",
     "@types/node": "^24.6.0",
     "@vitest/coverage-istanbul": "^4.1.12",
+    "cf": "1.4.0",
     "eslint": "^9.36.0",
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-import": "^2.32.0",
@@ -30,6 +30,6 @@
     "typescript-eslint": "^8.45.0",
     "vitest": "^4.1.12",
     "web": "*",
-    "wrangler": "^4.177.0"
+    "wrangler": "4.177.0"
   }
 }

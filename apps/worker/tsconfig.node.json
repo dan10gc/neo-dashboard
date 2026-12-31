@@ -8,5 +8,5 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["vitest.config.ts", "test/routing.test.ts"]
+  "include": ["vitest.config.ts", "test/routing.test.ts", "test/dev-server.ts", "wrangler.config.ts"]
 }

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index.ts";
 
 import { fakeJpl } from "./fake-jpl.ts";
-import { API, clearSavedWeek, runJob } from "./worker.ts";
+import { API, clearSavedWeek, runJob, savedWeek } from "./worker.ts";
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
@@ -101,7 +101,7 @@ describe("when the saved week can't be read", () => {
   it("logs the error and returns an uncached JSON 500, not indexed on workers.dev", async () => {
     const error = new Error("KV is down");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(env.SAVED_WEEK, "get").mockRejectedValue(error);
+    vi.spyOn(savedWeek, "get").mockRejectedValue(error);
 
     const response = await worker.fetch(
       new Request(
