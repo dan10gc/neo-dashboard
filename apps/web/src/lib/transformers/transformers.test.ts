@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import {
-  getAsteroidCountsByDate,
-  getSkyWatchAsteroids,
-  getCloseApproaches,
-} from "./transformers";
+
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
+
+import {
+  getAsteroidCountsByDate,
+  getCloseApproaches,
+  getSkyWatchAsteroids,
+} from "./transformers";
 
 describe("Transformers", () => {
   describe("getAsteroidCountsByDate", () => {

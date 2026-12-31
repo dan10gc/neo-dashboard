@@ -1,4 +1,5 @@
 import type { CloseApproaches } from "../src/index.ts";
+
 import saved from "./close-approaches.json" with { type: "json" };
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -2,8 +2,8 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  resetSkyWatchFlagWait,
   SKY_WATCH_FLAG,
+  resetSkyWatchFlagWait,
   useSkyWatchEnabled,
 } from "./useSkyWatchEnabled";
 

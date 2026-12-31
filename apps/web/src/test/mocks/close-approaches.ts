@@ -1,5 +1,5 @@
 import type { CloseApproaches } from "@neo-monitor/api-contract";
-import { http, HttpResponse } from "msw";
+import { HttpResponse, http } from "msw";
 
 const API_PATH = "/api/close-approaches";
 

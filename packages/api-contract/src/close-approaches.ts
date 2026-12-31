@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 /** [minutes since start, x, y, z (km), vx, vy, vz (km/s)] */
 const pathPointSchema = z.tuple([
