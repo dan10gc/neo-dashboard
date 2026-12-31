@@ -26,7 +26,7 @@ describe("Select", () => {
     expect(screen.getByText("Select an option")).toBeInTheDocument();
   });
 
-  it("should render select with placeholder", async () => {
+  it("should render select with placeholder", () => {
     render(
       <Select>
         <SelectTrigger>

@@ -257,6 +257,7 @@ function Body(props: Pick<ComponentProps<"div">, "ref" | "children">) {
       {...props}
       role="group"
       aria-label="Content"
+      // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- It scrolls, so the keyboard must reach it
       tabIndex={0}
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset wide:px-6"
     />

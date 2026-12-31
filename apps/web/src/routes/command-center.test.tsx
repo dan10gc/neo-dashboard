@@ -375,7 +375,9 @@ describe("Command center", () => {
       worker.events.removeListener("request:start", listen);
     });
 
-    const passTime = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+    const passTime = (ms: number) => act(() => {
+      vi.advanceTimersByTime(ms);
+    });
 
     it("go only to our own API, every 30 minutes", async () => {
       renderApp();

@@ -8,13 +8,14 @@ import "../src/index.css";
 
 // Ensure localStorage is available in Storybook
 if (typeof globalThis !== 'undefined' && typeof globalThis.localStorage === 'undefined') {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (globalThis as any).localStorage = {
-    getItem: () => null,
-    setItem: () => {},
-    removeItem: () => {},
-    clear: () => {},
-  };
+  Object.assign(globalThis, {
+    localStorage: {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {},
+      clear: () => {},
+    },
+  });
 }
 
 // Mock PostHog client for Storybook

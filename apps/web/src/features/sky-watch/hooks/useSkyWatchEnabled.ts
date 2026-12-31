@@ -41,7 +41,7 @@ export function useSkyWatchEnabled(): boolean | undefined {
 
   // Not `DEV`, which is also true in tests
   const isDevServer = import.meta.env.MODE === "development";
-  const override = import.meta.env.VITE_FEATURE_SKY_WATCH;
+  const override: unknown = import.meta.env.VITE_FEATURE_SKY_WATCH;
   if (override === "true" || (isDevServer && override !== "false")) {
     return true;
   }

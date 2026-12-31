@@ -301,16 +301,16 @@ export const SettingsSheet: Story = {
             <h4 className="text-sm font-semibold">Units</h4>
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <label className="text-sm">Distance</label>
-                <select className="px-2 py-1 border rounded-md bg-background text-sm">
+                <label htmlFor="distance-unit" className="text-sm">Distance</label>
+                <select id="distance-unit" className="px-2 py-1 border rounded-md bg-background text-sm">
                   <option>Kilometers</option>
                   <option>Miles</option>
                   <option>AU</option>
                 </select>
               </div>
               <div className="flex justify-between items-center">
-                <label className="text-sm">Velocity</label>
-                <select className="px-2 py-1 border rounded-md bg-background text-sm">
+                <label htmlFor="velocity-unit" className="text-sm">Velocity</label>
+                <select id="velocity-unit" className="px-2 py-1 border rounded-md bg-background text-sm">
                   <option>km/s</option>
                   <option>mph</option>
                   <option>m/s</option>

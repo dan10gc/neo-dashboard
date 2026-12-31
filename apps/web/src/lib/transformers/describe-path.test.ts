@@ -100,13 +100,13 @@ describe("describePath", () => {
       expect(minutes.at(-1)).toBe(7 * DAY);
       expect(curve[0]).toEqual({
         minute: 0,
-        lunarDistances: expect.closeTo(10.4936, 3),
+        lunarDistances: expect.closeTo(10.4936, 3) as number,
         isClosest: false,
       });
       expect(curve.filter((point) => point.isClosest)).toEqual([
         {
           minute: 2.5 * DAY + 20,
-          lunarDistances: expect.closeTo(3.0355, 3),
+          lunarDistances: expect.closeTo(3.0355, 3) as number,
           isClosest: true,
         },
       ]);

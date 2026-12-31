@@ -93,22 +93,22 @@ describe("assessCloseApproaches", () => {
 
   it("describes the saved week of 34 passes", () => {
     expect(assessCloseApproaches(savedWeek)).toEqual({
-      level: expect.objectContaining({ score: 2, name: "Tracked" }),
+      level: expect.objectContaining({ score: 2, name: "Tracked" }) as unknown,
       totalTracked: 34,
       totalPhas: 2,
       closestPha: {
         name: "5693 (1993 EA)",
         size: { kind: "estimated", minMeters: 1171, maxMeters: 2618.4 },
-        lunarDistances: expect.closeTo(20.65, 2),
+        lunarDistances: expect.closeTo(20.65, 2) as number,
         time: Date.parse("2026-12-30T10:19:56Z"),
       },
       closestObject: {
         name: "2026 YP",
         size: { kind: "estimated", minMeters: 3.5, maxMeters: 7.8 },
-        lunarDistances: expect.closeTo(1.41, 2),
+        lunarDistances: expect.closeTo(1.41, 2) as number,
         time: Date.parse("2026-12-27T10:04:07Z"),
       },
-      fastestKmPerSecond: expect.closeTo(41.51, 2),
+      fastestKmPerSecond: expect.closeTo(41.51, 2) as number,
     });
   });
 });

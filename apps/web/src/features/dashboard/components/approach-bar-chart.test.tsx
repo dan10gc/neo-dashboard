@@ -146,7 +146,7 @@ describe.each([
     const ticks = () => axisLabels(section, "yAxis");
 
     await waitFor(() => expect(ticks()).not.toHaveLength(0));
-    expect(ticks().filter((tick) => !/^\d+$/.test(tick!))).toEqual([]);
+    expect(ticks().filter((tick) => !/^\d+$/.test(tick))).toEqual([]);
   });
 
   it("says so when there are no objects", () => {

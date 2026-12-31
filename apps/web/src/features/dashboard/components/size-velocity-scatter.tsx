@@ -245,10 +245,12 @@ function Plot({ approaches, unitSystem }: PlotProps) {
   }, [isOpen]);
 
   return (
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- role="application" handles its own keys
     <div
       ref={ref}
       // Recharts puts the chart in a box without a width
       className="relative w-max rounded-xs focus-visible:outline-2 focus-visible:outline-ring"
+      // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- The arrow keys only work when it has the focus
       tabIndex={0}
       role="application"
       aria-label="Objects by size and speed. Use the left and right arrow keys to go through them."
