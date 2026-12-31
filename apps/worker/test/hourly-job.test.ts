@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fakeJpl, savedRow } from "./fake-jpl.ts";
+import { fail, fakeJpl, savedRow } from "./fake-jpl.ts";
 import phaList from "./fixtures/jpl/jpl-cad-2026-12-26-pha.json";
 import passList from "./fixtures/jpl/jpl-cad-2026-12-26.json";
 import { clearSavedWeek, getPass, getWeek, runJob } from "./worker.ts";
@@ -211,7 +211,6 @@ describe("requests to JPL", () => {
 
 const EARLIER = "2026-12-26T16:00:00.000Z";
 
-const fail = () => new Response("Bad gateway", { status: 502 });
 const list = (changes: object) => () =>
   Response.json({ ...passList, ...changes });
 

@@ -48,6 +48,9 @@ function targetOf(url: URL): Target {
   throw new Error(`Unexpected request to ${url}`);
 }
 
+/** A reply for a failed request */
+export const fail = () => new Response("Bad gateway", { status: 502 });
+
 /**
  * Answers the Worker's requests with JPL's saved responses. Like JPL, it
  * filters by date and by `dist-max`, which is 0.05 AU when it isn't sent.

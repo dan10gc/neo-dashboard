@@ -38,7 +38,7 @@ type KnownPath = { path: NonNullable<Pass["path"]>; details: PathDetails };
 
 async function fetchPath(
   { designation, missDistanceAu }: Pass,
-  sun: PathPoint[],
+  sunPath: PathPoint[],
   window: TrackingWindow,
   signal: AbortSignal,
 ): Promise<KnownPath> {
@@ -59,7 +59,7 @@ async function fetchPath(
         missDistanceAu.best * KM_PER_AU,
       ),
     },
-    details: { orbitId, brightestMinusH: brightestMinusH(points, sun) },
+    details: { orbitId, brightestMinusH: brightestMinusH(points, sunPath) },
   };
 }
 
@@ -69,7 +69,7 @@ async function fetchMoonAndSun(window: TrackingWindow, signal: AbortSignal) {
   const sun = await fetchSunPath(window, signal);
   return {
     moon: thinPath(moon.points),
-    sun: thinPath(sun.points),
+    sunPath: thinPath(sun.points),
     directions: sunDirections(sun.points),
   };
 }
@@ -124,7 +124,9 @@ async function refresh(env: JplEnv, signal: AbortSignal): Promise<void> {
   const window = trackingWindow(now);
   const last = await readSavedWeekForJob(env);
   // Paths of another week don't cover this one
-  const saved = last?.week.start === window.start ? last : null;
+  const isSameWeek =
+    last?.week.start === window.start && last.week.end === window.end;
+  const saved = isSameWeek ? last : null;
 
   // JPL allows one request at a time
   const listed = await fetchCloseApproachList(
@@ -133,10 +135,10 @@ async function refresh(env: JplEnv, signal: AbortSignal): Promise<void> {
     signal,
   );
   const phas = await fetchCloseApproachList(window, { onlyPhas: true }, signal);
-  const { moon, sun, directions } = saved
+  const { moon, sunPath, directions } = saved
     ? {
         moon: saved.week.moon,
-        sun: saved.job.sun,
+        sunPath: saved.job.sunPath,
         directions: saved.week.sun,
       }
     : await fetchMoonAndSun(window, signal);
@@ -155,7 +157,7 @@ async function refresh(env: JplEnv, signal: AbortSignal): Promise<void> {
       break;
     }
     try {
-      paths.set(pass.designation, await fetchPath(pass, sun, window, signal));
+      paths.set(pass.designation, await fetchPath(pass, sunPath, window, signal));
     } catch (error) {
       // A path from the previous orbit stays until the new one arrives
       console.error(`No new path for ${pass.designation}`, error);
@@ -173,7 +175,7 @@ async function refresh(env: JplEnv, signal: AbortSignal): Promise<void> {
       sun: directions,
     },
     job: {
-      sun,
+      sunPath,
       paths: Object.fromEntries(
         passes.flatMap(({ pass: { designation } }) => {
           const known = paths.get(designation);

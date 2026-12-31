@@ -22,8 +22,8 @@ const savedWeekSchema = z.object({
   week: closeApproachesSchema,
   /** Only for the hourly job */
   job: z.object({
-    /** The Sun's path. The API has only its directions */
-    sun: closeApproachesSchema.shape.moon,
+    /** The API has only the Sun's directions */
+    sunPath: closeApproachesSchema.shape.moon,
     /** By designation, for each pass that has a path */
     paths: z.record(z.string(), pathDetailsSchema),
   }),

@@ -9,7 +9,7 @@ import {
 } from "vitest";
 
 import { horizonsResponse } from "./fake-horizons.ts";
-import { fakeJpl } from "./fake-jpl.ts";
+import { fail, fakeJpl } from "./fake-jpl.ts";
 import phaList from "./fixtures/jpl/jpl-cad-2026-12-26-pha.json";
 import passList from "./fixtures/jpl/jpl-cad-2026-12-26.json";
 import { commandFor, recordedWeek } from "./recorded-paths.ts";
@@ -40,11 +40,10 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  expect(jpl.mostActive).toBeLessThanOrEqual(1);
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-
-const fail = () => new Response("Bad gateway", { status: 502 });
 
 /** Runs the job and returns what it asked JPL for, in order */
 async function targetsOfRun(at: string) {
@@ -139,11 +138,29 @@ describe("a path is fetched", () => {
     expect(await targetsOfRun(NEXT_RUN)).toEqual(["passes", "phas", YP]);
   });
 
-  it("again when the list doesn't say which orbit it has", async () => {
-    jpl.changePass("2026 YP", { orbit_id: null });
+  it.each([null, ""])("again when the list's orbit is %j", async (orbit) => {
+    jpl.changePass("2026 YP", { orbit_id: orbit });
     await runJob(FIRST_RUN);
 
     expect(await targetsOfRun(NEXT_RUN)).toEqual(["passes", "phas", YP]);
+  });
+});
+
+describe("a list without orbits", () => {
+  it("still gives the week, with every path", async () => {
+    const fields = passList.fields.with(1, "renamed");
+    const dist = passList.fields.indexOf("dist");
+    const data = passList.data.filter((row) => Number(row[dist]) <= 0.2);
+    jpl.reply("passes", () =>
+      Response.json({ ...passList, count: data.length, fields, data }),
+    );
+
+    await runJob(FIRST_RUN);
+
+    expect(jpl.sentFor("passes")).toHaveLength(1);
+    const { passes } = await getWeek();
+    expect(passes).toHaveLength(34);
+    expect(passes.every((pass) => pass.path)).toBe(true);
   });
 });
 

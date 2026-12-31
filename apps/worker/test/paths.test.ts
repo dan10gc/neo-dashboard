@@ -2,7 +2,7 @@ import { positionAt } from "@neo-monitor/orbit-math";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { horizonsResponse, noMatches } from "./fake-horizons.ts";
-import { fakeJpl, savedRow } from "./fake-jpl.ts";
+import { fail, fakeJpl, savedRow } from "./fake-jpl.ts";
 import recorded from "./fixtures/jpl/jpl-horizons-response-2026-YP.json";
 import { recordedPoints, recordedWeek } from "./recorded-paths.ts";
 import { clearSavedWeek, getPass, getWeek, runJob } from "./worker.ts";
@@ -23,8 +23,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-
-const fail = () => new Response("Bad gateway", { status: 502 });
 
 describe("paths", () => {
   it("cover the whole week for every pass", async () => {

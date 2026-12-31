@@ -4,10 +4,10 @@ Rules for `apps/worker`, on top of the root `AGENTS.md`. Paths are relative to t
 
 **Tech Stack**: Cloudflare Workers, Hono 5, KV, one Cron Trigger. Config is in `cloudflare.config.ts`. Use the `cf` CLI, not `wrangler`. `cf` bundles with Wrangler, whose build settings are in `wrangler.config.ts`
 
-- **The hourly job** (`src/hourly-job.ts`) gets the two lists from JPL every hour, and only the paths that are missing or whose orbit changed. The first run of a UTC day gets every path, the Moon and the Sun. Each request is retried twice
+- **The hourly job** (`src/hourly-job.ts`) gets the two lists from JPL every hour, and only the paths that are missing or not known to be from the orbit in the list. The first run of a UTC day gets every path, the Moon and the Sun. Each request is retried twice
 - **When JPL fails**, good data stays. If a list, the Moon or the Sun fails, or the finished week doesn't match the schema, the last saved week stays unchanged and the run fails. If one path fails, its previous path stays if it's from the same week, otherwise it is `null`. The next run tries again
-- **The job stops itself after 10 minutes**, because Cloudflare stops it after 15 without saving. Pass its `signal` to every JPL request
-- **One KV value** (`src/saved-week.ts`) holds the week and the job's own data: the Sun's path, and the orbit and brightness of each path. Only the week is public. If the value doesn't match its schema, the job fetches everything
+- **The job stops itself after 10 minutes**, because Cloudflare stops it after 15 without saving. It then saves without the remaining paths, or fails if it doesn't have the lists, the Moon and the Sun yet. Pass its `signal` to every JPL request
+- **One KV value** (`src/saved-week.ts`) holds the week and the job's own data: the Sun's path, and for each path its orbit ID and its brightest magnitude minus H. Only the week is public. If the value doesn't match its schema, the job fetches everything
 - **A path's orbit ID is the one Horizons reports**, not the list's, because Horizons could be behind the list
 - **Routes** are in `src/index.ts`. Add new ones above the `/api/*` 404, or they are never reached
 - **The API** (`src/api.ts`) only reads the saved week. Visitors never trigger a JPL request

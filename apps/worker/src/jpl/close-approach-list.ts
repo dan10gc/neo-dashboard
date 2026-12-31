@@ -18,7 +18,7 @@ const jplDate = (ms: number) => new Date(ms).toISOString().slice(0, 19);
 /** One row of JPL's close-approach list */
 export type ListedPass = {
   designation: string;
-  /** Changes when JPL recalculates the orbit */
+  /** Changes when JPL recalculates the orbit. `null` when it can't be read */
   orbitId: string | null;
   fullName: string;
   tdbJulianDate: number;
@@ -41,6 +41,8 @@ function parseRow(fields: unknown[], row: unknown[]): ListedPass {
     }
     return value;
   };
+  // Only decides which paths to fetch, so a problem here must not fail the list
+  const orbitId = row[fields.indexOf("orbit_id")];
   const text = (name: string) => {
     const value = optionalText(name);
     if (value === null) throw unexpected(`${name} is missing`);
@@ -61,7 +63,7 @@ function parseRow(fields: unknown[], row: unknown[]): ListedPass {
 
   return {
     designation: text("des"),
-    orbitId: optionalText("orbit_id"),
+    orbitId: typeof orbitId === "string" && orbitId.trim() ? orbitId : null,
     fullName: text("fullname"),
     tdbJulianDate: number("jd"),
     timeSigma: optionalText("t_sigma_f"),
