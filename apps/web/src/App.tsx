@@ -1,11 +1,12 @@
 import { lazy } from "react";
-import { Route, Routes } from "react-router";
+import { Outlet, Route, Routes } from "react-router";
 
 import { CanonicalLink } from "./components/canonical-link";
 import { ErrorBoundary } from "./components/error-boundary";
+import { PageLayout } from "./components/layout/page-layout";
 import { SectionError } from "./components/section-error";
 import { UnitSystemProvider } from "./components/unit-system-provider";
-import { DashboardRoute } from "./routes/dashboard";
+import { CommandCenterRoute } from "./routes/command-center";
 import { NotFound } from "./routes/not-found";
 import { Root } from "./routes/root";
 
@@ -25,29 +26,37 @@ function App() {
             element={
               <>
                 <CanonicalLink path="/" />
-                <DashboardRoute />
+                <CommandCenterRoute />
               </>
             }
           />
           <Route
-            path="close-approach-info"
             element={
-              <>
-                <CanonicalLink path="/close-approach-info" />
-                <ErrorBoundary
-                  section="close-approach-info"
-                  fallback={
-                    <div className="min-h-screen p-6">
-                      <SectionError />
-                    </div>
-                  }
-                >
-                  <CloseApproachInfo />
-                </ErrorBoundary>
-              </>
+              <PageLayout>
+                <Outlet />
+              </PageLayout>
             }
-          />
-          <Route path="*" element={<NotFound />} />
+          >
+            <Route
+              path="close-approach-info"
+              element={
+                <>
+                  <CanonicalLink path="/close-approach-info" />
+                  <ErrorBoundary
+                    section="close-approach-info"
+                    fallback={
+                      <div className="min-h-screen p-6">
+                        <SectionError />
+                      </div>
+                    }
+                  >
+                    <CloseApproachInfo />
+                  </ErrorBoundary>
+                </>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Route>
       </Routes>
     </UnitSystemProvider>

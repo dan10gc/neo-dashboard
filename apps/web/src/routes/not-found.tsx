@@ -101,7 +101,7 @@ export function NotFound() {
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
           <Button asChild size="lg">
-            <Link to="/">Go to dashboard</Link>
+            <Link to="/">See this week's asteroids</Link>
           </Button>
           <Link
             to="/close-approach-info"

@@ -1,14 +1,27 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 
-import { DESKTOP, MOBILE, renderApp } from "@/test/app";
+import {
+  type SkyWatchAsteroid,
+  getSkyWatchAsteroids,
+} from "@/lib/transformers/transformers";
+import { DESKTOP, MOBILE } from "@/test/app";
 import { resetBrowserSettingsAfterEach } from "@/test/browser-settings";
-import { setupDashboardTests } from "@/test/dashboard";
+import { findLowContrastText } from "@/test/contrast";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
-import { worker } from "@/test/mocks/browser";
-import { NASA_FEED_URL } from "@/test/mocks/neo-feed";
+
+import { SkyWatchSection } from "./sky-watch-section";
+import { SkyWatchSkeleton } from "./sky-watch-skeleton";
+
+// Sky Watch is not on the page until its own release, so it's tested by itself
 
 const LOCATION_KEY = "neo-dashboard-observer-location";
 const NEW_YORK = { latitude: 40.7128, longitude: -74.006 };
@@ -43,14 +56,15 @@ const mockGeolocation = () => {
   };
 };
 
-/** Renders the dashboard on the evening of Dec 21, 2026 in New York. */
+const week = getSkyWatchAsteroids(mockNeoWeekResponse);
+
+/** Renders the card on the evening of Dec 21, 2026 in New York. */
 const renderAtNight = async () => {
   vi.useFakeTimers({ now: new Date("2026-12-22T01:00:00Z"), toFake: ["Date"] });
-  renderApp();
+  render(<SkyWatchSection asteroids={week} />);
   return findCard();
 };
 
-/** The loading placeholder has the same title, but no button */
 const findCard = () =>
   waitFor(() => {
     const card = screen
@@ -63,16 +77,8 @@ const findCard = () =>
 const locationButton = (card: HTMLElement) =>
   within(card).getByRole("button", { name: "Use my location" });
 
-describe("Dashboard Sky Watch card", () => {
-  setupDashboardTests();
+describe("Sky Watch section", () => {
   resetBrowserSettingsAfterEach();
-
-  beforeEach(() => {
-    vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
-    worker.use(
-      http.get(NASA_FEED_URL, () => HttpResponse.json(mockNeoWeekResponse))
-    );
-  });
 
   afterEach(async () => {
     localStorage.clear();
@@ -236,35 +242,66 @@ describe("Dashboard Sky Watch card", () => {
     { state: "with a location", location: NEW_YORK },
   ])("has a placeholder of the same size $state", async ({ location }) => {
     if (location) localStorage.setItem(LOCATION_KEY, JSON.stringify(location));
-    let respond = () => {};
-    const responded = new Promise<void>((resolve) => {
-      respond = resolve;
-    });
-    worker.use(
-      http.get(NASA_FEED_URL, async () => {
-        await responded;
-        return HttpResponse.json(mockNeoWeekResponse);
-      })
-    );
     await page.viewport(...MOBILE);
     // 1pm in New York, so nothing is visible
     vi.useFakeTimers({
       now: new Date("2026-12-21T18:00:00Z"),
       toFake: ["Date"],
     });
-    renderApp();
-    const { width, height } = (
-      await screen.findByTestId("sky-watch-skeleton")
-    ).getBoundingClientRect();
+    const { rerender } = render(<SkyWatchSkeleton />);
+    const { width, height } = screen
+      .getByTestId("sky-watch-skeleton")
+      .getBoundingClientRect();
 
-    respond();
-    const card = await findCard();
+    rerender(<SkyWatchSection asteroids={week} />);
+    const card = (await findCard()).getBoundingClientRect();
 
-    // The card can take a moment to slide in
-    await waitFor(() => {
-      const rect = card.getBoundingClientRect();
-      expect(rect.width).toBeCloseTo(width, 0);
-      expect(rect.height).toBeCloseTo(height, 0);
+    expect(card.width).toBeCloseTo(width, 0);
+    expect(card.height).toBeCloseTo(height, 0);
+  });
+
+  it("finds visible objects once it gets dark, without other updates", () => {
+    localStorage.setItem(LOCATION_KEY, JSON.stringify(NEW_YORK));
+    // 4pm in New York
+    vi.useFakeTimers({ now: new Date("2026-01-15T21:00:00Z") });
+    const asteroid = {
+      id: "1",
+      name: "(2026 AA)",
+      miss_distance_au: 0.001,
+      close_approach_date: "2026-01-16",
+    } as SkyWatchAsteroid;
+    render(<SkyWatchSection asteroids={[asteroid]} />);
+    expect(screen.getByText(/^No observable objects/)).toBeInTheDocument();
+
+    // 8pm
+    vi.setSystemTime(new Date("2026-01-16T01:00:00Z"));
+    act(() => vi.advanceTimersByTime(60_000));
+
+    expect(screen.getByText("Objects observable tonight")).toBeInTheDocument();
+  });
+
+  describe("has a text contrast of at least 4.5:1", () => {
+    it("before and after access is denied", async () => {
+      const { deny } = mockGeolocation();
+      const card = await renderAtNight();
+      expect(findLowContrastText()).toEqual([]);
+
+      fireEvent.click(locationButton(card));
+      await deny();
+      expect(within(card).getByText(DENIED)).toBeVisible();
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it("on the card and panel with a location", async () => {
+      localStorage.setItem(LOCATION_KEY, JSON.stringify(NEW_YORK));
+      const card = await renderAtNight();
+      expect(findLowContrastText()).toEqual([]);
+
+      fireEvent.click(
+        within(card).getByRole("button", { name: "View Observable Objects" })
+      );
+      await screen.findByText("Observable asteroids tonight");
+      expect(findLowContrastText()).toEqual([]);
     });
   });
 });

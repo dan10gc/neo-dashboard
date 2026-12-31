@@ -6,8 +6,8 @@ import { renderApp } from "@/test/app";
 import indexHtml from "../../index.html?raw";
 import sitemap from "../../public/sitemap.xml?raw";
 
-vi.mock("@/routes/dashboard", () => ({
-  DashboardRoute: () => <p>Dashboard content</p>,
+vi.mock("@/routes/command-center", () => ({
+  CommandCenterRoute: () => <p>Command center content</p>,
 }));
 
 const HOME = "https://neomonitor.app/";
@@ -20,7 +20,7 @@ const canonicals = () =>
 
 describe("Canonical links", () => {
   it.each([
-    { path: "/", content: "Dashboard content", expected: HOME },
+    { path: "/", content: "Command center content", expected: HOME },
     {
       path: "/close-approach-info",
       content: "Understanding Close Approach Alerts",
@@ -45,9 +45,9 @@ describe("Canonical links", () => {
     expect(canonicals()).toEqual([ALERT_LEVELS]);
 
     fireEvent.click(
-      screen.getAllByRole("link", { name: /Back to Dashboard/ })[0]
+      screen.getAllByRole("link", { name: /Back to this week/ })[0]
     );
-    await screen.findByText("Dashboard content");
+    await screen.findByText("Command center content");
     expect(canonicals()).toEqual([HOME]);
   });
 

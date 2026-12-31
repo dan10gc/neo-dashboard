@@ -33,6 +33,21 @@ export const formatSize = (meters: number, system: UnitSystem): string => {
   return `${rounded} ${small}`;
 };
 
+/** The same formats as one range, e.g. "36–82 m" or "700 m–1.6 km" */
+export const formatSizeRange = (
+  minMeters: number,
+  maxMeters: number,
+  system: UnitSystem
+): string => {
+  const min = formatSize(minMeters, system);
+  const max = formatSize(maxMeters, system);
+  if (min === max) return max;
+
+  const [minValue, minUnit] = min.split(" ");
+  const [, maxUnit] = max.split(" ");
+  return `${minUnit === maxUnit ? minValue : min}–${max}`;
+};
+
 /** The speed in km/s or mi/s */
 export const convertSpeed = (kmPerSecond: number, system: UnitSystem) =>
   system === "metric" ? kmPerSecond : kmPerSecond / KM_PER_MILE;

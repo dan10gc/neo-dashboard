@@ -22,4 +22,4 @@ Rules for `apps/worker`, on top of the root `AGENTS.md`. Paths are relative to t
 
 - `--project=worker` runs in the Workers runtime with local KV. JPL is faked with its saved responses (`test/fixtures/jpl/`), and nothing can reach the network
 - `--project=routing` sends requests to `cf dev`, on its own port, serving `apps/web/dist`. `npm test` from the repo root builds the web app first
-- The API test compares its response with `packages/api-contract/saved/close-approaches.json`, which page tests will use. If they differ, it fails
+- The API test compares its response with `packages/api-contract/saved/close-approaches.json`, which the page tests use. If they differ, it fails

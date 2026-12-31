@@ -1,9 +1,7 @@
-import type { NeoFeedResponse } from "@/types/neo";
+import type { CloseApproaches, Pass, Size } from "@neo-monitor/api-contract";
 
-import { type CloseApproach, getCloseApproaches } from "./transformers";
-
-/** 1 LD in AU, by the conversion behind the feed's own lunar distances */
-export const LUNAR_DISTANCE_AU = 1 / 389;
+/** 1 LD in AU: 384,400 km, as in the Worker */
+export const LUNAR_DISTANCE_AU = 384_400 / 149_597_870.7;
 
 /**
  * The alert levels, from the closest to the furthest pass. A level applies when
@@ -20,10 +18,14 @@ export const ALERT_LEVELS = [
 export type AlertLevel = (typeof ALERT_LEVELS)[number];
 
 /** One object's pass, as the alert card names it */
-export type ClosePass = Pick<
-  CloseApproach,
-  "name" | "diameter" | "lunarDistances" | "time"
->;
+export interface ClosePass {
+  name: string;
+  /** `null` means the size is unknown */
+  size: Size | null;
+  lunarDistances: number;
+  /** When the object is closest to Earth (Unix timestamp in ms) */
+  time: number;
+}
 
 export interface CloseApproachAssessment {
   level: AlertLevel;
@@ -37,32 +39,38 @@ export interface CloseApproachAssessment {
   fastestKmPerSecond: number | undefined;
 }
 
+const toClosePass = (pass: Pass): ClosePass => ({
+  name: pass.fullName,
+  size: pass.size,
+  lunarDistances: pass.missDistanceAu.best / LUNAR_DISTANCE_AU,
+  time: Date.parse(pass.closestAt),
+});
+
 /**
  * Summarises the tracking window for the alert card. The level comes only from
- * the closest PHA's miss distance. It says nothing about impact risk, which
- * isn't in the feed.
+ * the closest PHA's miss distance, by JPL's best estimate. It says nothing about
+ * impact risk, which isn't in the data.
  */
-export const assessCloseApproaches = (
-  data: NeoFeedResponse
-): CloseApproachAssessment => {
-  const objects = Object.values(data.near_earth_objects).flat();
-
-  const passes = getCloseApproaches(data).sort((a, b) => a.au - b.au);
-  // The same pass that the close approaches table highlights
-  const closestPha = passes.find((pass) => pass.isClosestPha);
-  const closestPhaAu = closestPha?.au ?? Infinity;
+export const assessCloseApproaches = ({
+  passes,
+}: Pick<CloseApproaches, "passes">): CloseApproachAssessment => {
+  const closestFirst = [...passes].sort(
+    (a, b) => a.missDistanceAu.best - b.missDistanceAu.best
+  );
+  const phas = closestFirst.filter((pass) => pass.isPha);
+  const closestPha = phas.at(0);
+  const closestObject = closestFirst.at(0);
+  const closestPhaAu = closestPha?.missDistanceAu.best ?? Infinity;
 
   return {
     // Never undefined, as the last level has no limit
     level: ALERT_LEVELS.find(({ maxAu }) => closestPhaAu <= maxAu)!,
-    totalTracked: objects.length,
-    totalPhas: objects.filter(
-      (neo) => neo.is_potentially_hazardous_asteroid
-    ).length,
-    closestPha,
-    closestObject: passes.at(0),
+    totalTracked: passes.length,
+    totalPhas: phas.length,
+    closestPha: closestPha && toClosePass(closestPha),
+    closestObject: closestObject && toClosePass(closestObject),
     fastestKmPerSecond: passes.length
-      ? Math.max(...passes.map((pass) => pass.kmPerSecond))
+      ? Math.max(...passes.map((pass) => pass.speedKmPerSecond))
       : undefined,
   };
 };

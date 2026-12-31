@@ -1,6 +1,6 @@
 # No red or green on asteroid data
 
-Feedback was that red PHAs read as alarmist, and green implied a "safe" verdict that the data can't support. In the approaches table and both charts, PHAs are amber and every other object is teal-grey. Shape and text always carry the same meaning as the colour (◆ PHA, ● Other). Red is kept for app errors, and green for live status and the primary button.
+Feedback was that red PHAs read as alarmist, and green implied a "safe" verdict that the data can't support. In the approaches table and both charts, PHAs are amber and every other object is teal-grey. Shape and text always carry the same meaning as the colour (◆ PHA, ● Other). Red is kept for app errors, and green for the primary button.
 
 ## Considered Options
 

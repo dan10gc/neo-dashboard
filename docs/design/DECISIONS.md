@@ -1,6 +1,7 @@
 # NEO Monitor redesign: design decisions
 
-Status: agreed in design review, Dec 2026. Source of truth for the redesign tickets.
+Status: agreed in design review, Dec 2026. The command center changed the layout: see
+[the last section](#updates-for-the-command-center-dec-2026), which wins over everything above it.
 Design files live next to this doc (see "Design references").
 
 ## Goal
@@ -53,13 +54,13 @@ These are three different things and must never be drawn as one combined scale.
 | `--pha` | `#F5A623` | Potentially hazardous asteroids only (table + charts) |
 | `--other` | `#5E8A96` (text: `#8FB3BD`) | Every non-PHA asteroid |
 | `--level-1` … `--level-5` | `#8FB3BD` `#4FC3DC` `#F5A623` `#FF9A4D` `#FF7A6B` | Alert card tint by level |
-| `--live` | `#1EF2A0` | Live status dot, primary button |
+| `--primary` | `#1EF2A0` | Primary button |
 | `--link` | `#4FC3DC` | Links |
 | `--destructive` | `#FF5A5A` | App errors only. Never on data. |
 
 Rules:
 - **No red on data.** Feedback was that red PHAs read as alarmist.
-- **No "safe" green on data.** Green is only for live status and the primary button.
+- **No "safe" green on data.** Green is only for the primary button.
 - Colour is never the only cue: PHAs are ◆ diamonds / "◆ PHA" chips, others are ● circles / "● Other".
 - Text contrast at least 4.5:1, including small labels.
 
@@ -234,3 +235,28 @@ The mocks use the 5 fixture objects. A real week has about 40 (40 objects and 3 
 6. Approaches per day chart, with the #103 fix. Needs 1 and 2.
 7. Size vs. speed chart, with the same fix. Needs 1.
 8. Metric/imperial switch. Needs 3, 5 and 7. Until then, users see metric sizes and LD.
+
+## Updates for the command center (Dec 2026)
+
+Where this section and anything above disagree, this section wins. The full layout is in the [spec](https://github.com/dan10gc/neo-dashboard/issues/175), and the reasons are in `docs/adr/0006-the-command-center-fills-one-screen.md`. The mocks `12-desktop.png`, `13-mobile.png` and `15-mobile-header.png` no longer show the page at `/`.
+
+**Goal**
+- "No extra panels" now means that at most two cards sit over the scene, the alert and Sky Watch. Everything else opens on request.
+- The mobile goal is that the alert level is visible on first load.
+
+**Layout (replaces sections 4 and 8)**
+- The page fills one screen and doesn't scroll. The desktop layout starts at 1100px, the `wide` breakpoint.
+- Desktop: slim header, full alert card on the left, 32px footer line. The right side is empty until something opens.
+- Under 1100px: slim header, a one-line alert that opens the full card in a sheet, 44px footer line.
+- The masthead, telemetry panel, table and charts are off the page. The table and charts keep their code, and sections 7 and 10 still apply to them.
+- The alert levels and "Page not found" pages keep the nav bar and the larger footer. The nav says "This week" and "Alert levels".
+
+**Header (replaces section 4)**
+- Desktop: "NEO Monitor", "See what's passing Earth this week", the data's age, "Data: NASA/JPL".
+- Phones: the data's age takes the place of the tagline.
+- The status is plain text, "Updated 40m ago", and "Delayed · updated 4h ago" from 3 hours. It has no green dot, and the page never says LIVE or real-time.
+
+**Alert card (section 5)**
+- The visual design is unchanged. Its size follows its own width, not the window's, because it is 348px wide on desktop.
+- Sizes are "551 m" when measured, "estimated 1.2–2.6 km" when not, or "size unknown".
+- 1 LD is 384,400 km everywhere.

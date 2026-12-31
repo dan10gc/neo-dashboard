@@ -9,7 +9,7 @@ A PR that changes anything a user can see in the web app needs before/after scre
 ## What to capture
 
 - **Before** is the PR's base: the layer below in a stack, otherwise the merge base with `main`. **After** is the PR's head. Give both commit SHAs under Evidence.
-- **States:** the default view of each affected page, plus the states that the acceptance criteria name or the diff changes. Sky Watch is off by default in production, but on in the dev server.
+- **States:** the default view of each affected page, plus the states that the acceptance criteria name or the diff changes.
 - **Sizes:** 1280 × 900, and 390 × 844 at 2x. Show the first screen. Add a full-page or cropped image when the change is further down.
 
 ## When, and by whom
@@ -20,22 +20,20 @@ Dan checks the result by eye before the PR is marked ready.
 
 ## How to capture
 
-`apps/web/scripts/pr-screenshots/scenario.mjs` prints a browser script that sets the clock to Dec 21, 2026, answers the app's requests from the test fixtures, blocks PostHog and hides the TanStack devtools button. Use it with the normal dev server. (`npm run dev:mock` shows 5 objects from January 2024.)
+`apps/web/scripts/pr-screenshots/scenario.mjs` prints a browser script that sets the clock to Dec 26, 2026, answers the app's API requests from the saved response, blocks PostHog and hides the TanStack devtools button. Use it with the normal dev server.
 
 | Scenario | Shows |
 |---|---|
-| `week` | 40 objects, 3 of them PHAs. 6 have already passed |
-| `no-phas` | The same week with no PHAs |
-| `no-data` | The "No Data Available" screen, which appears when the browser is offline |
-| `failed-request` | The full-page error |
-| `failed-refresh` | The refresh notice, over data from 10 minutes ago |
-| `delayed-data` | Data that is 3 hours old, with no error |
+| `week` | 34 passes, 2 of them PHAs. Alert level 2 |
+| `no-phas` | The same week with no PHAs. Alert level 1 |
+| `level-5` | The same week with a PHA inside the Moon's orbit, which has the longest name |
+| `offline` | The page when the browser has no connection |
+| `failed-request` | The page when the API fails |
 | `loading` | The loading placeholders |
-| `failed-section` | "This section couldn't load". Needs the extra command below |
 
-1. Check out the base in a separate worktree, and serve it and your branch on different ports: `cd apps/web && npx vite --port <port> --strictPort`. The dev server turns Sky Watch on. For a base from before #139, start the server with `VITE_FEATURE_SKY_WATCH=true`. To turn it off, use `VITE_FEATURE_SKY_WATCH=false`.
+1. Check out the base in a separate worktree, and serve it and your branch on different ports: `cd apps/web && npx vite --port <port> --strictPort`. For a base from before the command center (#184), use that base's own copy of the script.
 
-2. Generate each scenario once, from your branch, and use that file for both before and after. It works on a base that doesn't have the script.
+2. Generate each scenario once, from your branch, and use that file for both before and after.
 
    ```bash
    shots=$(mktemp -d)
@@ -60,12 +58,6 @@ Dan checks the result by eye before the PR is marked ready.
    ```
 
    The script adds `data-settled` to `<html>` once the page has stopped changing for 2.5 seconds, and removes it on the next change. After a click or resize, wait 300 ms and then for `data-settled` again.
-
-   For `failed-section`, block the section's file before opening the app:
-
-   ```bash
-   agent-browser network route "**/size-velocity-scatter.tsx*" --abort
-   ```
 
 4. Open every image. Compare it with the mockups in `docs/design/` and the acceptance criteria, and fix any problem before going on. This step is done when each captured state has been checked at both sizes.
 

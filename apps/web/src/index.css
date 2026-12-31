@@ -8,6 +8,8 @@
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-mono--font-feature-settings: "tnum";
+  /* 1100px, the command center's desktop layout. Also in useMediaQuery.ts */
+  --breakpoint-wide: 68.75rem;
 }
 
 @theme inline {
@@ -43,7 +45,6 @@
   --color-level-3: var(--level-3);
   --color-level-4: var(--level-4);
   --color-level-5: var(--level-5);
-  --color-live: var(--live);
   --color-link: var(--link);
 }
 
@@ -75,11 +76,10 @@
   --level-4: #ff9a4d;
   --level-5: #ff7a6b;
 
-  --live: #1ef2a0; /* Live status, primary button */
   --link: #4fc3dc;
   --destructive: #ff5a5a; /* App errors only, never data */
 
-  --primary: var(--live);
+  --primary: #1ef2a0; /* Primary button */
   --primary-foreground: var(--background);
   --secondary: #1a1f2b;
   --secondary-foreground: var(--foreground);

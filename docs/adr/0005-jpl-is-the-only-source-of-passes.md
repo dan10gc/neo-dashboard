@@ -17,6 +17,5 @@ JPL's best estimate decides whether a pass is in the list, which day it falls on
 - We rely on one provider. An hourly job saves the week, so a JPL outage makes the data older instead of taking it away.
 - JPL's times are TDB, about 69 seconds ahead of UTC. They are converted before the UTC day is chosen.
 - An asteroid JPL hasn't flagged, or can't classify, counts as **Other**.
-- Until the command center replaces it, the dashboard still uses NeoWs, so the two can disagree.
 
 Evidence: [data coverage](https://github.com/dan10gc/neo-dashboard/issues/145), [matching](https://github.com/dan10gc/neo-dashboard/issues/152) and [the decision](https://github.com/dan10gc/neo-dashboard/issues/154).

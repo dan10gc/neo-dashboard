@@ -5,12 +5,17 @@ import { PageLayout } from "../components/layout/page-layout";
 
 export function Root() {
   return (
-    <PageLayout>
-      {/* Stays mounted across routes, so a link click keeps the current page
-          until the next one is ready. Only direct visits see the fallback. */}
-      <Suspense fallback={<div className="min-h-screen" />}>
-        <Outlet />
-      </Suspense>
-    </PageLayout>
+    // Stays mounted across routes, so a link click keeps the current page until
+    // the next one is ready. Only direct visits see the fallback, and only the
+    // pages in this layout load late.
+    <Suspense
+      fallback={
+        <PageLayout>
+          <div className="min-h-screen" />
+        </PageLayout>
+      }
+    >
+      <Outlet />
+    </Suspense>
   );
 }

@@ -16,7 +16,7 @@ const LEVEL_DETAILS: Record<
   { distance: string; description: string }
 > = {
   1: {
-    distance: "Beyond 0.1 AU (15 million km), or no PHA this week",
+    distance: "Beyond 0.1 AU (15 million km), or no tracked PHA this week",
     description: "A typical quiet week, with any PHAs passing far away.",
   },
   2: {
@@ -57,7 +57,7 @@ export function CloseApproachInfo() {
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6 group"
           >
             <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-            Back to Dashboard
+            Back to this week
           </Link>
 
           <div className="flex items-center gap-3 mb-4">
@@ -139,7 +139,7 @@ export function CloseApproachInfo() {
                 <ul className="space-y-3 text-muted-foreground">
                   <li className="flex gap-3">
                     <span className="text-subtle">•</span>
-                    <span><strong>No Immediate Danger:</strong> This dashboard tracks recent close approaches. NASA actively monitors all potential threats years in advance.</span>
+                    <span><strong>No Immediate Danger:</strong> NEO Monitor shows this week's close approaches. NASA actively monitors all potential threats years in advance.</span>
                   </li>
                   <li className="flex gap-3">
                     <span className="text-subtle">•</span>
@@ -360,7 +360,7 @@ export function CloseApproachInfo() {
                         Center for Near-Earth Object Studies (CNEOS)
                       </h4>
                       <p className="text-muted-foreground">
-                        Real-time tracking and orbit calculations for all known near-Earth objects
+                        Tracking and orbit calculations for all known near-Earth objects
                       </p>
                     </div>
                     <ExternalLink className="h-5 w-5 text-bracket shrink-0 mt-1 group-hover:translate-x-1 transition-transform" />

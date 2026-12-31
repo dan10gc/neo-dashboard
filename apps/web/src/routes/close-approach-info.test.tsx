@@ -23,7 +23,7 @@ describe("Alert levels page", () => {
       .map((level) => level.textContent);
 
     expect(levels).toEqual([
-      expect.stringMatching(/^1Routine.*Beyond 0\.1 AU.*or no PHA this week/),
+      expect.stringMatching(/^1Routine.*Beyond 0\.1 AU.*or no tracked PHA this week/),
       expect.stringMatching(/^2Tracked.*Within 0\.1 AU/),
       expect.stringMatching(/^3Close.*Within 0\.05 AU/),
       expect.stringMatching(/^4Very close.*Within 0\.01 AU/),
