@@ -36,7 +36,7 @@ export function CommandCenterRoute() {
         aboutButtonRef={aboutButtonRef}
       />
       {/* Clipped, so the drawer can slide in without widening the page */}
-      <main className="relative flex min-h-0 flex-1 flex-col overflow-clip wide:flex-row">
+      <main className="relative isolate flex min-h-0 flex-1 flex-col overflow-clip wide:flex-row">
         {isWide && !hasFailed && (
           // Scrolls by itself in windows too short for the card
           <div className="w-99 shrink-0 overflow-y-auto p-6">

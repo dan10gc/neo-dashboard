@@ -64,7 +64,7 @@ function Drawer({ title, onReturnFocus, children }: ContentProps) {
       onInteractOutside={(event) => event.preventDefault()}
       className={cn(
         contentClass,
-        "absolute inset-y-0 right-0 z-10 w-110 border-b border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right"
+        "absolute inset-y-0 right-0 z-10 w-110 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right"
       )}
     >
       <div className="flex shrink-0 items-center border-b border-border py-2 pr-2 pl-6">
