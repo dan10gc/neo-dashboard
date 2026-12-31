@@ -14,7 +14,7 @@ const meta = {
     // Each opens over the page, so the docs need a frame for each
     docs: { story: { inline: false, height: "700px" } },
   },
-  args: { onClose: () => {}, onReturnFocus: () => {}, week: savedWeek },
+  args: { onClose: () => {}, onReturnFocus: () => {}, week: savedWeek, dataAge: "Updated 40m ago" },
   decorators: [
     (Story) => (
       <main className="relative h-dvh overflow-clip bg-background">
@@ -47,11 +47,15 @@ export const AllPassesEmpty: Story = {
   args: { panel: "passes", isWide: true, week: { ...savedWeek, passes: [] } },
 };
 
+export const AllPassesOfAnEarlierWeek: Story = {
+  args: { panel: "passes", isWide: true, earlierDates: "Dec 26 – Jan 1" },
+};
+
 export const AboutDrawer: Story = { args: { panel: "about", isWide: true } };
 
 export const AboutSheet: Story = { args: { panel: "about", isWide: false } };
 
 /** The week couldn't load, so there is no age */
 export const AboutWithoutData: Story = {
-  args: { panel: "about", isWide: true, week: undefined },
+  args: { panel: "about", isWide: true, week: undefined, dataAge: undefined },
 };

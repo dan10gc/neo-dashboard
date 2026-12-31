@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { trackEvent } from "@/lib/analytics";
-import { DATE_WITH_WEEKDAY, formatUtcDate } from "@/lib/dates";
+import { DATE_WITH_WEEKDAY, describePeriod, formatUtcDate } from "@/lib/dates";
 import { levelStyle } from "@/lib/level-style";
 import {
   ALERT_LEVELS,
@@ -24,10 +24,12 @@ const MAX_SCORE = ALERT_LEVELS.length;
 
 interface AlertCardProps {
   assessment: CloseApproachAssessment;
+  /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
+  earlierDates?: string;
 }
 
 /** Explains the week at a glance: the alert level, why it was chosen and four stats. */
-export function AlertCard({ assessment }: AlertCardProps) {
+export function AlertCard({ assessment, earlierDates }: AlertCardProps) {
   const { level, closestObject, fastestKmPerSecond } = assessment;
   const { unitSystem } = useUnitSystem();
 
@@ -70,7 +72,7 @@ export function AlertCard({ assessment }: AlertCardProps) {
       </div>
 
       <p className="text-base leading-relaxed text-pretty text-muted-foreground @xl:text-lg">
-        <Explanation assessment={assessment} />
+        <Explanation assessment={assessment} earlierDates={earlierDates} />
       </p>
 
       <dl className="mt-auto grid grid-cols-2 gap-x-4 gap-y-5 border-t border-(--level)/25 pt-5 @xl:grid-cols-4">
@@ -116,13 +118,14 @@ function LevelMeter({ score }: { score: number }) {
 }
 
 /** Says which PHA set the level or, without one, which object passes closest */
-function Explanation({ assessment }: AlertCardProps) {
+function Explanation({ assessment, earlierDates }: AlertCardProps) {
   const { closestPha, closestObject } = assessment;
+  const period = describePeriod(earlierDates);
 
   if (closestPha) {
     return (
       <>
-        Closest potentially hazardous pass this week:{" "}
+        Closest potentially hazardous pass {period}:{" "}
         <PassSummary pass={closestPha} /> on <PassDate pass={closestPha} />.
       </>
     );
@@ -130,7 +133,7 @@ function Explanation({ assessment }: AlertCardProps) {
 
   return (
     <>
-      No potentially hazardous asteroids pass Earth this week.
+      No potentially hazardous asteroids pass Earth {period}.
       {closestObject && (
         <>
           {" "}

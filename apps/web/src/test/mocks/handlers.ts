@@ -1,5 +1,6 @@
-import { savedWeek } from "@/test/fixtures/saved-week";
+import type { CloseApproaches } from "@neo-monitor/api-contract";
 
 import { closeApproaches } from "./close-approaches";
 
-export const handlers = [closeApproaches(savedWeek)];
+/** Every request the mock API answers, with the week it should give */
+export const createHandlers = (week: CloseApproaches) => [closeApproaches(week)];

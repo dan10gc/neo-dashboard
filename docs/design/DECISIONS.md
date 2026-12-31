@@ -255,6 +255,8 @@ Where this section and anything above disagree, this section wins. The full layo
 - Desktop: "NEO Monitor", "See what's passing Earth this week", the data's age, "Data: NASA/JPL".
 - Phones: the data's age takes the place of the tagline.
 - The status is plain text, "Updated 40m ago", and "Delayed · updated 4h ago" from 3 hours. It has no green dot, and the page never says LIVE or real-time.
+- On phones the status is a second line under the title.
+- A notice strip under the header says when an earlier week is shown, with its dates. It is neutral, as amber means PHA and red is for app errors. The alert and the list then give those dates instead of "this week".
 
 **Alert card (section 5)**
 - The visual design is unchanged. Its size follows its own width, not the window's, because it is 348px wide on desktop.
