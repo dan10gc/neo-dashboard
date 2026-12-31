@@ -43,8 +43,10 @@ const withAsteroid = (search: string, designation?: string) => {
  * Which panel is open. It's kept in the browser's history, so opening one adds a
  * step and Back closes it. An asteroid picked from the list adds another step, so
  * Back returns to the list. Only an asteroid is also in the address.
+ *
+ * @param hasWeek - Without a week, a link's asteroid can't be shown yet
  */
-export const usePanel = () => {
+export const usePanel = (hasWeek: boolean) => {
   const { key, search, state } = useLocation();
   const navigate = useNavigate();
   const step: StepState = state ?? { depth: 0 };
@@ -66,9 +68,11 @@ export const usePanel = () => {
   useEffect(() => {
     isLeaving.current = false;
     if (!isClosing) return;
-    setIsClosing(false);
-    // The first step can have a panel too, when it came from a link
-    if (current && depth === 0) showNothing();
+    // The first step can have a panel too, when it came from a link. It stays
+    // hidden until it's gone, or it would open for a moment and take the focus.
+    // One that hasn't been shown yet still opens with the week
+    if (current && depth === 0 && hasWeek) showNothing();
+    else setIsClosing(false);
     // Only when the step has changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -95,7 +99,11 @@ export const usePanel = () => {
     // link's step stays, or Back would leave the site
     show(
       { panel: name },
-      { depth: depth || 1, isOverList, replace: depth > 0 }
+      {
+        depth: depth || 1,
+        isOverList: isOverList || (depth === 0 && current?.name === "passes"),
+        replace: depth > 0,
+      }
     );
   };
 
@@ -122,7 +130,7 @@ export const usePanel = () => {
     current && !isClosing ? { ...current, step: key } : null;
   return {
     panel,
-    /** Whether the asteroid was there on arrival, and not opened on this page */
+    /** Whether an asteroid is open on the step that the visitor arrived on */
     isLinkedAsteroid: panel?.name === "asteroid" && depth === 0,
     toggle,
     close,

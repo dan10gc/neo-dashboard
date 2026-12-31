@@ -28,7 +28,7 @@ export function CommandCenterRoute() {
     close,
     openAsteroid,
     replaceWithPasses,
-  } = usePanel();
+  } = usePanel(week !== undefined);
   const passesButtonRef = useRef<HTMLButtonElement>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
   const tryAgainRef = useRef<HTMLButtonElement>(null);

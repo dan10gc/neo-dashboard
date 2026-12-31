@@ -359,6 +359,57 @@ describe("Command center links", () => {
       }
     );
 
+    it("stay hidden while About closes, which returns the focus", async () => {
+      const { address } = await arriveFromLink("/?asteroid=2026-YP");
+      await findDetails("2026 YP");
+      const about = screen.getByRole("button", { name: "About" });
+      await userEvent.click(about);
+      const panel = await findPanel("About");
+      const titles = new Set<string | null>();
+      const observer = new MutationObserver(() =>
+        titles.add(within(panel).getByRole("heading", { level: 2 }).textContent)
+      );
+      observer.observe(panel, { childList: true, subtree: true, attributes: true });
+
+      await userEvent.click(button(panel, "Close"));
+
+      await expectNoPanel();
+      observer.disconnect();
+      expect([...titles]).toEqual(["About"]);
+      await waitFor(() => expect(about).toHaveFocus());
+      expect(address()).toBe("/");
+    });
+
+    it("open after About when the data loads late", async () => {
+      worker.use(failingCloseApproaches());
+      renderApp("/?asteroid=2026-YP");
+      await screen.findByText("Asteroid data isn't available right now");
+      await userEvent.click(screen.getByRole("button", { name: "About" }));
+      await userEvent.click(button(await findPanel("About"), "Close"));
+      await expectNoPanel();
+
+      worker.use(closeApproaches(savedWeek));
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+      expect(await findDetails("2026 YP")).toBeVisible();
+    });
+
+    it("don't put the list on top of itself", async () => {
+      const { goBack } = await arriveFromLink("/?asteroid=2026-AB12");
+      await userEvent.click(
+        button(await findMessage(), "See this week's passes")
+      );
+      await findPanel("All passes");
+      await userEvent.click(screen.getByRole("button", { name: "About" }));
+      await findPanel("About");
+
+      await userEvent.click(await findPassesButton());
+      await findPanel("All passes");
+      await goBack();
+
+      await findOtherPage();
+    });
+
     it("close with it, and leave with Back", async () => {
       const { address, goBack } = await arriveFromLink("/?asteroid=2026-YP");
       await findDetails("2026 YP");
