@@ -1,4 +1,5 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -82,6 +83,7 @@ describe("Command center: the data's age", () => {
 
   afterEach(async () => {
     vi.restoreAllMocks();
+    onlineManager.setOnline(true);
     await page.viewport(414, 896);
   });
 
@@ -131,6 +133,18 @@ describe("Command center: the data's age", () => {
       expect(document.documentElement.scrollWidth).toBe(viewport[0]);
       expect(findLowContrastText()).toEqual([]);
     });
+  });
+
+  it("announces the notice when the week arrives", async () => {
+    const { handler, respond } = pendingCloseApproaches(savedWeek);
+    worker.use(handler);
+    renderApp("/", NEXT_DAY);
+    const announced = recordAnnouncements();
+
+    respond();
+
+    await screen.findByText(NOTICE);
+    await waitFor(() => expect(announced).toContain(NOTICE));
   });
 
   it("shows no notice in the short wait for a new week", async () => {
@@ -197,8 +211,10 @@ describe("Command center: the data's age", () => {
     ])("says so when the saved week has ended, on $layout", async ({ viewport }) => {
       await page.viewport(...viewport);
       renderApp("/", ENDED);
+      const announced = recordAnnouncements();
 
       await expectUnavailable();
+      await waitFor(() => expect(announced).toEqual([UNAVAILABLE]));
       expect(findLowContrastText()).toEqual([]);
     });
 
@@ -347,27 +363,46 @@ describe("Command center: the data's age", () => {
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     });
 
-    it("doesn't call the data old before it has asked for newer, such as after sleep", async () => {
+    it("keeps the data and ages it when the browser goes offline", async () => {
       renderApp();
       await findCard();
-      const { handler, respond } = pendingCloseApproaches({
-        ...savedWeek,
-        start: "2026-12-27",
-        end: "2027-01-02",
-        checkedAt: "2026-12-27T07:00:00.000Z",
-      });
-      worker.use(handler);
-      vi.setSystemTime(NEXT_DAY);
-      const announced = recordAnnouncements();
+      act(() => onlineManager.setOnline(false));
 
-      passTime(30 * MINUTE);
-      expect(queryNotice()).toBeNull();
-      respond();
+      passTime(4 * 60 * MINUTE);
 
-      await waitFor(() =>
-        expect(header()).toHaveTextContent("Updated 30m ago")
-      );
-      expect(announced).toEqual([]);
+      expect(requests).toBe(1);
+      expect(await findCard()).toBeVisible();
+      expect(header()).toHaveTextContent("Delayed · updated 4h ago");
+      expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     });
+
+    it.each([
+      { state: "the notice", now: NEXT_DAY, text: NOTICE },
+      { state: "the failure", now: ENDED, text: UNAVAILABLE },
+    ])(
+      "keeps $state, unannounced, for a visitor who returns during an outage",
+      async ({ now, text }) => {
+        renderApp("/", now);
+        await screen.findByText(text);
+        const announced = recordAnnouncements();
+        const visibility = vi
+          .spyOn(document, "visibilityState", "get")
+          .mockReturnValue("hidden");
+        passTime(3 * 60 * MINUTE);
+        const { handler, respond } = pendingCloseApproaches(savedWeek);
+        worker.use(handler);
+
+        visibility.mockReturnValue("visible");
+        fireEvent(document, new Event("visibilitychange", { bubbles: true }));
+        await expect.poll(() => requests).toBe(2);
+        expect(screen.getByText(text)).toBeVisible();
+        respond();
+        await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
+        expect(screen.getByText(text)).toBeVisible();
+        expect(announced).toEqual([]);
+      }
+    );
   });
 });

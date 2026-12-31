@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import { CommandCenterHeader } from "./command-center-header";
 
@@ -20,7 +20,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Updated: Story = {};
+export const Updated: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /All passes/ }));
+    await expect(args.onTogglePanel).toHaveBeenLastCalledWith("passes");
+    await userEvent.click(canvas.getByRole("button", { name: "About" }));
+    await expect(args.onTogglePanel).toHaveBeenLastCalledWith("about");
+  },
+};
 
 export const Delayed: Story = { args: { dataAge: "Delayed · updated 4h ago" } };
 
