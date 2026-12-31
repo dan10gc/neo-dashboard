@@ -1,0 +1,59 @@
+import { ChevronUp } from "lucide-react";
+
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { levelStyle } from "@/lib/level-style";
+import type { CloseApproachAssessment } from "@/lib/transformers";
+
+import { AlertCard } from "./alert-card";
+
+/** The alert on one line, for phones and small windows. It opens the full card. */
+export function AlertBar({
+  assessment,
+}: {
+  assessment: CloseApproachAssessment;
+}) {
+  const { level, closestPha } = assessment;
+
+  return (
+    <Sheet>
+      <SheetTrigger
+        style={levelStyle(level.score)}
+        className="flex min-h-12 w-full shrink-0 items-center gap-3 border-t border-(--level)/35 bg-[color-mix(in_srgb,var(--level)_9%,var(--card))] px-4 py-2 text-left text-sm text-muted-foreground"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="sr-only">Alert level </span>
+          <span className="font-mono text-xl leading-none font-bold text-(--level)">
+            {level.score}
+          </span>{" "}
+          <span className="font-semibold text-foreground">{level.name}</span> ·{" "}
+          {closestPha ? (
+            <>
+              closest PHA{" "}
+              <span className="whitespace-nowrap">
+                {closestPha.lunarDistances.toFixed(1)} LD
+              </span>
+            </>
+          ) : (
+            "no PHAs this week"
+          )}
+        </span>
+        <ChevronUp aria-hidden className="size-4 shrink-0 text-link" />
+      </SheetTrigger>
+      <SheetContent
+        side="bottom"
+        aria-describedby={undefined}
+        className="mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-[640px] flex-col overflow-y-auto"
+      >
+        <SheetTitle className="section-title pr-8">
+          This week's alert level
+        </SheetTitle>
+        <AlertCard assessment={assessment} />
+      </SheetContent>
+    </Sheet>
+  );
+}

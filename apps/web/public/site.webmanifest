@@ -1,7 +1,7 @@
 {
   "name": "NEO Monitor - Near Earth Objects Tracking",
   "short_name": "NEO Monitor",
-  "description": "Track Near Earth Objects in real-time with NASA API",
+  "description": "See which asteroids are passing near Earth this week, with data from NASA/JPL",
   "icons": [
     {
       "src": "/favicon-32x32.png",

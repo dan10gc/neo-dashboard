@@ -11,7 +11,13 @@ import {
   type CloseApproachAssessment,
   type ClosePass,
 } from "@/lib/transformers";
-import { SPEED_UNITS, convertSpeed, formatSize } from "@/lib/units";
+import {
+  SPEED_UNITS,
+  type UnitSystem,
+  convertSpeed,
+  formatSize,
+  formatSizeRange,
+} from "@/lib/units";
 import { cn } from "@/lib/utils";
 
 const MAX_SCORE = ALERT_LEVELS.length;
@@ -38,20 +44,20 @@ export function AlertCard({ assessment }: AlertCardProps) {
       role="region"
       aria-label="Close approach alert"
       style={levelStyle(level.score)}
-      className="border-(--level)/35 bg-[color-mix(in_srgb,var(--level)_9%,var(--card))] p-6"
+      className="@container border-(--level)/35 bg-[color-mix(in_srgb,var(--level)_9%,var(--card))] p-6"
     >
-      <div className="flex items-center gap-5 sm:gap-7">
+      <div className="flex items-center gap-5 @xl:gap-7">
         <div
           aria-hidden
-          className="font-mono text-8xl leading-none font-bold text-(--level) sm:text-9xl"
+          className="font-mono text-8xl leading-none font-bold text-(--level) @xl:text-9xl"
         >
           {level.score}
         </div>
         <div className="min-w-0">
           <p className="eyebrow">Close approach alert</p>
-          <h3 className="mt-1 font-mono text-2xl font-bold tracking-wider text-(--level) uppercase sm:text-3xl">
+          <h2 className="mt-1 font-mono text-2xl font-bold tracking-wider text-(--level) uppercase @xl:text-3xl">
             {level.name}
-          </h3>
+          </h2>
           <LevelMeter score={level.score} />
           <Link
             to="/close-approach-info"
@@ -63,11 +69,11 @@ export function AlertCard({ assessment }: AlertCardProps) {
         </div>
       </div>
 
-      <p className="text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+      <p className="text-base leading-relaxed text-pretty text-muted-foreground @xl:text-lg">
         <Explanation assessment={assessment} />
       </p>
 
-      <dl className="mt-auto grid grid-cols-2 gap-x-4 gap-y-5 border-t border-(--level)/25 pt-5 sm:grid-cols-4">
+      <dl className="mt-auto grid grid-cols-2 gap-x-4 gap-y-5 border-t border-(--level)/25 pt-5 @xl:grid-cols-4">
         <Stat label="Tracked">{assessment.totalTracked}</Stat>
         <Stat label={<span className="normal-case">PHAs</span>}>
           {assessment.totalPhas}
@@ -136,6 +142,14 @@ function Explanation({ assessment }: AlertCardProps) {
   );
 }
 
+/** Says when a size is an estimate, so nobody takes it as measured */
+const describeSize = (size: ClosePass["size"], system: UnitSystem) => {
+  if (!size) return "size unknown";
+  return size.kind === "measured"
+    ? formatSize(size.meters, system)
+    : `estimated ${formatSizeRange(size.minMeters, size.maxMeters, system)}`;
+};
+
 function PassSummary({ pass }: { pass: ClosePass }) {
   const { unitSystem } = useUnitSystem();
 
@@ -143,7 +157,7 @@ function PassSummary({ pass }: { pass: ClosePass }) {
     <>
       <strong className="font-semibold text-foreground">{pass.name}</strong>,{" "}
       <span className="whitespace-nowrap">
-        {formatSize(pass.diameter, unitSystem)}
+        {describeSize(pass.size, unitSystem)}
       </span>
       ,{" "}
       <span className="text-(--level)">

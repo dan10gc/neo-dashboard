@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, etc
 
 ## Project Overview
 
-NEO Monitor is a Turborepo monorepo for tracking Near Earth Objects using NASA's NeoWs API. It has two apps: a React 19 web app for visualization, and a Cloudflare Worker that will serve the site and already has its own API. The page doesn't use that API yet, and the live site is still on Render.
+NEO Monitor is a Turborepo monorepo that shows the asteroids passing Earth this week, using data from NASA's Jet Propulsion Laboratory (JPL). It has two apps: a React 19 web app, and a Cloudflare Worker that serves it and the API it reads. The live site is still an older version on Render, which no longer deploys.
 
 **Live Demo**: https://neomonitor.app/
 
@@ -48,7 +48,6 @@ npm run build-storybook  # Build static Storybook
 Required environment variables in `apps/web/.env`:
 
 ```env
-VITE_NASA_API_KEY=your_nasa_api_key_here          # Get from https://api.nasa.gov/
 VITE_PUBLIC_POSTHOG_KEY=your_posthog_key          # PostHog analytics
 VITE_PUBLIC_POSTHOG_HOST=https://your-posthog-instance.com
 ```
@@ -62,7 +61,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 ### Monorepo Structure
 
-- **apps/web**: React 19 + Vite SPA with NASA NEO data visualization
+- **apps/web**: React 19 + Vite SPA. The page at `/` is the command center
 - **apps/worker**: Cloudflare Worker that serves the built site and `GET /api/close-approaches`, and gets the data from JPL every hour
 - **packages/api-contract**: The API's response as a Zod schema, the types inferred from it, and one saved response, for the Worker and the page. The page may only use `import type` from this package, so Zod stays out of its bundle
 - **packages/orbit-math**: The curve through a path's points. The Worker drops points the curve doesn't need, so the page must draw paths with the same `positionAt`
@@ -76,18 +75,15 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 **Key Patterns**:
 
 1. **Feature-based organization** (`src/features/`):
-   - `dashboard/` - Main dashboard with NEO visualizations
-   - `sky-watch/` - Which objects are visible from the user's location, behind the `sky-watch` feature flag. Always on in local development
+   - `command-center/` - The page at `/`: header, alert and footer. It fills one screen and doesn't scroll (`docs/adr/0006`). Its desktop layout starts at 1100px: Tailwind's `wide:`, or `WIDE_QUERY` in code
+   - `dashboard/` - The table, both charts and the units switch. Not on the page now, but kept with their tests and stories
+   - `sky-watch/` - Which objects are visible from the user's location. Not on the page until the second release
 
 2. **Data Flow**:
-   - `useNeoDataQuery` hook (in `src/hooks/useNeoNasaQuery.ts`) is the primary data fetcher
-   - Fetches 7-day forward-looking window of NEO close approaches from NASA API
+   - `useCloseApproachesQuery` (in `src/hooks/`) gets the week from our own `GET /api/close-approaches`. The page calls nothing else for data
    - TanStack Query handles caching (5 minutes stale time) and refetches every 30 minutes while the page is visible
-   - Data transformation via `src/lib/transformers/` produces multiple derived datasets:
-     - Close approaches in date order, for the table and the size vs. speed chart
-     - Object data for Sky Watch
-     - Counts per day, for the approaches per day chart
-     - Alert level and stats for the alert card
+   - The API sends facts. `assessCloseApproaches` in `src/lib/transformers/` works out the alert level and stats
+   - `transformers.ts` still reads the old NeoWs format, for the table, charts and Sky Watch only. Don't use it for the page
 
 3. **Path Aliasing**: Use `@/` prefix for imports (e.g., `@/components/ui/button`)
 
@@ -96,11 +92,11 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - Web tests run in headless Chromium through Vitest browser mode, not jsdom
    - Mock Service Worker (MSW) for API mocking (handlers in `src/test/mocks/`)
    - To test a failed chunk, fail its request with MSW: a `vi.mock` factory that throws doesn't work in browser mode
-   - Test fixtures in `src/test/fixtures/` with realistic NASA data
+   - Page tests render the whole app with `renderApp`, on desktop and phone. They use `savedWeek`, the API response that the Worker's tests produce, so change it with `update-saved` and never by hand
    - Run tests with `npm test` or `npm run test:ui` for Vitest UI
    - Every Storybook story also runs as a test, in `npm test` and in CI. A crash or an accessibility problem fails it (`a11y.test: "error"` in `.storybook/preview.tsx`)
    - Stories cover how each state looks. Component and page tests cover behavior
-   - The table and both charts are tested by themselves, beside their code. Render them with `renderSection` from `src/test/section.tsx`, not through the page
+   - The table, both charts, the units switch and Sky Watch are tested by themselves, beside their code. Render the table and charts with `renderSection` from `src/test/section.tsx`, not through the page
    - `.storybook/preview.tsx` already gives stories a router, a query client and PostHog. Don't add a second router
 
 5. **Analytics**:
@@ -110,7 +106,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - Event types defined in `AnalyticsEvents` type
 
 6. **Units**:
-   - One metric/imperial choice changes size and speed on the whole page. Read it with `useUnitSystem`, and format with `formatSize` and `formatSpeed` from `src/lib/units.ts`
+   - One metric/imperial choice changes size and speed on the whole page. Read it with `useUnitSystem`, and format with `formatSize`, `formatSizeRange` and `formatSpeed` from `src/lib/units.ts`
    - Data stays in metric until it is shown. Miss distances are always in LD, with AU below them on desktop
 
 ### Worker
@@ -121,16 +117,10 @@ Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job
 
 ## Important Notes
 
-### NASA API Constraints
-
-- **7-day maximum query range**: The NeoWs Feed API limits queries to 7 days
-- **Close approach dates**: API filters by when asteroids approach Earth, not discovery date
-- **Rate limiting**: Free API key has rate limits; consider this when refetching
-
 ### Testing Philosophy
 
 - Focus on **business-critical** transformation logic (100% coverage)
-- Use realistic fixtures from actual NASA API responses
+- Use saved API and JPL responses, not made-up ones
 - MSW for integration tests with API mocking
 - Component tests via Vitest + React Testing Library
 
@@ -143,9 +133,9 @@ Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job
 ### Common Patterns
 
 1. **Adding a new transformer**:
-   - Add function to `apps/web/src/lib/transformers/transformers.ts`
-   - Write tests in `transformers.test.ts` using fixtures
-   - Update `useNeoDataQuery` hook to include new transformation
+   - Add a function that reads `CloseApproaches` to `apps/web/src/lib/transformers/`, in its own file
+   - Write tests beside it with `savedWeek`
+   - Call it where the page needs it, with the data from `useCloseApproachesQuery`
 
 2. **Adding a new feature module**:
    - Create directory under `apps/web/src/features/[feature-name]/`
@@ -158,12 +148,7 @@ Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job
 
 ## Deployment
 
-**Platform**: Render (see `render.yaml`)
-
-**Web App** (Static Site):
-- Build: `npm install && npm run build:web`
-- Publish: `apps/web/dist`
-- Requires `VITE_NASA_API_KEY` environment variable
+**Render** (see `render.yaml`) still serves neomonitor.app from an older version, and no longer deploys. Leave `render.yaml` alone until Render is shut down (#202).
 
 **Worker** (Cloudflare, not connected yet, see #181):
 - Build: `npm run build`

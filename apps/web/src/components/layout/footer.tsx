@@ -1,11 +1,12 @@
 import { BookOpen, Github, Home } from "lucide-react";
-import { usePostHog } from "posthog-js/react";
 import { Link, useLocation } from "react-router";
 
+import { trackEvent } from "@/lib/analytics";
+
+/** The footer of every page except the command center, which has its own */
 export const Footer = () => {
   const location = useLocation();
   const isInfoPage = location.pathname === "/close-approach-info";
-  const posthog = usePostHog();
 
   return (
     <footer className="mt-16 py-8 border-t border-border">
@@ -16,7 +17,7 @@ export const Footer = () => {
             <Link
               to="/"
               onClick={() => {
-                posthog?.capture('back_to_dashboard_clicked', {
+                trackEvent('back_to_dashboard_clicked', {
                   source: 'footer',
                   from_page: 'close_approach_info'
                 });
@@ -25,16 +26,16 @@ export const Footer = () => {
             >
               <Home className="h-4 w-4 group-hover:scale-110 transition-transform" />
               <span className="font-mono text-sm uppercase tracking-wider font-bold">
-                Back to Dashboard
+                Back to this week
               </span>
             </Link>
           ) : (
             <Link
               to="/close-approach-info"
               onClick={() => {
-                posthog?.capture('understanding_alerts_clicked', {
+                trackEvent('understanding_alerts_clicked', {
                   source: 'footer',
-                  from_page: location.pathname === '/' ? 'dashboard' : 'not_found'
+                  from_page: 'not_found'
                 });
               }}
               className="flex items-center gap-2 text-muted-foreground hover:text-link transition-colors group"
@@ -63,7 +64,7 @@ export const Footer = () => {
               © {new Date().getFullYear()}
             </p>
             <p className="text-xs text-subtle mt-1">
-              Data provided by NASA's NeoWs API
+              Data provided by NASA's Jet Propulsion Laboratory (JPL)
             </p>
           </div>
 

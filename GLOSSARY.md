@@ -1,6 +1,6 @@
 # NEO Monitor
 
-NEO Monitor shows the asteroids passing near Earth over the coming week, using NASA's NeoWs feed. It describes how close objects pass. It does not predict impacts.
+NEO Monitor shows the asteroids passing within 0.2 AU of Earth over the coming week, using data from NASA's Jet Propulsion Laboratory (JPL). It describes how close objects pass. It does not predict impacts.
 
 ## Language
 
@@ -14,15 +14,15 @@ Any tracked object that is not a **PHA**. It means only that NASA has not set th
 _Avoid_: Safe, non-hazardous
 
 **Miss distance**:
-How far an object is from Earth at its closest point during one pass. It is not the orbit-to-orbit distance used to decide whether an object is a **PHA**, even though 0.05 AU appears in both.
+How far an object is from Earth at its closest point during one pass. JPL's best estimate is used, even when the true distance is uncertain. It is not the orbit-to-orbit distance used to decide whether an object is a **PHA**, even though 0.05 AU appears in both.
 
 **Alert level**:
-NEO Monitor's own 1–5 summary of the week, set only by the smallest **miss distance** of any **PHA**. A week with no **PHA** is level 1.
+NEO Monitor's own 1–5 summary of the week, set only by the smallest **miss distance** of any **PHA**. A week with no **tracked** **PHA** is level 1.
 _Avoid_: Threat level, threat score, condition level, risk level
 
 | Level | Name | Closest PHA |
 | --- | --- | --- |
-| 1 | Routine | Beyond 0.1 AU, or no PHA this week |
+| 1 | Routine | Beyond 0.1 AU, or no tracked PHA this week |
 | 2 | Tracked | Within 0.1 AU |
 | 3 | Close | Within 0.05 AU |
 | 4 | Very close | Within 0.01 AU |
@@ -39,7 +39,7 @@ The 7 UTC calendar days NEO Monitor covers, starting with today's UTC date. "Thi
 _Avoid_: Date range
 
 **Tracked**:
-Every object with a pass inside the **tracking window**, including passes that have already happened. Also the name of **alert level** 2, which is unrelated.
+Every object with a pass inside the **tracking window** and within 0.2 AU (about 78 **LD**) of Earth, including passes that have already happened. Farther passes are left out because JPL's list is incomplete beyond that distance. Also the name of **alert level** 2, which is unrelated.
 
 **Upcoming**:
 A **tracked** object whose pass has not happened yet.

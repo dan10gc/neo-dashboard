@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { convertSpeed, formatAu, formatSize, formatSpeed } from "./units";
+import {
+  convertSpeed,
+  formatAu,
+  formatSize,
+  formatSizeRange,
+  formatSpeed,
+} from "./units";
 
 describe("formatSize", () => {
   it.each([
@@ -28,6 +34,22 @@ describe("formatSize", () => {
     [70710, "43.9 mi"],
   ])("formats %f meters as %s in imperial", (meters, formatted) => {
     expect(formatSize(meters, "imperial")).toBe(formatted);
+  });
+});
+
+describe("formatSizeRange", () => {
+  it.each([
+    [36.9, 82.6, "36–82 m"],
+    [1171, 2618.4, "1.2–2.6 km"],
+    [700, 1565.2, "700 m–1.6 km"],
+    [1.1, 1.9, "1 m"],
+  ])("formats %f to %f meters as %s in metric", (min, max, formatted) => {
+    expect(formatSizeRange(min, max, "metric")).toBe(formatted);
+  });
+
+  it("uses feet and miles in imperial", () => {
+    expect(formatSizeRange(36.9, 82.6, "imperial")).toBe("121–270 ft");
+    expect(formatSizeRange(1171, 2618.4, "imperial")).toBe("3,841 ft–1.6 mi");
   });
 });
 

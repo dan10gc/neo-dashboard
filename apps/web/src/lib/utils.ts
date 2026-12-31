@@ -8,7 +8,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Validates and retrieves an environment variable
- * @param {string} key - key - The full environment variable key (e.g., 'VITE_NASA_API_KEY')
+ * @param {string} key - key - The full environment variable key (e.g., 'VITE_PUBLIC_POSTHOG_KEY')
  * @returns {string} The environment variable value
  * @throws {Error} If the environment variable is not set
  */

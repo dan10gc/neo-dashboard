@@ -6,15 +6,14 @@ import type { UnitSystem } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
 export interface SectionOptions {
-  /** Half the page on desktop, as the charts have on the dashboard */
+  /** Half the page on desktop, as the charts were designed for */
   isHalfWidth?: boolean;
   unitSystem?: UnitSystem;
 }
 
 /**
- * Renders the table or a chart without the dashboard, at the width it has
- * there, so checks that need a realistic width don't get easier. The widths
- * come from page-layout.tsx, routes/dashboard.tsx and dashboard.tsx.
+ * Renders the table or a chart in a page column up to 1280px wide. They aren't
+ * on the page for now, so this is the width they were designed for.
  */
 export const renderSection = (
   section: ReactElement,

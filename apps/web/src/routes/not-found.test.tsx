@@ -8,8 +8,8 @@ import {
   setReducedMotion,
 } from "@/test/browser-settings";
 
-vi.mock("./dashboard", () => ({
-  DashboardRoute: () => <p>Dashboard content</p>,
+vi.mock("./command-center", () => ({
+  CommandCenterRoute: () => <p>Command center content</p>,
 }));
 
 const TITLE = "NEO Monitor test page";
@@ -56,15 +56,15 @@ describe("Page not found", () => {
     }
   );
 
-  it("sets the title and robots tag, and restores them on the dashboard", async () => {
+  it("sets the title and robots tag, and restores them on the command center", async () => {
     renderApp("/nope");
     await heading();
     expect(document.title).toBe("Page not found | NEO Monitor");
     expect(robots.content).toBe("noindex");
 
-    fireEvent.click(screen.getByRole("link", { name: "Go to dashboard" }));
+    fireEvent.click(screen.getByRole("link", { name: "See this week's asteroids" }));
 
-    expect(await screen.findByText("Dashboard content")).toBeInTheDocument();
+    expect(await screen.findByText("Command center content")).toBeInTheDocument();
     expect(queryHeading()).toBeNull();
     expect(document.title).toBe(TITLE);
     expect(robots.content).toBe("index, follow");
@@ -83,7 +83,7 @@ describe("Page not found", () => {
   });
 
   it.each([
-    { path: "/", content: "Dashboard content" },
+    { path: "/", content: "Command center content" },
     {
       path: "/close-approach-info",
       content: "Understanding Close Approach Alerts",

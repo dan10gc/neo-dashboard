@@ -10,50 +10,50 @@
  */
 import { readFileSync } from "node:fs";
 
-/** The first day of the fixture week, with some passes over and most to come */
-const NOW = Date.parse("2026-12-21T15:00:00Z");
-const MINUTE_MS = 60 * 1000;
+/** The first day of the saved week, 40 minutes after its last JPL check */
+const NOW = Date.parse("2026-12-26T17:40:00Z");
 
 const week = JSON.parse(
   readFileSync(
-    new URL("../../src/test/fixtures/neoWeekResponse.json", import.meta.url),
+    new URL("../../../../packages/api-contract/saved/close-approaches.json", import.meta.url),
     "utf8"
   )
 );
 
 const weekWithoutPhas = {
   ...week,
-  near_earth_objects: Object.fromEntries(
-    Object.entries(week.near_earth_objects).map(([date, asteroids]) => [
-      date,
-      asteroids.map((asteroid) => ({
-        ...asteroid,
-        is_potentially_hazardous_asteroid: false,
-      })),
-    ])
+  passes: week.passes.map((pass) => ({ ...pass, isPha: false })),
+};
+
+const closestPha = week.passes
+  .filter((pass) => pass.isPha)
+  .reduce((a, b) => (a.missDistanceAu.best <= b.missDistanceAu.best ? a : b));
+
+/** The closest PHA inside the Moon's orbit, for the highest alert level */
+const weekAtLevel5 = {
+  ...week,
+  passes: week.passes.map((pass) =>
+    pass === closestPha
+      ? { ...pass, missDistanceAu: { best: 0.002, min: 0.002, max: 0.002 } }
+      : pass
   ),
 };
 
 /**
- * - `feed`: NASA's response, or "error" (HTTP 500), "pending" (never answers) or
- *   "offline" (the browser loses its connection)
- * - `laterMs`: moves the clock this far forward once the feed has loaded
- * - `refetch`: then makes the app refetch, which fails
+ * The API's response, or "error" (HTTP 503), "pending" (never answers) or
+ * "offline" (the browser loses its connection)
  */
 const scenarios = {
-  week: { feed: week },
-  "no-phas": { feed: weekWithoutPhas },
-  "no-data": { feed: "offline" },
-  "failed-request": { feed: "error" },
-  "failed-refresh": { feed: week, laterMs: 10 * MINUTE_MS, refetch: true },
-  "delayed-data": { feed: week, laterMs: 3 * 60 * MINUTE_MS },
-  loading: { feed: "pending" },
-  // Also needs a blocked chunk, which only agent-browser can do. See the doc
-  "failed-section": { feed: week },
+  week,
+  "no-phas": weekWithoutPhas,
+  "level-5": weekAtLevel5,
+  offline: "offline",
+  "failed-request": "error",
+  loading: "pending",
 };
 
 /** Runs in the page before the app. It can't use anything outside itself. */
-function setUpPage({ now, feed, laterMs = 0, refetch = false }) {
+function setUpPage({ now, answer }) {
   // The clock stands still, so before and after show the same times
   const RealDate = Date;
   window.Date = new Proxy(RealDate, {
@@ -63,36 +63,27 @@ function setUpPage({ now, feed, laterMs = 0, refetch = false }) {
     get: (target, key) => (key === "now" ? () => now : Reflect.get(target, key)),
   });
 
-  let hasAnswered = false;
-  const answerFeed = async () => {
-    const never = new Promise(() => {});
-    if (feed === "pending") return never;
-    if (feed === "error") return new Response(null, { status: 500 });
-    if (feed === "offline") {
+  const answerApi = async () => {
+    if (answer === "pending") return new Promise(() => {});
+    if (answer === "error") return new Response(null, { status: 503 });
+    if (answer === "offline") {
       // React Query starts listening for this just after its first request
       await new Promise((resolve) => setTimeout(resolve, 100));
       window.dispatchEvent(new Event("offline"));
       throw new TypeError("Failed to fetch");
     }
-    if (hasAnswered) {
-      return refetch ? new Response(null, { status: 500 }) : never;
-    }
-    hasAnswered = true;
-    if (laterMs) setTimeout(moveClock, 1000);
-    return Response.json(feed);
-  };
-  const moveClock = () => {
-    now += laterMs;
-    // React Query refetches old data when the page is shown again
-    if (refetch) window.dispatchEvent(new Event("visibilitychange"));
+    return Response.json(answer);
   };
 
   const realFetch = window.fetch;
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, location);
-    if (url.hostname === "api.nasa.gov") return answerFeed();
-    if (url.origin === location.origin) return realFetch(input, init);
-    // Nothing else gets through, so PostHog can't turn a feature flag on
+    if (url.origin === location.origin) {
+      return url.pathname === "/api/close-approaches"
+        ? answerApi()
+        : realFetch(input, init);
+    }
+    // Nothing else gets through, such as PostHog
     throw new TypeError(`Blocked by the screenshot scenario: ${url.origin}`);
   };
 
@@ -129,5 +120,5 @@ if (!Object.hasOwn(scenarios, name ?? "")) {
   process.exit(1);
 }
 
-const options = JSON.stringify({ now: NOW, ...scenarios[name] });
+const options = JSON.stringify({ now: NOW, answer: scenarios[name] });
 console.log(`(${setUpPage})(${options});`);

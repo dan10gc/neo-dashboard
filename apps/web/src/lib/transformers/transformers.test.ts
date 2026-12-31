@@ -3,9 +3,7 @@ import {
   getAsteroidCountsByDate,
   getSkyWatchAsteroids,
   getCloseApproaches,
-  getUpcomingCounts,
 } from "./transformers";
-import { assessCloseApproaches } from "./calculate-close-approach-alert";
 import { mockNeoResponse } from "@/test/fixtures/neoResponse";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
 
@@ -40,39 +38,6 @@ describe("Transformers", () => {
     });
   });
 
-  describe("getUpcomingCounts", () => {
-    const upcomingAt = (time: string) =>
-      getUpcomingCounts(mockNeoWeekResponse, Date.parse(time));
-
-    it("counts every tracked object before the week's first pass", () => {
-      expect(upcomingAt("2026-12-20T23:59:00Z")).toEqual({ total: 40, phas: 3 });
-    });
-
-    it("counts nothing once every pass has happened", () => {
-      expect(upcomingAt("2026-12-28T00:00:00Z")).toEqual({ total: 0, phas: 0 });
-    });
-
-    it("stops counting an object at the moment it passes", () => {
-      const [pha] = mockNeoResponse.near_earth_objects["2024-01-02"].filter(
-        (neo) => neo.is_potentially_hazardous_asteroid
-      );
-      const response = {
-        ...mockNeoResponse,
-        near_earth_objects: { "2024-01-02": [pha] },
-      };
-      const passTime = pha.close_approach_data[0].epoch_date_close_approach;
-
-      expect(getUpcomingCounts(response, passTime - 1)).toEqual({
-        total: 1,
-        phas: 1,
-      });
-      expect(getUpcomingCounts(response, passTime)).toEqual({
-        total: 0,
-        phas: 0,
-      });
-    });
-  });
-
   describe("getCloseApproaches", () => {
     it("lists every tracked object in the order they pass", () => {
       const approaches = getCloseApproaches(mockNeoWeekResponse);
@@ -102,16 +67,13 @@ describe("Transformers", () => {
       expect(approach?.kmPerSecond).toBeCloseTo(12.18, 1);
     });
 
-    it("marks the PHA that the alert card names", () => {
+    it("marks the PHA with the closest pass", () => {
       const closest = getCloseApproaches(mockNeoWeekResponse).filter(
         ({ isClosestPha }) => isClosestPha
       );
 
       // Not the closest object, which is (2020 AZ1)
       expect(closest.map(({ name }) => name)).toEqual(["(2019 YZ3)"]);
-      expect(assessCloseApproaches(mockNeoWeekResponse).closestPha?.name).toBe(
-        "(2019 YZ3)"
-      );
     });
 
     it("is empty for a week without objects", () => {

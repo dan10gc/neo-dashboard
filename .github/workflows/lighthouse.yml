@@ -27,8 +27,6 @@ jobs:
 
       - name: Build web app
         run: npm run build:web
-        env:
-          VITE_NASA_API_KEY: DEMO_KEY
 
       - name: Verify build output
         run: ls -la apps/web/dist

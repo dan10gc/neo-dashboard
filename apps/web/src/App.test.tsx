@@ -7,8 +7,8 @@ import { worker } from "@/test/mocks/browser";
 
 import App from "./App";
 
-vi.mock("./routes/dashboard", () => ({
-  DashboardRoute: () => <p>Dashboard content</p>,
+vi.mock("./routes/command-center", () => ({
+  CommandCenterRoute: () => <p>Command center content</p>,
 }));
 
 beforeEach(() => {
@@ -32,8 +32,8 @@ it("recovers from a failed info page chunk when navigating away", async () => {
     "This section couldn't load"
   );
 
-  fireEvent.click(screen.getByRole("link", { name: "Back to Dashboard" }));
+  fireEvent.click(screen.getByRole("link", { name: "Back to this week" }));
 
-  expect(await screen.findByText("Dashboard content")).toBeInTheDocument();
+  expect(await screen.findByText("Command center content")).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

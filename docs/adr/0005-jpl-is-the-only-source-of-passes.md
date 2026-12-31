@@ -21,6 +21,5 @@ Positions of the asteroids, the Moon and the Sun come from JPL Horizons, the sam
 - We rely on one provider. An hourly job saves the week, so a JPL outage makes the data older instead of taking it away.
 - JPL's times are TDB, about 69 seconds ahead of UTC. They are converted before the UTC day is chosen.
 - An asteroid JPL hasn't flagged, or can't classify, counts as **Other**.
-- Until the command center replaces it, the dashboard still uses NeoWs, so the two can disagree.
 
 Evidence: [data coverage](https://github.com/dan10gc/neo-dashboard/issues/145), [matching](https://github.com/dan10gc/neo-dashboard/issues/152), [positions](https://github.com/dan10gc/neo-dashboard/issues/151), and the decisions on [passes](https://github.com/dan10gc/neo-dashboard/issues/154) and [paths](https://github.com/dan10gc/neo-dashboard/issues/153).

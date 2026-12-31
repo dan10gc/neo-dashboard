@@ -7,7 +7,7 @@ export const SKY_WATCH_FLAG = "sky-watch";
 /** How long to wait for the flag before treating it as off */
 const FLAG_TIMEOUT_MS = 1_000;
 
-// Kept between visits to the dashboard, so only the first one waits
+// Kept between visits to the page, so only the first one waits
 let waitIsOver = false;
 
 /** For tests, which share one page */

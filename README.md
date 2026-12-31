@@ -1,8 +1,8 @@
 # NEO Monitor Monorepo 🌌
 
-A Turborepo monorepo containing the NEO Monitor web application for tracking Near Earth Objects using NASA's API.
+A Turborepo monorepo containing the NEO Monitor web application that shows the asteroids passing Earth this week, using data from NASA's Jet Propulsion Laboratory (JPL).
 
-![NASA API](https://img.shields.io/badge/NASA-API-blue)
+![NASA/JPL data](https://img.shields.io/badge/data-NASA%2FJPL-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
 ![React](https://img.shields.io/badge/React-19-blue)
 ![Turborepo](https://img.shields.io/badge/Turborepo-2.3-purple)
@@ -29,9 +29,9 @@ This Turborepo includes the following apps and packages:
 
 ## Features
 
-- 📊 **Real-time asteroid tracking** - Monitor Near Earth Objects
-- 🚨 **Hazard detection** - Identify potentially hazardous asteroids
-- 📈 **Interactive data visualization** - Charts and tables
+- 🚨 **Alert level** - How close this week's potentially hazardous asteroids pass, from 1 to 5
+- ☄️ **Every pass within 0.2 AU** - From JPL's close-approach list, checked every hour
+- 🖥️ **One screen** - A command center for desktop and phones
 - 🎨 **Modern UI** - Built with Tailwind CSS and Radix UI
 - ⚡ **Fast builds** - Turborepo caching for instant rebuilds
 - 🔄 **Monorepo architecture** - Shared code and configs
@@ -57,7 +57,6 @@ This Turborepo includes the following apps and packages:
 ### Prerequisites
 
 - Node.js 24 (run `nvm use` to match `.nvmrc`) and npm
-- A free NASA API key from [https://api.nasa.gov/](https://api.nasa.gov/)
 
 ### Installation
 
@@ -80,11 +79,7 @@ npm install
 cp apps/web/.env.example apps/web/.env
 ```
 
-4. Add your NASA API key to `apps/web/.env`:
-
-```env
-VITE_NASA_API_KEY=your_nasa_api_key_here
-```
+4. Set the PostHog values in `apps/web/.env`. The page doesn't start without them, but any value works in development, where analytics are off. Asteroid data needs no key.
 
 ### Development
 
@@ -146,18 +141,7 @@ neo-dashboard/
 
 ### Render
 
-This project is configured for deployment on Render using the included [render.yaml](./render.yaml) file.
-
-**Web App (Static Site)**:
-
-- Build Command: `npm install && npm run build:web`
-- Publish Directory: `apps/web/dist`
-- Environment Variable: `VITE_NASA_API_KEY`
-
-You can deploy using:
-
-1. Render Dashboard - Connect your repo and Render will auto-detect the render.yaml
-2. Render Blueprint - Use the render.yaml directly
+The live site is still an older version on Render, and isn't updated any more. The current code will run on the Cloudflare Worker, which will serve the page and its API together. Render was set up with the included [render.yaml](./render.yaml) file.
 
 ## Benefits of Turborepo
 
@@ -181,7 +165,7 @@ The project emphasizes comprehensive testing of business-critical code, with str
 
 - ✅ 100% coverage on business-critical data transformation logic
 - ✅ Comprehensive unit tests for column definitions, stats cards, and footer
-- ✅ Test fixtures with realistic NASA API data
+- ✅ Page tests that use the API response produced by the Worker's tests
 - ✅ Mock Service Worker (MSW) for API testing
 - 🔄 Integration and E2E tests in progress
 
@@ -201,6 +185,6 @@ MIT
 
 ## Acknowledgments
 
-- NASA NeoWs API for providing asteroid data
+- NASA's Jet Propulsion Laboratory (JPL) for providing asteroid data
 - [Turborepo](https://turbo.build/) for monorepo tooling
 - [shadcn/ui](https://ui.shadcn.com/) for beautiful UI components

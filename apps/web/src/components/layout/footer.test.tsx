@@ -5,10 +5,8 @@ import { Footer } from "./footer";
 
 // Mock PostHog
 const mockPostHogCapture = vi.fn();
-vi.mock("posthog-js/react", () => ({
-  usePostHog: () => ({
-    capture: mockPostHogCapture,
-  }),
+vi.mock("posthog-js", () => ({
+  default: { capture: (...args: unknown[]) => mockPostHogCapture(...args) },
 }));
 
 // Mock useLocation from react-router
@@ -31,7 +29,7 @@ describe("Footer", () => {
     vi.useRealTimers();
   });
 
-  const renderFooter = (pathname = "/") => {
+  const renderFooter = (pathname = "/nope") => {
     mockUseLocation.mockReturnValue({ pathname });
     return render(
       <BrowserRouter>
@@ -53,7 +51,7 @@ describe("Footer", () => {
     it("should render NASA data attribution", () => {
       renderFooter();
 
-      expect(screen.getByText(/Data provided by NASA's NeoWs API/i)).toBeInTheDocument();
+      expect(screen.getByText(/Data provided by NASA's Jet Propulsion Laboratory/i)).toBeInTheDocument();
     });
 
     it("should render personal website link with correct href", () => {
@@ -92,81 +90,31 @@ describe("Footer", () => {
     });
   });
 
-  describe("Navigation Links - Dashboard Page", () => {
-    it("should show 'Understanding Alerts' link when on dashboard page", () => {
-      renderFooter("/");
+  describe("Navigation Links - Unknown Page", () => {
+    it("should show 'Understanding Alerts' link on an unknown page", () => {
+      renderFooter("/nope");
 
       const link = screen.getByRole("link", { name: /Understanding Alerts/i });
       expect(link).toBeInTheDocument();
       expect(link).toHaveAttribute("href", "/close-approach-info");
     });
 
-    it("should render BookOpen icon on dashboard page", () => {
-      renderFooter("/");
+    it("should render BookOpen icon on an unknown page", () => {
+      renderFooter("/nope");
 
       const link = screen.getByRole("link", { name: /Understanding Alerts/i });
       const icon = link.querySelector("svg");
       expect(icon).toBeInTheDocument();
     });
 
-    it("should not show 'Back to Dashboard' link when on dashboard page", () => {
-      renderFooter("/");
+    it("should not show 'Back to this week' link on an unknown page", () => {
+      renderFooter("/nope");
 
-      expect(screen.queryByRole("link", { name: /Back to Dashboard/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Back to this week/i })).not.toBeInTheDocument();
     });
 
     it("should track PostHog event when 'Understanding Alerts' is clicked", () => {
-      renderFooter("/");
-
-      const link = screen.getByRole("link", { name: /Understanding Alerts/i });
-      fireEvent.click(link);
-
-      expect(mockPostHogCapture).toHaveBeenCalledWith("understanding_alerts_clicked", {
-        source: "footer",
-        from_page: "dashboard",
-      });
-    });
-  });
-
-  describe("Navigation Links - Info Page", () => {
-    it("should show 'Back to Dashboard' link when on info page", () => {
-      renderFooter("/close-approach-info");
-
-      const link = screen.getByRole("link", { name: /Back to Dashboard/i });
-      expect(link).toBeInTheDocument();
-      expect(link).toHaveAttribute("href", "/");
-    });
-
-    it("should render Home icon on info page", () => {
-      renderFooter("/close-approach-info");
-
-      const link = screen.getByRole("link", { name: /Back to Dashboard/i });
-      const icon = link.querySelector("svg");
-      expect(icon).toBeInTheDocument();
-    });
-
-    it("should not show 'Understanding Alerts' link when on info page", () => {
-      renderFooter("/close-approach-info");
-
-      expect(screen.queryByRole("link", { name: /Understanding Alerts/i })).not.toBeInTheDocument();
-    });
-
-    it("should track PostHog event when 'Back to Dashboard' is clicked", () => {
-      renderFooter("/close-approach-info");
-
-      const link = screen.getByRole("link", { name: /Back to Dashboard/i });
-      fireEvent.click(link);
-
-      expect(mockPostHogCapture).toHaveBeenCalledWith("back_to_dashboard_clicked", {
-        source: "footer",
-        from_page: "close_approach_info",
-      });
-    });
-  });
-
-  describe("Navigation Links - Unknown Page", () => {
-    it("should track 'Understanding Alerts' clicks as coming from the not-found page", () => {
-      renderFooter("/asteroids/2019-ok");
+      renderFooter("/nope");
 
       const link = screen.getByRole("link", { name: /Understanding Alerts/i });
       fireEvent.click(link);
@@ -178,9 +126,45 @@ describe("Footer", () => {
     });
   });
 
+  describe("Navigation Links - Info Page", () => {
+    it("should show 'Back to this week' link when on info page", () => {
+      renderFooter("/close-approach-info");
+
+      const link = screen.getByRole("link", { name: /Back to this week/i });
+      expect(link).toBeInTheDocument();
+      expect(link).toHaveAttribute("href", "/");
+    });
+
+    it("should render Home icon on info page", () => {
+      renderFooter("/close-approach-info");
+
+      const link = screen.getByRole("link", { name: /Back to this week/i });
+      const icon = link.querySelector("svg");
+      expect(icon).toBeInTheDocument();
+    });
+
+    it("should not show 'Understanding Alerts' link when on info page", () => {
+      renderFooter("/close-approach-info");
+
+      expect(screen.queryByRole("link", { name: /Understanding Alerts/i })).not.toBeInTheDocument();
+    });
+
+    it("should track PostHog event when 'Back to this week' is clicked", () => {
+      renderFooter("/close-approach-info");
+
+      const link = screen.getByRole("link", { name: /Back to this week/i });
+      fireEvent.click(link);
+
+      expect(mockPostHogCapture).toHaveBeenCalledWith("back_to_dashboard_clicked", {
+        source: "footer",
+        from_page: "close_approach_info",
+      });
+    });
+  });
+
   describe("Responsive Layout", () => {
     it("should render navigation section with proper styling", () => {
-      renderFooter("/");
+      renderFooter("/nope");
 
       const navSection = screen.getByRole("link", { name: /Understanding Alerts/i }).parentElement;
       expect(navSection).toHaveClass("border-b", "border-border");
