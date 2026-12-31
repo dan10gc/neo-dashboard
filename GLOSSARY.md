@@ -43,3 +43,11 @@ Every object with a pass inside the **tracking window**, including passes that h
 
 **Upcoming**:
 A **tracked** object whose pass has not happened yet.
+
+**Calculated position**:
+Where JPL works out an object is at a given time, from its measured orbit. It is not an observation made at that moment.
+_Avoid_: Live position, real-time position, predicted position
+
+**Uncertain path**:
+A path JPL can't place precisely: its 3-sigma position uncertainty is over 1 **LD**, or over 10% of the **miss distance**, at some point in the **tracking window**, or JPL gives no uncertainty. It describes how well the orbit is known, not a risk.
+_Avoid_: Inaccurate, unknown orbit

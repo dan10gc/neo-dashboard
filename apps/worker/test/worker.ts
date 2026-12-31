@@ -34,6 +34,13 @@ export async function getWeek(): Promise<CloseApproaches> {
   return response.json();
 }
 
+export async function getPass(designation: string) {
+  const { passes } = await getWeek();
+  const pass = passes.find((p) => p.designation === designation);
+  if (!pass) throw new Error(`${designation} is not in the week`);
+  return pass;
+}
+
 export async function clearSavedWeek() {
   const { keys } = await savedWeek.list();
   await Promise.all(keys.map(({ name }) => savedWeek.delete(name)));

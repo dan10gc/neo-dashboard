@@ -65,6 +65,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 - **apps/web**: React 19 + Vite SPA with NASA NEO data visualization
 - **apps/worker**: Cloudflare Worker that serves the built site and `GET /api/close-approaches`, and gets the data from JPL every hour
 - **packages/api-contract**: The API's response as a Zod schema, the types inferred from it, and one saved response, for the Worker and the page. The page may only use `import type` from this package, so Zod stays out of its bundle
+- **packages/orbit-math**: The curve through a path's points. The Worker drops points the curve doesn't need, so the page must draw paths with the same `positionAt`
 - **packages/typescript-config**: Shared TS configs (base.json, react.json)
 - **packages/eslint-config**: Shared ESLint configuration
 
