@@ -135,6 +135,21 @@ describe("Command center: the data's age", () => {
     });
   });
 
+  it("wraps the age on the narrowest phones when the font is wide", async () => {
+    await page.viewport(320, 640);
+    const { container } = renderApp("/", NEXT_DAY);
+    container.style.letterSpacing = "1px";
+    await findPassesButton();
+
+    const status = within(header()).getByText("Delayed · updated 14h ago");
+    expect(document.documentElement.scrollWidth).toBe(320);
+    expect(box(header()).height).toBe(56);
+    expect(box(status).bottom).toBeLessThanOrEqual(box(header()).bottom);
+    expect(
+      box(screen.getByRole("heading", { level: 1 })).top
+    ).toBeGreaterThanOrEqual(0);
+  });
+
   it("announces the notice when the week arrives", async () => {
     const { handler, respond } = pendingCloseApproaches(savedWeek);
     worker.use(handler);

@@ -31,13 +31,13 @@ export const CommandCenterHeader = ({
       aria-hidden
       className="size-6 shrink-0 text-bracket max-[22.5rem]:hidden"
     />
-    {/* On phones the data's age is under the title */}
+    {/* On phones the data's age is under the title, and wraps if it has to */}
     <div className="wide:contents">
       <h1 className="font-mono text-base font-bold tracking-widest whitespace-nowrap uppercase max-wide:leading-5">
         NEO Monitor
       </h1>
       {dataAge && (
-        <p className="text-xs max-[22.5rem]:text-[11px] whitespace-nowrap text-muted-foreground wide:order-1 wide:ml-auto wide:font-mono">
+        <p className="text-xs text-muted-foreground max-wide:leading-tight max-[22.5rem]:text-[11px] wide:whitespace-nowrap wide:order-1 wide:ml-auto wide:font-mono">
           {dataAge}
         </p>
       )}
