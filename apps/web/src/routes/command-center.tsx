@@ -18,7 +18,7 @@ import { assessCloseApproaches } from "@/lib/transformers";
 export function CommandCenterRoute() {
   const { data, isLoading } = useCloseApproachesQuery();
   const isWide = useMediaQuery(WIDE_QUERY);
-  const { panel, toggle, close } = usePanel();
+  const { panel, toggle, close, openAsteroid } = usePanel();
   const passesButtonRef = useRef<HTMLButtonElement>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -30,7 +30,7 @@ export function CommandCenterRoute() {
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <CommandCenterHeader
         trackedCount={data?.passes.length}
-        openPanel={panel}
+        openPanel={panel?.name}
         onTogglePanel={toggle}
         passesButtonRef={passesButtonRef}
         aboutButtonRef={aboutButtonRef}
@@ -69,8 +69,9 @@ export function CommandCenterRoute() {
           week={data}
           isWide={isWide}
           onClose={close}
+          onOpenAsteroid={openAsteroid}
           onReturnFocus={(closed) =>
-            (closed === "passes" ? passesButtonRef : aboutButtonRef).current?.focus()
+            (closed === "about" ? aboutButtonRef : passesButtonRef).current?.focus()
           }
         />
       </main>

@@ -1,6 +1,13 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { XIcon } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { ChevronDown, ChevronUp, XIcon } from "lucide-react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -11,6 +18,16 @@ interface PanelProps {
   /** A drawer on the right on desktop, or a sheet over the page */
   isWide: boolean;
   title: string;
+  /** What the title is about, such as an asteroid's name. Only read aloud */
+  subject?: string;
+  /** Buttons in the title bar, before Close */
+  actions?: ReactNode;
+  /** The sheet opens at half height, and can be pulled up to full */
+  opensAtHalfHeight?: boolean;
+  /** Changes with the content, so that new content starts at the top */
+  contentKey?: string;
+  /** The element that scrolls */
+  scrollRef?: Ref<HTMLDivElement>;
   onClose: () => void;
   /** Called when the panel has closed and the focus was inside it */
   onReturnFocus?: () => void;
@@ -19,7 +36,8 @@ interface PanelProps {
 
 /**
  * Shows one thing over the scene. The drawer leaves the rest of the page usable,
- * so clicking outside doesn't close it. The sheet covers the page.
+ * so clicking outside doesn't close it. The sheet covers the page, and dims it
+ * unless it's at half height.
  *
  * The drawer fills the height of its nearest positioned parent.
  */
@@ -43,6 +61,8 @@ export function Panel({ isOpen, isWide, ...content }: PanelProps) {
 
 type ContentProps = Omit<PanelProps, "isOpen" | "isWide">;
 
+const FULL_HEIGHT = "100dvh - 1.5rem";
+
 const contentClass =
   "flex flex-col border-border bg-card shadow-lg outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:duration-200 data-[state=open]:duration-300";
 
@@ -56,7 +76,15 @@ const focusProps = (onReturnFocus: ContentProps["onReturnFocus"]) => ({
   },
 });
 
-function Drawer({ title, onReturnFocus, children }: ContentProps) {
+function Drawer({
+  title,
+  subject,
+  actions,
+  contentKey,
+  scrollRef,
+  onReturnFocus,
+  children,
+}: ContentProps) {
   return (
     <Dialog.Content
       aria-describedby={undefined}
@@ -68,10 +96,15 @@ function Drawer({ title, onReturnFocus, children }: ContentProps) {
       )}
     >
       <div className="flex shrink-0 items-center border-b border-border py-2 pr-2 pl-6">
-        <Title key={title}>{title}</Title>
+        <Title key={title} subject={subject}>
+          {title}
+        </Title>
+        {actions}
         <CloseButton />
       </div>
-      <Body>{children}</Body>
+      <Body key={contentKey} ref={scrollRef}>
+        {children}
+      </Body>
     </Dialog.Content>
   );
 }
@@ -79,25 +112,59 @@ function Drawer({ title, onReturnFocus, children }: ContentProps) {
 function Sheet({
   isOpen,
   title,
+  subject,
+  actions,
+  opensAtHalfHeight = false,
+  contentKey,
+  scrollRef,
   onClose,
   onReturnFocus,
   children,
 }: ContentProps & Pick<PanelProps, "isOpen">) {
-  const { barProps, offset, isDragging } = useSheetDrag({ isOpen, onClose });
+  const [isExpanded, setIsExpanded] = useState(false);
+  const isHalfHeight = opensAtHalfHeight && !isExpanded;
+
+  // Back to half height each time it opens, or when it had other content
+  const [previous, setPrevious] = useState({ isOpen, opensAtHalfHeight });
+  if (
+    previous.isOpen !== isOpen ||
+    previous.opensAtHalfHeight !== opensAtHalfHeight
+  ) {
+    setPrevious({ isOpen, opensAtHalfHeight });
+    if (isOpen) setIsExpanded(false);
+  }
+
+  const { barProps, offset, isDragging } = useSheetDrag({
+    isOpen,
+    isHalfHeight,
+    canResize: opensAtHalfHeight,
+    onResize: (height) => setIsExpanded(height === "full"),
+    onClose,
+  });
 
   return (
     // The portal must hold the overlay and content themselves, not a component
     // around them, or Radix removes them before they have slid away
     <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 duration-300 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <Dialog.Overlay
+        data-testid="sheet-backdrop"
+        className={cn(
+          "fixed inset-0 z-50 transition-colors duration-300 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          isHalfHeight ? "bg-black/0" : "bg-black/80"
+        )}
+      />
       <Dialog.Content
         aria-describedby={undefined}
         {...focusProps(onReturnFocus)}
-        style={{ transform: offset ? `translateY(${offset}px)` : undefined }}
+        style={{
+          // Pulled up it grows, and pulled down it moves
+          height: `calc(${isHalfHeight ? "50dvh" : FULL_HEIGHT} + ${Math.max(0, -offset)}px)`,
+          transform: offset > 0 ? `translateY(${offset}px)` : undefined,
+        }}
         className={cn(
           contentClass,
-          "fixed inset-x-0 bottom-0 z-50 mx-auto h-[calc(100dvh-1.5rem)] max-w-[640px] rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-          !isDragging && "transition-transform"
+          "fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[calc(100dvh-1.5rem)] max-w-[640px] rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          !isDragging && "transition-[height,transform]"
         )}
       >
         <div
@@ -107,18 +174,35 @@ function Sheet({
         >
           <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-input" />
           <div className="flex items-center py-1 pr-2 pl-4">
-            <Title key={title}>{title}</Title>
+            <Title key={title} subject={subject}>
+              {title}
+            </Title>
+            {opensAtHalfHeight && (
+              <PanelBarButton
+                aria-label={isExpanded ? "Shrink" : "Expand"}
+                onClick={() => setIsExpanded(!isExpanded)}
+              >
+                {isExpanded ? (
+                  <ChevronDown aria-hidden className="size-5" />
+                ) : (
+                  <ChevronUp aria-hidden className="size-5" />
+                )}
+              </PanelBarButton>
+            )}
+            {actions}
             <CloseButton />
           </div>
         </div>
-        <Body>{children}</Body>
+        <Body key={contentKey} ref={scrollRef}>
+          {children}
+        </Body>
       </Dialog.Content>
     </Dialog.Portal>
   );
 }
 
 /** Takes the focus when a panel opens, or when another one takes its place */
-function Title({ children }: { children: string }) {
+function Title({ subject, children }: { subject?: string; children: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
 
@@ -129,29 +213,53 @@ function Title({ children }: { children: string }) {
       className="section-title flex-1 outline-none"
     >
       {children}
+      {/* The focus stays on a button that changes it, so it's announced */}
+      {subject && (
+        <span aria-live="polite" className="sr-only">
+          {" "}
+          {subject}
+        </span>
+      )}
     </Dialog.Title>
   );
 }
 
 function CloseButton() {
   return (
-    <Dialog.Close className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50">
-      <XIcon aria-hidden className="size-5" />
-      <span className="sr-only">Close</span>
+    <Dialog.Close asChild>
+      <PanelBarButton aria-label="Close">
+        <XIcon aria-hidden className="size-5" />
+      </PanelBarButton>
     </Dialog.Close>
   );
 }
 
+/** An icon in the title bar. It needs an `aria-label` */
+export function PanelBarButton({
+  className,
+  ...props
+}: ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-disabled:cursor-default aria-disabled:text-muted-foreground/40",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
 /** The only part of the page that scrolls. It can be focused, to scroll by keyboard */
-function Body({ children }: { children: ReactNode }) {
+function Body(props: Pick<ComponentProps<"div">, "ref" | "children">) {
   return (
     <div
+      {...props}
       role="group"
       aria-label="Content"
       tabIndex={0}
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset wide:px-6"
-    >
-      {children}
-    </div>
+    />
   );
 }

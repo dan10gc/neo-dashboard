@@ -1,9 +1,23 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { savedWeek } from "@/test/fixtures/saved-week";
 
 import { CommandCenterPanel } from "./command-center-panel";
+
+const PASSES = { name: "passes", step: "list" } as const;
+const ABOUT = { name: "about", step: "about" } as const;
+const asteroid = (designation: string) =>
+  ({ name: "asteroid", designation, step: designation }) as const;
+
+/** Checks the content, not the loading text or a half-open panel */
+const waitUntilReady = async () => {
+  const panel = await screen.findByRole("dialog");
+  await waitFor(() => {
+    if (panel.textContent?.includes("Loading…")) throw new Error("Loading");
+    if (panel.getAnimations().length) throw new Error("Moving");
+  });
+};
 
 const meta = {
   title: "Features/Command Center/Panel",
@@ -14,7 +28,12 @@ const meta = {
     // Each opens over the page, so the docs need a frame for each
     docs: { story: { inline: false, height: "700px" } },
   },
-  args: { onClose: () => {}, onReturnFocus: () => {}, week: savedWeek },
+  args: {
+    onClose: () => {},
+    onOpenAsteroid: () => {},
+    onReturnFocus: () => {},
+    week: savedWeek,
+  },
   decorators: [
     (Story) => (
       <main className="relative h-dvh overflow-clip bg-background">
@@ -22,36 +41,72 @@ const meta = {
       </main>
     ),
   ],
-  // Checks the content, not the loading text or a half-open panel
-  play: async () => {
-    const panel = await screen.findByRole("dialog");
-    await waitFor(() => {
-      if (panel.textContent?.includes("Loading…")) throw new Error("Loading");
-      if (panel.getAnimations().length) throw new Error("Moving");
-    });
-  },
+  play: waitUntilReady,
 } satisfies Meta<typeof CommandCenterPanel>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const AllPassesDrawer: Story = {
-  args: { panel: "passes", isWide: true },
+  args: { panel: PASSES, isWide: true },
 };
 
 export const AllPassesSheet: Story = {
-  args: { panel: "passes", isWide: false },
+  args: { panel: PASSES, isWide: false },
 };
 
 export const AllPassesEmpty: Story = {
-  args: { panel: "passes", isWide: true, week: { ...savedWeek, passes: [] } },
+  args: { panel: PASSES, isWide: true, week: { ...savedWeek, passes: [] } },
 };
 
-export const AboutDrawer: Story = { args: { panel: "about", isWide: true } };
+export const AboutDrawer: Story = { args: { panel: ABOUT, isWide: true } };
 
-export const AboutSheet: Story = { args: { panel: "about", isWide: false } };
+export const AboutSheet: Story = { args: { panel: ABOUT, isWide: false } };
 
 /** The week couldn't load, so there is no age */
 export const AboutWithoutData: Story = {
-  args: { panel: "about", isWide: true, week: undefined },
+  args: { panel: ABOUT, isWide: true, week: undefined },
+};
+
+export const AsteroidDrawer: Story = {
+  args: { panel: asteroid("2026 YP"), isWide: true },
+};
+
+/** Half height, with the page behind it in view */
+export const AsteroidSheet: Story = {
+  args: { panel: asteroid("2026 YP"), isWide: false },
+};
+
+/** Full height dims the page */
+export const AsteroidSheetExpanded: Story = {
+  args: { panel: asteroid("2026 YP"), isWide: false },
+  play: async ({ userEvent }) => {
+    await waitUntilReady();
+    await userEvent.click(screen.getByRole("button", { name: "Expand" }));
+    const panel = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(panel.getBoundingClientRect().height).toBeCloseTo(
+        window.innerHeight - 24,
+        0
+      )
+    );
+  },
+};
+
+/** The first pass of the week has none before it */
+export const AsteroidFirstOfTheWeek: Story = {
+  args: {
+    panel: asteroid("2026 YR1"),
+    isWide: true,
+    onOpenAsteroid: fn(),
+  },
+  play: async ({ args, userEvent }) => {
+    await waitUntilReady();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Previous asteroid" })
+    );
+    await expect(args.onOpenAsteroid).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Next asteroid" }));
+    await expect(args.onOpenAsteroid).toHaveBeenCalledWith("2026 YE1");
+  },
 };

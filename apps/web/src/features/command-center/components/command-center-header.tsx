@@ -8,8 +8,8 @@ import type { PanelName } from "../hooks/use-panel";
 interface CommandCenterHeaderProps {
   /** `undefined` until the week has loaded */
   trackedCount: number | undefined;
-  openPanel: PanelName | null;
-  onTogglePanel: (panel: PanelName) => void;
+  openPanel: PanelName | undefined;
+  onTogglePanel: (panel: "passes" | "about") => void;
   passesButtonRef: RefObject<HTMLButtonElement | null>;
   aboutButtonRef: RefObject<HTMLButtonElement | null>;
 }

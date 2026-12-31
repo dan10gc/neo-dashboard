@@ -16,25 +16,17 @@ import {
   failingCloseApproaches,
   pendingCloseApproaches,
 } from "@/test/mocks/close-approaches";
+import {
+  box,
+  expectNoPanel,
+  findPanel,
+  findPassesButton,
+  openPasses,
+  settled,
+} from "@/test/panels";
 
-const findPassesButton = () =>
-  screen.findByRole("button", { name: "All passes · 34" });
 const aboutButton = () => screen.getByRole("button", { name: "About" });
-const findPanel = (name: string) => screen.findByRole("dialog", { name });
-const expectNoPanel = () =>
-  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-const box = (element: Element) => element.getBoundingClientRect();
-/** Waits until a panel has finished sliding */
-const settled = (element: Element) =>
-  waitFor(() => expect(element.getAnimations()).toEqual([]));
 
-const openPasses = async () => {
-  await userEvent.click(await findPassesButton());
-  const panel = await findPanel("All passes");
-  await within(panel).findAllByRole("listitem");
-  await settled(panel);
-  return panel;
-};
 const openAbout = async () => {
   await userEvent.click(aboutButton());
   const panel = await findPanel("About");
