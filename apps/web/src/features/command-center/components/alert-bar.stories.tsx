@@ -41,6 +41,10 @@ export const NoPhas: Story = {
   },
 };
 
+export const NoPhasInAnEarlierWeek: Story = {
+  args: { ...NoPhas.args, earlierDates: "Dec 26 – Jan 1" },
+};
+
 export const Open: Story = {
   ...Tracked,
   play: async ({ canvasElement }) => {

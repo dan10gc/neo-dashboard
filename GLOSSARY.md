@@ -35,8 +35,12 @@ The 0–10 scale astronomers use to rate an object's impact risk. NEO Monitor do
 The Moon's average distance from Earth, about 384,400 km or 0.00257 AU. Used as a unit for **miss distance**.
 
 **Tracking window**:
-The 7 UTC calendar days NEO Monitor covers, starting with today's UTC date. "This week" in the interface means the tracking window, not a calendar week.
+The 7 UTC calendar days NEO Monitor covers, starting with today's UTC date. "This week" in the interface means the tracking window, not a calendar week. During an outage the page can show an earlier window, always with its real dates.
 _Avoid_: Date range
+
+**Delayed**:
+Data last checked successfully with JPL 3 or more hours ago. It describes the data's age, not whether the passes shown are correct.
+_Avoid_: Live, offline, stale (in the interface)
 
 **Tracked**:
 Every object with a pass inside the **tracking window** and within 0.2 AU (about 78 **LD**) of Earth, including passes that have already happened. Farther passes are left out because JPL's list is incomplete beyond that distance. Also the name of **alert level** 2, which is unrelated.

@@ -37,7 +37,13 @@ async function enableMocking() {
     return;
   }
 
-  const { worker } = await import("./test/mocks/browser");
+  const [{ worker }, { closeApproaches }, { exampleWeek }] = await Promise.all([
+    import("./test/mocks/browser"),
+    import("./test/mocks/close-approaches"),
+    import("@neo-monitor/api-contract/example-week"),
+  ]);
+  // With its own dates, the saved week would be over
+  worker.use(closeApproaches(exampleWeek(new Date())));
 
   return worker.start();
 }

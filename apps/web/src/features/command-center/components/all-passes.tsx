@@ -1,19 +1,29 @@
 import type { CloseApproaches } from "@neo-monitor/api-contract";
 
 import { Badge } from "@/components/ui/badge";
-import { DATE_WITH_WEEKDAY, formatUtcDate, formatUtcTime } from "@/lib/dates";
+import {
+  DATE_WITH_WEEKDAY,
+  describePeriod,
+  formatUtcDate,
+  formatUtcTime,
+} from "@/lib/dates";
 import { type ListedPass, groupPassesByDay } from "@/lib/transformers";
 import { formatAu } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
 const CHIP = "rounded-[3px] font-mono font-semibold tracking-wider uppercase";
 
+interface AllPassesProps extends Pick<CloseApproaches, "passes"> {
+  /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
+  earlierDates?: string;
+}
+
 /** Every tracked pass of the week, including those that have already happened */
-export function AllPasses({ passes }: Pick<CloseApproaches, "passes">) {
+export function AllPasses({ passes, earlierDates }: AllPassesProps) {
   if (passes.length === 0) {
     return (
       <p className="pt-6 text-muted-foreground">
-        No tracked asteroids pass Earth this week.
+        No tracked asteroids pass Earth {describePeriod(earlierDates)}.
       </p>
     );
   }
@@ -25,14 +35,23 @@ export function AllPasses({ passes }: Pick<CloseApproaches, "passes">) {
       </h3>
       <ul className="divide-y divide-border">
         {day.passes.map((pass) => (
-          <PassRow key={pass.designation} pass={pass} />
+          <PassRow
+            key={pass.designation}
+            pass={pass}
+            closestLabel={earlierDates ? "Closest" : "Closest this week"}
+          />
         ))}
       </ul>
     </section>
   ));
 }
 
-function PassRow({ pass }: { pass: ListedPass }) {
+interface PassRowProps {
+  pass: ListedPass;
+  closestLabel: string;
+}
+
+function PassRow({ pass, closestLabel }: PassRowProps) {
   return (
     <li className="flex items-start justify-between gap-4 py-3">
       <div className="min-w-0">
@@ -44,7 +63,7 @@ function PassRow({ pass }: { pass: ListedPass }) {
               variant="outline"
               className={cn(CHIP, "border-foreground/50 bg-foreground/10")}
             >
-              Closest this week
+              {closestLabel}
             </Badge>
           )}
         </p>{" "}

@@ -63,7 +63,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 - **apps/web**: React 19 + Vite SPA. The page at `/` is the command center
 - **apps/worker**: Cloudflare Worker that serves the built site and `GET /api/close-approaches`, and gets the data from JPL every hour
-- **packages/api-contract**: The API's response as a Zod schema, the types inferred from it, and one saved response, for the Worker and the page. The page may only use `import type` from this package, so Zod stays out of its bundle
+- **packages/api-contract**: The API's response as a Zod schema, the types inferred from it, and one saved response, for the Worker and the page. The page may only use `import type` from this package, so Zod stays out of its bundle. `example-week` moves the saved response to the current week, for `npm run dev` and `dev:mock`
 - **packages/orbit-math**: The curve through a path's points. The Worker drops points the curve doesn't need, so the page must draw paths with the same `positionAt`
 - **packages/typescript-config**: Shared TS configs (base.json, react.json)
 - **packages/eslint-config**: Shared ESLint configuration
@@ -81,6 +81,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 
 2. **Data Flow**:
    - `useCloseApproachesQuery` (in `src/hooks/`) gets the week from our own `GET /api/close-approaches`. The page calls nothing else for data
+   - `useWeek` (in `command-center/hooks/`) decides what the page shows: the week, its age, an earlier week's dates, or "Asteroid data isn't available". Use its `week`, which is empty once the saved week has ended, not the query's data. The age rules are in `src/lib/data-status.ts`
    - TanStack Query handles caching (5 minutes stale time) and refetches every 30 minutes while the page is visible
    - The API sends facts. `assessCloseApproaches` in `src/lib/transformers/` works out the alert level and stats
    - `transformers.ts` still reads the old NeoWs format, for the table, charts and Sky Watch only. Don't use it for the page
@@ -93,6 +94,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - Mock Service Worker (MSW) for API mocking (handlers in `src/test/mocks/`)
    - To test a failed chunk, fail its request with MSW: a `vi.mock` factory that throws doesn't work in browser mode
    - Page tests render the whole app with `renderApp`, on desktop and phone. They use `savedWeek`, the API response that the Worker's tests produce, so change it with `update-saved` and never by hand
+   - `renderApp` sets the clock to the saved week's first day. Pass another time as its second argument. Without a set clock, the page says the saved week has ended
    - Run tests with `npm test` or `npm run test:ui` for Vitest UI
    - Every Storybook story also runs as a test, in `npm test` and in CI. A crash or an accessibility problem fails it (`a11y.test: "error"` in `.storybook/preview.tsx`)
    - Stories cover how each state looks. Component and page tests cover behavior

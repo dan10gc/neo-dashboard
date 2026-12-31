@@ -22,7 +22,7 @@ import {
 } from "@/test/mocks/close-approaches";
 
 const LOADING = "Loading this week's asteroids…";
-const FAILED = "This week's asteroids couldn't load. Reload the page to try again.";
+const FAILED = "Asteroid data isn't available right now";
 
 /** The last widths before and after the layout changes */
 const NARROWEST_DESKTOP = [1100, 800] as const;

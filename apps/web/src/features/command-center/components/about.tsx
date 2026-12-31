@@ -1,19 +1,14 @@
 import type { ReactNode } from "react";
 
-import { useCurrentMinute } from "@/hooks/useNow";
-import { formatAge } from "@/lib/data-status";
-
 import { UnitSwitch } from "./unit-switch";
 
 interface AboutProps {
-  /** When JPL was last checked. Without data there is no age to show */
-  checkedAt?: string;
+  /** Such as "Updated 40m ago". `undefined` without a week to show */
+  dataAge?: string;
 }
 
 /** The units, where the data comes from, and which asteroids it covers */
-export function About({ checkedAt }: AboutProps) {
-  const now = useCurrentMinute();
-
+export function About({ dataAge }: AboutProps) {
   return (
     <>
       <Section title="Units">
@@ -37,11 +32,7 @@ export function About({ checkedAt }: AboutProps) {
           (JPL). Positions are calculated from each asteroid's measured orbit, not
           observed live.
         </p>
-        {checkedAt && (
-          <p className="text-foreground">
-            Updated {formatAge(now - Date.parse(checkedAt))}
-          </p>
-        )}
+        {dataAge && <p className="text-foreground">{dataAge}</p>}
       </Section>
       <Section title="Which asteroids">
         <p>

@@ -20,6 +20,10 @@ const TITLES: Record<PanelName, string> = {
 interface CommandCenterPanelProps {
   panel: PanelName | null;
   week: CloseApproaches | undefined;
+  /** Such as "Updated 40m ago" */
+  dataAge?: string;
+  /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
+  earlierDates?: string;
   isWide: boolean;
   onClose: () => void;
   onReturnFocus: (closed: PanelName) => void;
@@ -29,6 +33,8 @@ interface CommandCenterPanelProps {
 export function CommandCenterPanel({
   panel,
   week,
+  dataAge,
+  earlierDates,
   isWide,
   onClose,
   onReturnFocus,
@@ -54,9 +60,11 @@ export function CommandCenterPanel({
         skeleton={<p className="pt-6 text-muted-foreground">Loading…</p>}
       >
         {shown === "passes" ? (
-          week && <AllPasses passes={week.passes} />
+          week && (
+            <AllPasses passes={week.passes} earlierDates={earlierDates} />
+          )
         ) : (
-          <About checkedAt={week?.checkedAt} />
+          <About dataAge={dataAge} />
         )}
       </LazySection>
     </Panel>
