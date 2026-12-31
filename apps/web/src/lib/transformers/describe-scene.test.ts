@@ -1,16 +1,8 @@
-import type { CloseApproaches } from "@neo-monitor/api-contract";
 import { describe, expect, it } from "vitest";
 
-import { savedWeek } from "@/test/fixtures/saved-week";
+import { savedWeek, weekWithoutPaths } from "@/test/fixtures/saved-week";
 
 import { describeScene } from "./describe-scene";
-
-const withoutPaths = (...designations: string[]): CloseApproaches => ({
-  ...savedWeek,
-  passes: savedWeek.passes.map((pass) =>
-    designations.includes(pass.designation) ? { ...pass, path: null } : pass
-  ),
-});
 
 describe("describeScene", () => {
   it("has every asteroid with a path, as a PHA or Other", () => {
@@ -47,24 +39,24 @@ describe("describeScene", () => {
   });
 
   it("counts the asteroids it can't draw", () => {
-    const one = describeScene(withoutPaths("5693"));
+    const one = describeScene(weekWithoutPaths("5693"));
     expect(one.asteroids).toHaveLength(33);
     expect(one.notDrawn).toBe("1 asteroid not drawn");
 
-    expect(describeScene(withoutPaths("5693", "2026 VX3")).notDrawn).toBe(
+    expect(describeScene(weekWithoutPaths("5693", "2026 VX3")).notDrawn).toBe(
       "2 asteroids not drawn"
     );
   });
 
   it("names the closest when it can't be drawn", () => {
-    expect(describeScene(withoutPaths("2026 YP")).notDrawn).toBe(
+    expect(describeScene(weekWithoutPaths("2026 YP")).notDrawn).toBe(
       "Closest this week, 2026 YP, can't be drawn."
     );
-    expect(describeScene(withoutPaths("2026 YP", "5693")).notDrawn).toBe(
+    expect(describeScene(weekWithoutPaths("2026 YP", "5693")).notDrawn).toBe(
       "Closest this week, 2026 YP, can't be drawn. 1 other asteroid not drawn."
     );
     expect(
-      describeScene(withoutPaths("2026 YP"), "Dec 26 – Jan 1").notDrawn
+      describeScene(weekWithoutPaths("2026 YP"), "Dec 26 – Jan 1").notDrawn
     ).toBe("Closest during Dec 26 – Jan 1, 2026 YP, can't be drawn.");
   });
 });

@@ -24,3 +24,13 @@ export const weekWithClosestPha = (
     pass === closestPha ? { ...pass, ...changes } : pass
   ),
 });
+
+/** The saved week, where some asteroids have no path */
+export const weekWithoutPaths = (
+  ...designations: string[]
+): CloseApproaches => ({
+  ...savedWeek,
+  passes: savedWeek.passes.map((pass) =>
+    designations.includes(pass.designation) ? { ...pass, path: null } : pass
+  ),
+});

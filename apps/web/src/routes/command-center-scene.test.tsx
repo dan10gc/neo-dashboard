@@ -1,4 +1,3 @@
-import type { CloseApproaches } from "@neo-monitor/api-contract";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -10,7 +9,7 @@ import {
   setLanguage,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
-import { savedWeek } from "@/test/fixtures/saved-week";
+import { savedWeek, weekWithoutPaths } from "@/test/fixtures/saved-week";
 import { worker } from "@/test/mocks/browser";
 import { closeApproaches } from "@/test/mocks/close-approaches";
 
@@ -32,13 +31,6 @@ const findDrawnScene = async () => {
   await waitFor(() => expect(drawFrame).toHaveBeenCalled());
   return scene;
 };
-
-const withoutPaths = (...designations: string[]): CloseApproaches => ({
-  ...savedWeek,
-  passes: savedWeek.passes.map((pass) =>
-    designations.includes(pass.designation) ? { ...pass, path: null } : pass
-  ),
-});
 
 describe("Command center scene", () => {
   resetBrowserSettingsAfterEach();
@@ -176,6 +168,21 @@ describe("Command center scene", () => {
       );
     });
 
+    it("doesn't jump after a third finger", async () => {
+      renderApp();
+      const scene = await findDrawnScene();
+
+      fireEvent.pointerDown(scene, pointer(1, 150, 200));
+      fireEvent.pointerDown(scene, pointer(2, 250, 200));
+      fireEvent.pointerDown(scene, pointer(3, 200, 300));
+      fireEvent.pointerMove(scene, pointer(2, 350, 200));
+      fireEvent.pointerUp(scene, pointer(3, 200, 300));
+      // From 200 to 220 apart
+      fireEvent.pointerMove(scene, pointer(2, 370, 200));
+
+      await waitFor(() => expect(lastFrame().zoom).toBeCloseTo(1.1));
+    });
+
     it("zooms by scrolling, and keeps the scroll from the page", async () => {
       renderApp();
       const scene = await findDrawnScene();
@@ -210,14 +217,14 @@ describe("Command center scene", () => {
   });
 
   it("counts the asteroids without a path, and names the closest", async () => {
-    worker.use(closeApproaches(withoutPaths("5693")));
+    worker.use(closeApproaches(weekWithoutPaths("5693")));
     const { unmount } = renderApp();
     await findDrawnScene();
     expect(screen.getByText("1 asteroid not drawn")).toBeVisible();
     expect(lastFrame().markers).toHaveLength(33);
     unmount();
 
-    worker.use(closeApproaches(withoutPaths("2026 YP")));
+    worker.use(closeApproaches(weekWithoutPaths("2026 YP")));
     renderApp();
     expect(
       await screen.findByText("Closest this week, 2026 YP, can't be drawn.")

@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 
 import { type TracedScene, buildFrame } from "./build-frame";
 import { type Camera, START_CAMERA, turn, zoom } from "./camera";
-import { drawFrame } from "./draw-frame";
+import { LABEL_FONT, drawFrame } from "./draw-frame";
 
 /** More is slower, and hard to see */
 const MAX_PIXEL_RATIO = 2;
@@ -78,7 +78,7 @@ export const useSceneCanvas = (
     const observer = new ResizeObserver(drawNow);
     observer.observe(canvas);
     // The labels' font can arrive after the first draw
-    void document.fonts.ready.then(requestDraw);
+    void document.fonts.load(LABEL_FONT).then(requestDraw, () => {});
 
     return () => {
       observer.disconnect();
@@ -118,14 +118,13 @@ export const useSceneCanvas = (
         const last = pointers.get(event.pointerId);
         if (!last) return;
         const next = { x: event.clientX, y: event.clientY };
+        const before = pointers.size === 2 ? spread() : 0;
+        pointers.set(event.pointerId, next);
 
         if (pointers.size === 1) {
           move(turn(camera.current, next.x - last.x, next.y - last.y));
-          pointers.set(event.pointerId, next);
-        } else if (pointers.size === 2) {
-          const before = spread();
-          pointers.set(event.pointerId, next);
-          if (before > 0) move(zoom(camera.current, spread() / before));
+        } else if (before > 0) {
+          move(zoom(camera.current, spread() / before));
         }
       },
       { signal }

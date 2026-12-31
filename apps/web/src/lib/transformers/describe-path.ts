@@ -4,7 +4,7 @@ import { positionAt } from "@neo-monitor/orbit-math";
 import { KM_PER_AU, KM_PER_LD, LUNAR_DISTANCE_AU, formatLd } from "@/lib/units";
 
 const MINUTE_MS = 60_000;
-const MINUTES_PER_DAY = 24 * 60;
+export const MINUTES_PER_DAY = 24 * 60;
 
 /** Up to this far from the Sun's direction, an object is on the side facing it */
 const FACING_SUN_DEGREES = 60;

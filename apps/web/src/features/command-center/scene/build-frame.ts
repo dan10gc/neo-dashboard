@@ -162,6 +162,7 @@ export const buildFrame = (
       }),
     },
     moon: project(toScenePosition(positionAt(content.moon, minute))),
+    // At the edge of the scene. Only its direction is real, not its distance
     sun: project(sun),
     markers: asteroids.map(({ designation, kind, points }) => {
       const position = toScenePosition(positionAt(points, minute));

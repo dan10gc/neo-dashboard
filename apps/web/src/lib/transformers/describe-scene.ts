@@ -7,9 +7,7 @@ import {
   findClosestPass,
   toLunarDistances,
 } from "./calculate-close-approach-alert";
-import { countDays } from "./describe-path";
-
-const MINUTES_PER_DAY = 24 * 60;
+import { MINUTES_PER_DAY, countDays } from "./describe-path";
 
 /** An asteroid to draw. The scene decides how each kind looks */
 export interface SceneAsteroid {

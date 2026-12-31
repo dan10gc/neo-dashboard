@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { describeScene } from "@/lib/transformers";
-import { savedWeek } from "@/test/fixtures/saved-week";
+import { savedWeek, weekWithoutPaths } from "@/test/fixtures/saved-week";
 
 import { SceneArea } from "./scene-area";
 
@@ -48,12 +48,7 @@ export const Phone: Story = {
 /** The closest asteroid of the week has no path */
 export const ClosestNotDrawn: Story = {
   args: {
-    content: describeScene({
-      ...savedWeek,
-      passes: savedWeek.passes.map((pass) =>
-        pass.designation === "2026 YP" ? { ...pass, path: null } : pass
-      ),
-    }),
+    content: describeScene(weekWithoutPaths("2026 YP")),
   },
   play: async ({ canvas }) => {
     await expect(

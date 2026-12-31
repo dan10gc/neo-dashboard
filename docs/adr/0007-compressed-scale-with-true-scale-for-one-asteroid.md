@@ -16,6 +16,7 @@ The cost is that paths look more curved than they are. The scene always says so:
 
 - Calculate a position in km on JPL's curve first, and then scale it. A point between two scaled points isn't on the path.
 - Earth, the Moon and asteroids are drawn much larger than life at both scales, so a marker's size says nothing about an asteroid's size.
+- Earth's disc reaches out to about 0.3 LD, so it can hide an asteroid or a path that is closer than that. The alert, the list and the details still have the pass.
 - The interface says "compressed", not "logarithmic".
 
 Decided in [#159](https://github.com/dan10gc/neo-dashboard/issues/159).

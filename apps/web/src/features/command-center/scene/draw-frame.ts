@@ -2,9 +2,10 @@ import { type Body, type Frame, LABEL_SIZE, type ScreenPoint } from "./build-fra
 
 type Context = CanvasRenderingContext2D;
 
+export const LABEL_FONT = `${LABEL_SIZE}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
 const FULL_CIRCLE = 2 * Math.PI;
 
-/** The theme's colors, as each has one job. See docs/design/DECISIONS.md */
+/** The theme's colors. docs/design/DECISIONS.md says what the scene uses them for */
 const readColors = (canvas: HTMLCanvasElement) => {
   const style = getComputedStyle(canvas);
   const read = (name: string) => style.getPropertyValue(`--${name}`).trim();
@@ -14,7 +15,7 @@ const readColors = (canvas: HTMLCanvasElement) => {
     label: read("subtle"),
     line: read("bracket"),
     ocean: read("border"),
-    land: read("muted-foreground"),
+    moonRing: read("muted-foreground"),
     pha: read("pha"),
     other: read("other"),
   };
@@ -30,7 +31,7 @@ export const drawFrame = (ctx: Context, frame: Frame) => {
     // The Moon's ring stands out, as the others are multiples of it
     const isMoons = lunarDistances === 1;
     drawLine(ctx, points, {
-      color: isMoons ? colors.land : colors.line,
+      color: isMoons ? colors.moonRing : colors.line,
       alpha: isMoons ? 0.45 : 0.6,
       dash: isMoons ? [] : [2, 5],
     });
@@ -150,7 +151,7 @@ const drawLabel = (
   color: string,
   { background }: Colors
 ) => {
-  ctx.font = `${LABEL_SIZE}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
+  ctx.font = LABEL_FONT;
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.lineWidth = 4;
