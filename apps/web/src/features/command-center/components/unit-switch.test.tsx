@@ -16,8 +16,8 @@ const renderSwitch = () =>
 const option = (name: "Metric" | "Imperial") =>
   screen.getByRole("radio", { name });
 
-// It's not on the page until About is. How the page uses the choice is tested
-// in routes/command-center.test.tsx
+// How the page uses the choice is tested in routes/command-center.test.tsx and
+// routes/command-center-panels.test.tsx
 describe("Metric/imperial switch", () => {
   afterEach(() => {
     vi.restoreAllMocks();

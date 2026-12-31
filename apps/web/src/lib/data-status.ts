@@ -9,7 +9,8 @@ export interface DataStatus {
   age: string;
 }
 
-const formatAge = (ageMs: number) => {
+/** How long ago something was, e.g. "2m ago" */
+export const formatAge = (ageMs: number) => {
   if (ageMs < MINUTE_MS) return "just now";
   if (ageMs < HOUR_MS) return `${Math.floor(ageMs / MINUTE_MS)}m ago`;
   if (ageMs < DAY_MS) return `${Math.floor(ageMs / HOUR_MS)}h ago`;

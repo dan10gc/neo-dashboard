@@ -75,8 +75,8 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 **Key Patterns**:
 
 1. **Feature-based organization** (`src/features/`):
-   - `command-center/` - The page at `/`: header, alert and footer. It fills one screen and doesn't scroll (`docs/adr/0006`). Its desktop layout starts at 1100px: Tailwind's `wide:`, or `WIDE_QUERY` in code
-   - `dashboard/` - The table, both charts and the units switch. Not on the page now, but kept with their tests and stories
+   - `command-center/` - The page at `/`: header, alert, footer, and the All passes and About panels. It fills one screen and doesn't scroll (`docs/adr/0006`). Its desktop layout starts at 1100px: Tailwind's `wide:`, or `WIDE_QUERY` in code. Panels open in `Panel`, a drawer on desktop and a sheet below that. `usePanel` keeps the open one in the history, so Back closes it
+   - `dashboard/` - The table and both charts. Not on the page now, but kept with their tests and stories
    - `sky-watch/` - Which objects are visible from the user's location. Not on the page until the second release
 
 2. **Data Flow**:
@@ -96,7 +96,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - Run tests with `npm test` or `npm run test:ui` for Vitest UI
    - Every Storybook story also runs as a test, in `npm test` and in CI. A crash or an accessibility problem fails it (`a11y.test: "error"` in `.storybook/preview.tsx`)
    - Stories cover how each state looks. Component and page tests cover behavior
-   - The table, both charts, the units switch and Sky Watch are tested by themselves, beside their code. Render the table and charts with `renderSection` from `src/test/section.tsx`, not through the page
+   - The table, both charts and Sky Watch are tested by themselves, beside their code. Render the table and charts with `renderSection` from `src/test/section.tsx`, not through the page
    - `.storybook/preview.tsx` already gives stories a router, a query client and PostHog. Don't add a second router
 
 5. **Analytics**:
