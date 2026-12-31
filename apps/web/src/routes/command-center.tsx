@@ -21,16 +21,16 @@ export function CommandCenterRoute() {
   const { week, dataAge, earlierDates, isLoading, isUnavailable, tryAgain } =
     useWeek();
   const isWide = useMediaQuery(WIDE_QUERY);
-  const { panel, toggle, close } = usePanel();
+  const { panel, toggle, close, openAsteroid } = usePanel();
   const passesButtonRef = useRef<HTMLButtonElement>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
   const tryAgainRef = useRef<HTMLButtonElement>(null);
 
   const assessment = week && assessCloseApproaches(week);
 
-  // Otherwise the list would open again by itself with the next week
+  // Otherwise the list or an asteroid would open again by itself with the next week
   useEffect(() => {
-    if (isUnavailable && panel === "passes") close();
+    if (isUnavailable && panel && panel.name !== "about") close();
   });
 
   return (
@@ -38,7 +38,7 @@ export function CommandCenterRoute() {
       <CommandCenterHeader
         trackedCount={week?.passes.length}
         dataAge={dataAge}
-        openPanel={panel}
+        openPanel={panel?.name ?? null}
         onTogglePanel={toggle}
         passesButtonRef={passesButtonRef}
         aboutButtonRef={aboutButtonRef}
@@ -77,8 +77,9 @@ export function CommandCenterRoute() {
           earlierDates={earlierDates}
           isWide={isWide}
           onClose={close}
+          onOpenAsteroid={openAsteroid}
           onReturnFocus={(closed) => {
-            const opener = closed === "passes" ? passesButtonRef : aboutButtonRef;
+            const opener = closed === "about" ? aboutButtonRef : passesButtonRef;
             // Without data, "All passes" has gone from the header
             (opener.current ?? tryAgainRef.current)?.focus();
           }}

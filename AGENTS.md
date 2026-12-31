@@ -75,7 +75,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 **Key Patterns**:
 
 1. **Feature-based organization** (`src/features/`):
-   - `command-center/` - The page at `/`: header, alert, footer, and the All passes and About panels. It fills one screen and doesn't scroll (`docs/adr/0006`). Its desktop layout starts at 1100px: Tailwind's `wide:`, or `WIDE_QUERY` in code. Panels open in `Panel`, a drawer on desktop and a sheet below that. `usePanel` keeps the open one in the history, so Back closes it
+   - `command-center/` - The page at `/`: header, alert, footer, and the All passes, About and asteroid details panels. It fills one screen and doesn't scroll (`docs/adr/0006`). Its desktop layout starts at 1100px: Tailwind's `wide:`, or `WIDE_QUERY` in code. Panels open in `Panel`, a drawer on desktop and a sheet below that. `usePanel` keeps the open one in the history, so Back closes it, or returns to the list from an asteroid picked there
    - `dashboard/` - The table and both charts. Not on the page now, but kept with their tests and stories
    - `sky-watch/` - Which objects are visible from the user's location. Not on the page until the second release
 
@@ -83,7 +83,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
    - `useCloseApproachesQuery` (in `src/hooks/`) gets the week from our own `GET /api/close-approaches`. The page calls nothing else for data
    - `useWeek` (in `command-center/hooks/`) decides what the page shows: the week, its age, an earlier week's dates, or "Asteroid data isn't available". Use its `week`, which is empty once the saved week has ended, not the query's data. The age rules are in `src/lib/data-status.ts`
    - TanStack Query handles caching (5 minutes stale time) and refetches every 30 minutes while the page is visible
-   - The API sends facts. `assessCloseApproaches` in `src/lib/transformers/` works out the alert level and stats
+   - The API sends facts. `assessCloseApproaches` in `src/lib/transformers/` works out the alert level and stats, and `describePath` puts an asteroid's path into words
    - `transformers.ts` still reads the old NeoWs format, for the table, charts and Sky Watch only. Don't use it for the page
 
 3. **Path Aliasing**: Use `@/` prefix for imports (e.g., `@/components/ui/button`)

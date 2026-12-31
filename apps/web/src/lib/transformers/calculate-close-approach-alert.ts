@@ -1,7 +1,6 @@
 import type { CloseApproaches, Pass, Size } from "@neo-monitor/api-contract";
 
-/** 1 LD in AU, from 384,400 km */
-export const LUNAR_DISTANCE_AU = 384_400 / 149_597_870.7;
+import { LUNAR_DISTANCE_AU } from "@/lib/units";
 
 /**
  * The alert levels, from the closest to the furthest pass. A level applies when

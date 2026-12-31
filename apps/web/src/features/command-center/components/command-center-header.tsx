@@ -3,7 +3,7 @@ import type { ComponentProps, RefObject } from "react";
 
 import { cn } from "@/lib/utils";
 
-import type { PanelName } from "../hooks/use-panel";
+import type { HeaderPanelName, PanelName } from "../hooks/use-panel";
 
 interface CommandCenterHeaderProps {
   /** `undefined` until the week has loaded */
@@ -11,7 +11,7 @@ interface CommandCenterHeaderProps {
   /** Such as "Updated 40m ago". `undefined` without a week to show */
   dataAge: string | undefined;
   openPanel: PanelName | null;
-  onTogglePanel: (panel: PanelName) => void;
+  onTogglePanel: (panel: HeaderPanelName) => void;
   passesButtonRef: RefObject<HTMLButtonElement | null>;
   aboutButtonRef: RefObject<HTMLButtonElement | null>;
 }

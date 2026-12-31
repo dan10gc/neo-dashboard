@@ -189,6 +189,11 @@ describe("Command center: the data's age", () => {
       expect(within(list).getAllByText("Closest")).toHaveLength(1);
       expect(list).not.toHaveTextContent("this week");
 
+      await userEvent.click(within(list).getByRole("button", { name: /^2026 YP / }));
+      const details = await screen.findByRole("dialog", { name: /^Asteroid/ });
+      expect(await within(details).findByText("Closest", { selector: "span" })).toBeVisible();
+      expect(details).not.toHaveTextContent("this week");
+
       await userEvent.click(screen.getByRole("button", { name: "About" }));
       const about = await screen.findByRole("dialog", { name: "About" });
       expect(
@@ -264,6 +269,26 @@ describe("Command center: the data's age", () => {
       await waitFor(() => expect(announced.at(-1)).toBe(UNAVAILABLE));
       expect(announced).toHaveLength(2);
       expect(announced[0]).toMatch(/^Loading/);
+    });
+
+    it("closes an asteroid's details, and the list under them", async () => {
+      useFakeClock();
+      const { goBack } = renderApp("/close-approach-info");
+      await screen.findByText("Understanding Close Approach Alerts");
+      await userEvent.click(
+        screen.getAllByRole("link", { name: "Back to this week" })[0]
+      );
+      await userEvent.click(await findPassesButton());
+      await userEvent.click(await screen.findByRole("button", { name: /^2026 YP / }));
+      await screen.findByRole("dialog", { name: "Asteroid 2026 YP" });
+      worker.use(failingCloseApproaches());
+
+      jumpTo(ENDED);
+
+      await expectUnavailable();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await goBack();
+      await screen.findByText("Understanding Close Approach Alerts");
     });
 
     it("closes the list for good, and leaves About usable", async () => {

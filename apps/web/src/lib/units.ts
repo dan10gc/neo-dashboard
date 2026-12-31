@@ -5,6 +5,11 @@ export const METERS_PER_MILE = 1609.344;
 const METERS_PER_KM = 1000;
 export const KM_PER_MILE = METERS_PER_MILE / METERS_PER_KM;
 
+export const KM_PER_LD = 384_400;
+export const KM_PER_AU = 149_597_870.7;
+/** 1 LD in AU */
+export const LUNAR_DISTANCE_AU = KM_PER_LD / KM_PER_AU;
+
 export const SPEED_UNITS: Record<UnitSystem, string> = {
   metric: "km/s",
   imperial: "mi/s",
@@ -56,4 +61,7 @@ export const formatSpeed = (kmPerSecond: number, system: UnitSystem) =>
   `${convertSpeed(kmPerSecond, system).toFixed(1)} ${SPEED_UNITS[system]}`;
 
 /** Miss distances are the same in both systems */
+export const formatLd = (lunarDistances: number) =>
+  `${lunarDistances.toFixed(1)} LD`;
+
 export const formatAu = (au: number) => `${au.toFixed(4)} AU`;

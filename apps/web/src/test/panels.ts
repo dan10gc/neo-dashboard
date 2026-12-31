@@ -1,0 +1,27 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { expect } from "vitest";
+import { userEvent } from "vitest/browser";
+
+/** For tests of the drawer and sheet at `/`, with the saved week */
+export const findPassesButton = () =>
+  screen.findByRole("button", { name: "All passes · 34" });
+
+export const findPanel = (name: string) =>
+  screen.findByRole("dialog", { name });
+
+export const expectNoPanel = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+/** Waits until a panel has finished sliding */
+export const settled = (element: Element) =>
+  waitFor(() => expect(element.getAnimations()).toEqual([]));
+
+export const openPasses = async () => {
+  await userEvent.click(await findPassesButton());
+  const panel = await findPanel("All passes");
+  await within(panel).findAllByRole("listitem");
+  await settled(panel);
+  return panel;
+};
+
+export const box = (element: Element) => element.getBoundingClientRect();
