@@ -5,12 +5,12 @@ import {
 
 import { passesInWindow } from "./calculations/passes.ts";
 import { trackingWindow } from "./calculations/tracking-window.ts";
-import type { Env } from "./env.ts";
+import type { JplEnv } from "./env.ts";
 import { fetchCloseApproachList } from "./jpl/close-approach-list.ts";
 import { saveWeek } from "./saved-week.ts";
 
 /** Gets the week's passes from JPL and saves them */
-export async function refreshSavedWeek(env: Env): Promise<void> {
+export async function refreshSavedWeek(env: JplEnv): Promise<void> {
   const now = new Date();
   const window = trackingWindow(now);
 

@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", "build/**", ".next/**", "storybook-static/**"]
+      "outputs": ["dist/**", "build/**", ".next/**", "storybook-static/**", ".cloudflare/output/**", ".cloudflare/types/**"]
     },
     "lint": {
       "dependsOn": ["^lint"]

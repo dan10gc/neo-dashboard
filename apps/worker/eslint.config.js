@@ -4,7 +4,7 @@ import importPlugin from "eslint-plugin-import";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist", "coverage", ".wrangler"]),
+  globalIgnores(["dist", "coverage", ".wrangler", ".cloudflare"]),
   {
     files: ["**/*.ts"],
     extends: [js.configs.recommended, tseslint.configs.recommended],
