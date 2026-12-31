@@ -20,13 +20,16 @@ Dan checks the result by eye before the PR is marked ready.
 
 ## How to capture
 
-`apps/web/scripts/pr-screenshots/scenario.mjs` prints a browser script that sets the clock to Dec 26, 2026, answers the app's API requests from the saved response, blocks PostHog and hides the TanStack devtools button. Use it with the normal dev server.
+`apps/web/scripts/pr-screenshots/scenario.mjs` prints a browser script that sets the clock to Dec 26, 2026 (later for the scenarios about old data), answers the app's API requests from the saved response, blocks PostHog and hides the TanStack devtools button. Use it with the normal dev server.
 
 | Scenario | Shows |
 |---|---|
 | `week` | 34 passes, 2 of them PHAs. Alert level 2 |
 | `no-phas` | The same week with no PHAs. Alert level 1 |
 | `level-5` | The same week with a PHA inside the Moon's orbit, which has the longest name |
+| `delayed` | The same week, last checked 4 hours ago |
+| `earlier-week` | The same week a day later, during an outage. It has the notice |
+| `ended` | The page when the saved week has ended |
 | `offline` | The page when the browser has no connection |
 | `failed-request` | The page when the API fails |
 | `loading` | The loading placeholders |

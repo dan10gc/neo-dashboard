@@ -33,6 +33,7 @@ const meta = {
     onOpenAsteroid: () => {},
     onReturnFocus: () => {},
     week: savedWeek,
+    dataAge: "Updated 40m ago",
   },
   decorators: [
     (Story) => (
@@ -59,13 +60,17 @@ export const AllPassesEmpty: Story = {
   args: { panel: PASSES, isWide: true, week: { ...savedWeek, passes: [] } },
 };
 
+export const AllPassesOfAnEarlierWeek: Story = {
+  args: { panel: PASSES, isWide: true, earlierDates: "Dec 26 – Jan 1" },
+};
+
 export const AboutDrawer: Story = { args: { panel: ABOUT, isWide: true } };
 
 export const AboutSheet: Story = { args: { panel: ABOUT, isWide: false } };
 
 /** The week couldn't load, so there is no age */
 export const AboutWithoutData: Story = {
-  args: { panel: ABOUT, isWide: true, week: undefined },
+  args: { panel: ABOUT, isWide: true, week: undefined, dataAge: undefined },
 };
 
 export const AsteroidDrawer: Story = {

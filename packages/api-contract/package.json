@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./saved": "./saved/close-approaches.json"
+    "./saved": "./saved/close-approaches.json",
+    "./example-week": "./saved/example-week.ts"
   },
   "dependencies": {
     "zod": "^4.6.6"

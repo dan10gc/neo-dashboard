@@ -45,11 +45,21 @@ const weekAtLevel5 = {
  */
 const scenarios = {
   week,
+  delayed: week,
+  "earlier-week": week,
+  ended: week,
   "no-phas": weekWithoutPhas,
   "level-5": weekAtLevel5,
   offline: "offline",
   "failed-request": "error",
   loading: "pending",
+};
+
+/** The scenarios that aren't at `NOW` */
+const times = {
+  delayed: Date.parse("2026-12-26T21:00:00Z"),
+  "earlier-week": Date.parse("2026-12-27T07:00:00Z"),
+  ended: Date.parse("2027-01-02T07:00:00Z"),
 };
 
 /** Runs in the page before the app. It can't use anything outside itself. */
@@ -120,5 +130,5 @@ if (!Object.hasOwn(scenarios, name ?? "")) {
   process.exit(1);
 }
 
-const options = JSON.stringify({ now: NOW, answer: scenarios[name] });
+const options = JSON.stringify({ now: times[name] ?? NOW, answer: scenarios[name] });
 console.log(`(${setUpPage})(${options});`);

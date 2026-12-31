@@ -1,7 +1,12 @@
 import type { CloseApproaches } from "@neo-monitor/api-contract";
 import { type RefObject, useEffect, useRef } from "react";
 
-import { DATE_WITH_WEEKDAY, formatUtcDate, formatUtcMinute } from "@/lib/dates";
+import {
+  DATE_WITH_WEEKDAY,
+  describePeriod,
+  formatUtcDate,
+  formatUtcMinute,
+} from "@/lib/dates";
 import { type ListedPass, groupPassesByDay } from "@/lib/transformers";
 import { formatAu, formatLd } from "@/lib/units";
 
@@ -14,6 +19,8 @@ export interface ListPlace {
 }
 
 interface AllPassesProps extends Pick<CloseApproaches, "passes"> {
+  /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
+  earlierDates?: string;
   /** The element that scrolls the list */
   scrollRef: RefObject<HTMLElement | null>;
   /** Where to start, for someone who comes back to the list */
@@ -24,6 +31,7 @@ interface AllPassesProps extends Pick<CloseApproaches, "passes"> {
 /** Every tracked pass of the week, including those that have already happened */
 export function AllPasses({
   passes,
+  earlierDates,
   scrollRef,
   initialPlace,
   onPick,
@@ -39,7 +47,7 @@ export function AllPasses({
   if (passes.length === 0) {
     return (
       <p className="pt-6 text-muted-foreground">
-        No tracked asteroids pass Earth this week.
+        No tracked asteroids pass Earth {describePeriod(earlierDates)}.
       </p>
     );
   }
@@ -59,6 +67,7 @@ export function AllPasses({
                   : undefined
               }
               pass={pass}
+              isThisWeek={!earlierDates}
               onClick={() =>
                 onPick({
                   designation: pass.designation,
@@ -76,10 +85,11 @@ export function AllPasses({
 interface PassRowProps {
   ref?: RefObject<HTMLButtonElement | null>;
   pass: ListedPass;
+  isThisWeek: boolean;
   onClick: () => void;
 }
 
-function PassRow({ ref, pass, onClick }: PassRowProps) {
+function PassRow({ ref, pass, isThisWeek, onClick }: PassRowProps) {
   return (
     <button
       ref={ref}
@@ -93,7 +103,7 @@ function PassRow({ ref, pass, onClick }: PassRowProps) {
             {pass.name}
           </span>{" "}
           <KindBadge isPha={pass.isPha} />{" "}
-          {pass.isClosestThisWeek && <ClosestBadge />}
+          {pass.isClosestThisWeek && <ClosestBadge isThisWeek={isThisWeek} />}
         </span>{" "}
         <time
           dateTime={pass.closestAt}

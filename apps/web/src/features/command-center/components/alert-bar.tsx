@@ -6,6 +6,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { describePeriod } from "@/lib/dates";
 import { levelStyle } from "@/lib/level-style";
 import type { CloseApproachAssessment } from "@/lib/transformers";
 
@@ -14,8 +15,11 @@ import { AlertCard } from "./alert-card";
 /** The alert on one line, for phones and small windows. It opens the full card. */
 export function AlertBar({
   assessment,
+  earlierDates,
 }: {
   assessment: CloseApproachAssessment;
+  /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
+  earlierDates?: string;
 }) {
   const { level, closestPha } = assessment;
 
@@ -39,7 +43,7 @@ export function AlertBar({
               </span>
             </>
           ) : (
-            "no PHAs this week"
+            `no PHAs ${describePeriod(earlierDates)}`
           )}
         </span>
         <ChevronUp aria-hidden className="size-4 shrink-0 text-link" />
@@ -50,9 +54,11 @@ export function AlertBar({
         className="mx-auto flex max-h-[calc(100dvh-1.5rem)] max-w-[640px] flex-col overflow-y-auto"
       >
         <SheetTitle className="section-title pr-8">
-          This week's alert level
+          {earlierDates
+            ? `Alert level for ${earlierDates}`
+            : "This week's alert level"}
         </SheetTitle>
-        <AlertCard assessment={assessment} />
+        <AlertCard assessment={assessment} earlierDates={earlierDates} />
       </SheetContent>
     </Sheet>
   );

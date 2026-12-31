@@ -37,9 +37,9 @@ async function enableMocking() {
     return;
   }
 
-  const { worker } = await import("./test/mocks/browser");
+  const { startMockApi } = await import("./test/mocks/dev");
 
-  return worker.start();
+  return startMockApi();
 }
 
 enableMocking().then(() => {

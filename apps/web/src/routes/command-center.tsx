@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { AlertBar } from "@/features/command-center/components/alert-bar";
 import { AlertCard } from "@/features/command-center/components/alert-card";
@@ -9,70 +9,80 @@ import {
 import { CommandCenterFooter } from "@/features/command-center/components/command-center-footer";
 import { CommandCenterHeader } from "@/features/command-center/components/command-center-header";
 import { CommandCenterPanel } from "@/features/command-center/components/command-center-panel";
+import { DataNotice } from "@/features/command-center/components/data-notice";
+import { SceneMessage } from "@/features/command-center/components/scene-message";
 import { usePanel } from "@/features/command-center/hooks/use-panel";
-import { useCloseApproachesQuery } from "@/hooks/useCloseApproachesQuery";
+import { useWeek } from "@/features/command-center/hooks/use-week";
 import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { assessCloseApproaches } from "@/lib/transformers";
 
 /** The page at `/`. It fills the window and doesn't scroll: see docs/adr/0006. */
 export function CommandCenterRoute() {
-  const { data, isLoading } = useCloseApproachesQuery();
+  const { week, dataAge, earlierDates, isLoading, isUnavailable, tryAgain } =
+    useWeek();
   const isWide = useMediaQuery(WIDE_QUERY);
   const { panel, toggle, close, openAsteroid } = usePanel();
   const passesButtonRef = useRef<HTMLButtonElement>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
+  const tryAgainRef = useRef<HTMLButtonElement>(null);
 
-  const assessment = data && assessCloseApproaches(data);
-  // Without a connection the request waits, so there is no data and no error
-  const hasFailed = !data && !isLoading;
+  const assessment = week && assessCloseApproaches(week);
+
+  // Otherwise the list or an asteroid would open again by itself with the next week
+  useEffect(() => {
+    if (isUnavailable && panel && panel.name !== "about") close();
+  });
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <CommandCenterHeader
-        trackedCount={data?.passes.length}
-        openPanel={panel?.name}
+        trackedCount={week?.passes.length}
+        dataAge={dataAge}
+        openPanel={panel?.name ?? null}
         onTogglePanel={toggle}
         passesButtonRef={passesButtonRef}
         aboutButtonRef={aboutButtonRef}
       />
+      <DataNotice dates={earlierDates} />
       {/* Clipped, so the drawer can slide in without widening the page */}
       <main className="relative isolate flex min-h-0 flex-1 flex-col overflow-clip wide:flex-row">
-        {isWide && !hasFailed && (
+        {isWide && !isUnavailable && (
           // Scrolls by itself in windows too short for the card
           <div className="w-99 shrink-0 overflow-y-auto p-6">
             {assessment ? (
-              <AlertCard assessment={assessment} />
+              <AlertCard assessment={assessment} earlierDates={earlierDates} />
             ) : (
               <AlertCardPlaceholder />
             )}
           </div>
         )}
-        {/* The scene goes here. Always rendered, so screen readers announce
-            the message when it changes */}
-        <div
-          role="status"
-          className="flex min-h-0 flex-1 items-center justify-center p-6 text-center text-balance text-muted-foreground"
-        >
-          {isLoading && "Loading this week's asteroids…"}
-          {hasFailed &&
-            "This week's asteroids couldn't load. Reload the page to try again."}
-        </div>
+        {/* The scene goes here */}
+        <SceneMessage
+          isLoading={isLoading}
+          isUnavailable={isUnavailable}
+          onTryAgain={tryAgain}
+          tryAgainRef={tryAgainRef}
+        />
         {!isWide &&
-          !hasFailed &&
+          !isUnavailable &&
           (assessment ? (
-            <AlertBar assessment={assessment} />
+            <AlertBar assessment={assessment} earlierDates={earlierDates} />
           ) : (
             <AlertBarPlaceholder />
           ))}
         <CommandCenterPanel
           panel={panel}
-          week={data}
+          week={week}
+          dataAge={dataAge}
+          earlierDates={earlierDates}
           isWide={isWide}
           onClose={close}
           onOpenAsteroid={openAsteroid}
-          onReturnFocus={(closed) =>
-            (closed === "about" ? aboutButtonRef : passesButtonRef).current?.focus()
-          }
+          onReturnFocus={(closed) => {
+            const opener = closed === "about" ? aboutButtonRef : passesButtonRef;
+            // Without data, "All passes" has gone from the header
+            (opener.current ?? tryAgainRef.current)?.focus();
+          }}
         />
       </main>
       <CommandCenterFooter />

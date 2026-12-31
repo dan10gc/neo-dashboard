@@ -16,5 +16,10 @@ export const Other: Story = { args: { isPha: false } };
 
 export const Closest: Story = {
   args: { isPha: false },
-  render: () => <ClosestBadge />,
+  render: () => <ClosestBadge isThisWeek />,
+};
+
+export const ClosestOfAnEarlierWeek: Story = {
+  args: { isPha: false },
+  render: () => <ClosestBadge isThisWeek={false} />,
 };

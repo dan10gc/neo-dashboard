@@ -103,10 +103,6 @@ describe("Command center panels", () => {
 
   describe("About", () => {
     it("says where the data comes from, how old it is and what it covers", async () => {
-      vi.useFakeTimers({
-        toFake: ["Date"],
-        now: Date.parse(savedWeek.checkedAt) + 40 * 60_000,
-      });
       renderApp();
       await findPassesButton();
       const panel = await openAbout();
@@ -153,7 +149,7 @@ describe("Command center panels", () => {
     it("opens without an age when the week couldn't load", async () => {
       worker.use(failingCloseApproaches());
       renderApp();
-      await screen.findByText(/couldn't load/);
+      await screen.findByText(/isn't available/);
       const panel = await openAbout();
 
       expect(panel).toHaveTextContent("within 0.2 AU of Earth");

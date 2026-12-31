@@ -44,6 +44,10 @@ const canShow = (panel: OpenPanel, week: CloseApproaches | undefined) => {
 interface CommandCenterPanelProps {
   panel: OpenPanel | null;
   week: CloseApproaches | undefined;
+  /** Such as "Updated 40m ago" */
+  dataAge?: string;
+  /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
+  earlierDates?: string;
   isWide: boolean;
   onClose: () => void;
   onOpenAsteroid: (designation: string) => void;
@@ -54,6 +58,8 @@ interface CommandCenterPanelProps {
 export function CommandCenterPanel({
   panel,
   week,
+  dataAge,
+  earlierDates,
   isWide,
   onClose,
   onOpenAsteroid,
@@ -115,10 +121,11 @@ export function CommandCenterPanel({
         name={PANELS[shown.name].section}
         skeleton={<p className="pt-6 text-muted-foreground">Loading…</p>}
       >
-        {shown.name === "about" && <About checkedAt={week?.checkedAt} />}
+        {shown.name === "about" && <About dataAge={dataAge} />}
         {shown.name === "passes" && week && (
           <AllPasses
             passes={week.passes}
+            earlierDates={earlierDates}
             scrollRef={scrollRef}
             initialPlace={leftList?.step === shown.step ? leftList : undefined}
             onPick={(place) => {
@@ -127,7 +134,9 @@ export function CommandCenterPanel({
             }}
           />
         )}
-        {week && pass && <AsteroidDetails week={week} pass={pass} />}
+        {week && pass && (
+          <AsteroidDetails week={week} pass={pass} earlierDates={earlierDates} />
+        )}
       </LazySection>
     </Panel>
   );

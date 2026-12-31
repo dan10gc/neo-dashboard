@@ -1,5 +1,6 @@
+import { exampleWeek } from "@neo-monitor/api-contract/example-week";
+
 import { type Env, usesJpl } from "./env.ts";
-import { exampleWeek } from "./example-week.ts";
 import { readWeek } from "./saved-week.ts";
 
 /** Answers `GET /api/close-approaches`. It only reads, and never calls JPL */

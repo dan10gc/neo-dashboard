@@ -89,6 +89,10 @@ export const NoPhas: Story = {
   },
 };
 
+export const EarlierWeek: Story = {
+  args: { ...weekAtLevel(2, 20.7), earlierDates: "Dec 26 – Jan 1" },
+};
+
 export const NoObjects: Story = {
   args: {
     assessment: {

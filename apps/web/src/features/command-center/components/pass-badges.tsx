@@ -20,13 +20,14 @@ export function KindBadge({ isPha }: { isPha: boolean }) {
   );
 }
 
-export function ClosestBadge() {
+/** The closest pass of the week shown, which can be an earlier one */
+export function ClosestBadge({ isThisWeek }: { isThisWeek: boolean }) {
   return (
     <Badge
       variant="outline"
       className={cn(CHIP, "border-foreground/50 bg-foreground/10")}
     >
-      Closest this week
+      {isThisWeek ? "Closest this week" : "Closest"}
     </Badge>
   );
 }

@@ -49,6 +49,10 @@ export const formatUtcDateRange = (
   }).formatRange(new Date(start), new Date(end));
 };
 
+/** Names the week in a sentence: its dates when it isn't this week's */
+export const describePeriod = (earlierDates: string | undefined) =>
+  earlierDates ? `during ${earlierDates}` : "this week";
+
 /** Formats a Unix timestamp in ms as a UTC time, e.g. "02:04:12" */
 export const formatUtcTime = (timestamp: number) =>
   new Date(timestamp).toISOString().slice(11, 19);

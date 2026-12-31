@@ -27,10 +27,16 @@ import { WeekCurve } from "./week-curve";
 interface AsteroidDetailsProps {
   week: CloseApproaches;
   pass: Pass;
+  /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
+  earlierDates?: string;
 }
 
 /** Every fact about one asteroid's pass, as text */
-export function AsteroidDetails({ week, pass }: AsteroidDetailsProps) {
+export function AsteroidDetails({
+  week,
+  pass,
+  earlierDates,
+}: AsteroidDetailsProps) {
   const { unitSystem } = useUnitSystem();
   const path = useMemo(() => describePath(week, pass), [week, pass]);
   const isClosest =
@@ -44,7 +50,7 @@ export function AsteroidDetails({ week, pass }: AsteroidDetailsProps) {
         </h3>{" "}
         <p className="flex flex-wrap gap-2">
           <KindBadge isPha={pass.isPha} />{" "}
-          {isClosest && <ClosestBadge />}
+          {isClosest && <ClosestBadge isThisWeek={!earlierDates} />}
         </p>
       </div>
 
