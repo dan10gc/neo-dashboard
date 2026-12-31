@@ -27,7 +27,8 @@ it("offers a reload in the panel when its chunk fails, and the page still works"
   );
 
   await userEvent.click(within(panel).getByRole("button", { name: "Close" }));
-  await userEvent.click(screen.getByRole("button", { name: "About" }));
+  // Out of reach until the panel has slid away
+  await userEvent.click(await screen.findByRole("button", { name: "About" }));
   const about = await screen.findByRole("dialog", { name: "About" });
   expect(await within(about).findByRole("radiogroup")).toBeVisible();
 });

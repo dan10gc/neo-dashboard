@@ -39,10 +39,21 @@ export interface CloseApproachAssessment {
   fastestKmPerSecond: number | undefined;
 }
 
+/** A pass's miss distance in LD, by JPL's best estimate */
+export const toLunarDistances = (pass: Pass) =>
+  pass.missDistanceAu.best / LUNAR_DISTANCE_AU;
+
+/** The pass with the smallest miss distance, or `undefined` without passes */
+export const findClosestPass = (passes: Pass[]) =>
+  passes.reduce<Pass | undefined>(
+    (a, b) => (a && a.missDistanceAu.best <= b.missDistanceAu.best ? a : b),
+    undefined
+  );
+
 const toClosePass = (pass: Pass): ClosePass => ({
   name: pass.fullName,
   size: pass.size,
-  lunarDistances: pass.missDistanceAu.best / LUNAR_DISTANCE_AU,
+  lunarDistances: toLunarDistances(pass),
   time: Date.parse(pass.closestAt),
 });
 
@@ -54,12 +65,9 @@ const toClosePass = (pass: Pass): ClosePass => ({
 export const assessCloseApproaches = ({
   passes,
 }: Pick<CloseApproaches, "passes">): CloseApproachAssessment => {
-  const closestFirst = [...passes].sort(
-    (a, b) => a.missDistanceAu.best - b.missDistanceAu.best
-  );
-  const phas = closestFirst.filter((pass) => pass.isPha);
-  const closestPha = phas.at(0);
-  const closestObject = closestFirst.at(0);
+  const phas = passes.filter((pass) => pass.isPha);
+  const closestPha = findClosestPass(phas);
+  const closestObject = findClosestPass(passes);
   const closestPhaAu = closestPha?.missDistanceAu.best ?? Infinity;
 
   return {

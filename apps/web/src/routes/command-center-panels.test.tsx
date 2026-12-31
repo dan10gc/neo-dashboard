@@ -312,6 +312,18 @@ describe("Command center panels", () => {
       await screen.findByText("Understanding Close Approach Alerts");
     });
 
+    it("slide away when closed", async () => {
+      renderApp();
+      const panel = await openPasses();
+
+      await userEvent.keyboard("{Escape}");
+
+      await waitFor(() => expect(panel).toHaveAttribute("data-state", "closed"));
+      expect(panel).toBeInTheDocument();
+      expect(panel.getAnimations()).not.toEqual([]);
+      await expectNoPanel();
+    });
+
     it("scroll by themselves, not with the page", async () => {
       renderApp();
       const panel = await openPasses();

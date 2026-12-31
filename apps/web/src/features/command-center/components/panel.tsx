@@ -35,10 +35,7 @@ export function Panel({ isOpen, isWide, ...content }: PanelProps) {
       {isWide ? (
         <Drawer {...content} />
       ) : (
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 duration-300 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-          <Sheet {...content} />
-        </Dialog.Portal>
+        <Sheet isOpen={isOpen} {...content} />
       )}
     </Dialog.Root>
   );
@@ -79,33 +76,44 @@ function Drawer({ title, onReturnFocus, children }: ContentProps) {
   );
 }
 
-function Sheet({ title, onClose, onReturnFocus, children }: ContentProps) {
-  const { barProps, offset, isDragging } = useSheetDrag(onClose);
+function Sheet({
+  isOpen,
+  title,
+  onClose,
+  onReturnFocus,
+  children,
+}: ContentProps & Pick<PanelProps, "isOpen">) {
+  const { barProps, offset, isDragging } = useSheetDrag({ isOpen, onClose });
 
   return (
-    <Dialog.Content
-      aria-describedby={undefined}
-      {...focusProps(onReturnFocus)}
-      style={{ transform: offset ? `translateY(${offset}px)` : undefined }}
-      className={cn(
-        contentClass,
-        "fixed inset-x-0 bottom-0 z-50 mx-auto h-[calc(100dvh-1.5rem)] max-w-[640px] rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-        !isDragging && "transition-transform"
-      )}
-    >
-      <div
-        {...barProps}
-        data-testid="sheet-bar"
-        className="shrink-0 cursor-grab touch-none border-b border-border pt-2 select-none active:cursor-grabbing"
+    // The portal must hold the overlay and content themselves, not a component
+    // around them, or Radix removes them before they have slid away
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 duration-300 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <Dialog.Content
+        aria-describedby={undefined}
+        {...focusProps(onReturnFocus)}
+        style={{ transform: offset ? `translateY(${offset}px)` : undefined }}
+        className={cn(
+          contentClass,
+          "fixed inset-x-0 bottom-0 z-50 mx-auto h-[calc(100dvh-1.5rem)] max-w-[640px] rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          !isDragging && "transition-transform"
+        )}
       >
-        <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-input" />
-        <div className="flex items-center py-1 pr-2 pl-4">
-          <Title key={title}>{title}</Title>
-          <CloseButton />
+        <div
+          {...barProps}
+          data-testid="sheet-bar"
+          className="shrink-0 cursor-grab touch-none border-b border-border pt-2 select-none active:cursor-grabbing"
+        >
+          <div aria-hidden className="mx-auto h-1 w-10 rounded-full bg-input" />
+          <div className="flex items-center py-1 pr-2 pl-4">
+            <Title key={title}>{title}</Title>
+            <CloseButton />
+          </div>
         </div>
-      </div>
-      <Body>{children}</Body>
-    </Dialog.Content>
+        <Body>{children}</Body>
+      </Dialog.Content>
+    </Dialog.Portal>
   );
 }
 

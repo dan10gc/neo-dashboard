@@ -9,10 +9,23 @@ const FLICK_PX_PER_MS = 0.5;
  * Lets a sheet be pulled down by its bar to close it. Only the bar listens, so
  * the gesture never competes with scrolling the content.
  */
-export const useSheetDrag = (onClose: () => void) => {
+export const useSheetDrag = ({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) => {
   const start = useRef<{ y: number; time: number } | null>(null);
   const [offset, setOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+
+  // It can open again while it's still sliding away from where it was let go
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setOffset(0);
+  }
 
   const stop = () => {
     start.current = null;

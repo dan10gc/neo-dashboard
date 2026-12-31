@@ -1,6 +1,6 @@
-import type { CloseApproaches, Pass } from "@neo-monitor/api-contract";
+import type { CloseApproaches } from "@neo-monitor/api-contract";
 
-import { LUNAR_DISTANCE_AU } from "./calculate-close-approach-alert";
+import { findClosestPass, toLunarDistances } from "./calculate-close-approach-alert";
 
 /** One row of the "All passes" list */
 export interface ListedPass {
@@ -25,10 +25,7 @@ export interface PassDay {
 export const groupPassesByDay = ({
   passes,
 }: Pick<CloseApproaches, "passes">): PassDay[] => {
-  const closest = passes.reduce<Pass | undefined>(
-    (a, b) => (a && a.missDistanceAu.best <= b.missDistanceAu.best ? a : b),
-    undefined
-  );
+  const closest = findClosestPass(passes);
   const days = new Map<string, ListedPass[]>();
 
   for (const pass of passes) {
@@ -40,7 +37,7 @@ export const groupPassesByDay = ({
       isPha: pass.isPha,
       closestAt: pass.closestAt,
       missDistanceAu: pass.missDistanceAu.best,
-      lunarDistances: pass.missDistanceAu.best / LUNAR_DISTANCE_AU,
+      lunarDistances: toLunarDistances(pass),
       isClosestThisWeek: pass === closest,
     });
     days.set(date, day);

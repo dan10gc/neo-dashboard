@@ -4,6 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { DATE_WITH_WEEKDAY, formatUtcDate, formatUtcTime } from "@/lib/dates";
 import { type ListedPass, groupPassesByDay } from "@/lib/transformers";
 import { formatAu } from "@/lib/units";
+import { cn } from "@/lib/utils";
+
+const CHIP = "rounded-[3px] font-mono font-semibold tracking-wider uppercase";
 
 /** Every tracked pass of the week, including those that have already happened */
 export function AllPasses({ passes }: Pick<CloseApproaches, "passes">) {
@@ -34,17 +37,20 @@ function PassRow({ pass }: { pass: ListedPass }) {
     <li className="flex items-start justify-between gap-4 py-3">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-semibold text-foreground">{pass.name}</span>{" "}
+          <span className="font-mono font-semibold text-foreground">{pass.name}</span>{" "}
           <Kind isPha={pass.isPha} />{" "}
           {pass.isClosestThisWeek && (
-            <Badge variant="outline" className="border-foreground/60">
+            <Badge
+              variant="outline"
+              className={cn(CHIP, "border-foreground/50 bg-foreground/10")}
+            >
               Closest this week
             </Badge>
           )}
         </p>{" "}
         <time
           dateTime={pass.closestAt}
-          className="mt-1 block text-sm text-muted-foreground"
+          className="mt-1 block font-mono text-sm text-muted-foreground"
         >
           {formatUtcDate(pass.closestAt)},{" "}
           {formatUtcTime(Date.parse(pass.closestAt)).slice(0, 5)} UTC
@@ -64,13 +70,17 @@ function PassRow({ pass }: { pass: ListedPass }) {
 
 /** The shape says the same as the colour: see docs/adr/0002 */
 function Kind({ isPha }: { isPha: boolean }) {
-  return isPha ? (
-    <span className="text-sm whitespace-nowrap text-pha">
-      <span aria-hidden>◆ </span>PHA
-    </span>
-  ) : (
-    <span className="text-sm whitespace-nowrap text-other-foreground">
-      <span aria-hidden>● </span>Other
-    </span>
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        CHIP,
+        isPha
+          ? "border-pha/50 bg-pha/10 text-pha"
+          : "border-other/50 bg-other/10 text-other-foreground"
+      )}
+    >
+      <span aria-hidden>{isPha ? "◆" : "●"}</span> {isPha ? "PHA" : "Other"}
+    </Badge>
   );
 }
