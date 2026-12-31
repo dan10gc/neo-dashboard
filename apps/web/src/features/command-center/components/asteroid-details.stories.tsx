@@ -2,12 +2,10 @@ import type { Pass } from "@neo-monitor/api-contract";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { UnitSystemContext } from "@/hooks/useUnitSystem";
-import { savedWeek } from "@/test/fixtures/saved-week";
+import { savedPass, savedWeek } from "@/test/fixtures/saved-week";
 
 import { AsteroidDetails } from "./asteroid-details";
 
-const savedPass = (designation: string) =>
-  savedWeek.passes.find((pass) => pass.designation === designation)!;
 /** The week's closest pass, with changes that the saved week doesn't have */
 const closestWith = (changes: Partial<Pass>): Pass => ({
   ...savedPass("2026 YP"),

@@ -62,6 +62,7 @@ export function Panel({ isOpen, isWide, ...content }: PanelProps) {
 type ContentProps = Omit<PanelProps, "isOpen" | "isWide">;
 
 const FULL_HEIGHT = "100dvh - 1.5rem";
+const HALF_HEIGHT = "50dvh";
 
 const contentClass =
   "flex flex-col border-border bg-card shadow-lg outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:duration-200 data-[state=open]:duration-300";
@@ -158,12 +159,13 @@ function Sheet({
         {...focusProps(onReturnFocus)}
         style={{
           // Pulled up it grows, and pulled down it moves
-          height: `calc(${isHalfHeight ? "50dvh" : FULL_HEIGHT} + ${Math.max(0, -offset)}px)`,
+          height: `calc(${isHalfHeight ? HALF_HEIGHT : FULL_HEIGHT} + ${Math.max(0, -offset)}px)`,
+          maxHeight: `calc(${FULL_HEIGHT})`,
           transform: offset > 0 ? `translateY(${offset}px)` : undefined,
         }}
         className={cn(
           contentClass,
-          "fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[calc(100dvh-1.5rem)] max-w-[640px] rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          "fixed inset-x-0 bottom-0 z-50 mx-auto max-w-[640px] rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
           !isDragging && "transition-[height,transform]"
         )}
       >
@@ -235,17 +237,13 @@ function CloseButton() {
 }
 
 /** An icon in the title bar. It needs an `aria-label` */
-export function PanelBarButton({
-  className,
-  ...props
-}: ComponentProps<"button">) {
+export function PanelBarButton(
+  props: Omit<ComponentProps<"button">, "className">
+) {
   return (
     <button
       type="button"
-      className={cn(
-        "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-disabled:cursor-default aria-disabled:text-muted-foreground/40",
-        className
-      )}
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-disabled:cursor-default aria-disabled:text-muted-foreground/40"
       {...props}
     />
   );

@@ -5,7 +5,7 @@ import { LUNAR_DISTANCE_AU } from "@/lib/units";
 /** JPL writes "D_HH:MM", "HH:MM" or "< 00:01" */
 const SIGMA_FORMAT = /^(?:(\d+)_)?(\d+):(\d+)$/;
 
-/** How far off the closest time could be, e.g. "± 8 min" or "± 3 d 22 h" */
+/** How far off the closest time could be, e.g. "± 8 min" or "± 3 d 23 h" */
 export const describeTimeUncertainty = (sigma: Pass["closestAtSigma"]) => {
   if (sigma === null) return "Uncertainty unknown";
   if (sigma === "< 00:01") return "± less than 1 min";
@@ -14,12 +14,18 @@ export const describeTimeUncertainty = (sigma: Pass["closestAtSigma"]) => {
   if (!match) return `± ${sigma}`;
   const [days, hours, minutes] = match.slice(1).map((part) => Number(part ?? 0));
 
+  // From a day, whole hours are enough. Rounded up, or it would promise more
+  // than JPL does
+  const totalMinutes = (days * 24 + hours) * 60 + minutes;
+  const shownMinutes =
+    days > 0 ? Math.ceil(totalMinutes / 60) * 60 : totalMinutes;
   const parts = [
-    days > 0 && `${days} d`,
-    hours > 0 && `${hours} h`,
-    // Too small to matter next to days
-    minutes > 0 && days === 0 && `${minutes} min`,
-  ].filter(Boolean);
+    { value: Math.floor(shownMinutes / 1440), unit: "d" },
+    { value: Math.floor(shownMinutes / 60) % 24, unit: "h" },
+    { value: shownMinutes % 60, unit: "min" },
+  ]
+    .filter(({ value }) => value > 0)
+    .map(({ value, unit }) => `${value} ${unit}`);
   return `± ${parts.join(" ") || "less than 1 min"}`;
 };
 

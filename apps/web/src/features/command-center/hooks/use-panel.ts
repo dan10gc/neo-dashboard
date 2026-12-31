@@ -1,17 +1,20 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-export type Panel =
-  | { name: "passes" | "about" }
+/** The panels that the header opens */
+export type HeaderPanelName = "passes" | "about";
+
+type PanelContent =
+  | { name: HeaderPanelName }
   | { name: "asteroid"; designation: string };
 
-export type PanelName = Panel["name"];
+export type PanelName = PanelContent["name"];
 
 /** A panel, and the step in the browser's history that it belongs to */
-export type OpenPanel = Panel & { step: string };
+export type OpenPanel = PanelContent & { step: string };
 
 interface PanelState {
-  panel: Panel;
+  panel: PanelContent;
   /** How many steps Back leads to the page without a panel */
   depth: number;
 }
@@ -50,11 +53,12 @@ export const usePanel = () => {
     if (current) goBack(current.depth);
   };
 
-  const toggle = (name: "passes" | "about") => {
+  const toggle = (name: HeaderPanelName) => {
     if (current?.panel.name === name) return close();
     // The list is still there, one step back
     if (name === "passes" && current?.depth === 2) return goBack(1);
-    // From one panel to another is still one step, so Back closes either
+    // One panel replaces another, so Back closes either. Over an asteroid from
+    // the list, it returns to the list, as it would have from the asteroid
     show({ panel: { name }, depth: current?.depth ?? 1 }, current !== null);
   };
 

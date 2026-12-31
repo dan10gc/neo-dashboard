@@ -100,13 +100,13 @@ export const AsteroidFirstOfTheWeek: Story = {
     isWide: true,
     onOpenAsteroid: fn(),
   },
-  play: async ({ args, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     await waitUntilReady();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Previous asteroid" })
-    );
+    const previous = canvas.getByRole("button", { name: "Previous asteroid" });
+    await expect(previous).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(previous);
     await expect(args.onOpenAsteroid).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Next asteroid" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Next asteroid" }));
     await expect(args.onOpenAsteroid).toHaveBeenCalledWith("2026 YE1");
   },
 };

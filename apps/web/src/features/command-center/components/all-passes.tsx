@@ -3,7 +3,7 @@ import { type RefObject, useEffect, useRef } from "react";
 
 import { DATE_WITH_WEEKDAY, formatUtcDate, formatUtcMinute } from "@/lib/dates";
 import { type ListedPass, groupPassesByDay } from "@/lib/transformers";
-import { formatAu } from "@/lib/units";
+import { formatAu, formatLd } from "@/lib/units";
 
 import { ClosestBadge, KindBadge } from "./pass-badges";
 
@@ -104,7 +104,7 @@ function PassRow({ ref, pass, onClick }: PassRowProps) {
       </span>{" "}
       <span className="shrink-0 text-right font-mono whitespace-nowrap">
         <span className="font-bold text-foreground">
-          {pass.lunarDistances.toFixed(1)} LD
+          {formatLd(pass.lunarDistances)}
         </span>{" "}
         <span className="mt-1 block text-xs text-subtle">
           {formatAu(pass.missDistanceAu)}

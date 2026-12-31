@@ -17,16 +17,11 @@ const AsteroidDetails = lazy(() =>
   import("./asteroid-details").then((m) => ({ default: m.AsteroidDetails }))
 );
 
-const TITLES: Record<PanelName, string> = {
-  passes: "All passes",
-  about: "About",
-  asteroid: "Asteroid",
-};
-
-const SECTION_NAMES: Record<PanelName, string> = {
-  passes: "all-passes",
-  about: "about",
-  asteroid: "asteroid-details",
+/** The title, and what error reports call it */
+const PANELS: Record<PanelName, { title: string; section: string }> = {
+  passes: { title: "All passes", section: "all-passes" },
+  about: { title: "About", section: "about" },
+  asteroid: { title: "Asteroid", section: "asteroid-details" },
 };
 
 const findPassIndex = (
@@ -39,7 +34,7 @@ const findPassIndex = (
       ) ?? -1)
     : -1;
 
-/** Whether there is something to show. A reload can lose the week or the asteroid */
+/** Whether there is something to show. A reload or newer data can lose it */
 const canShow = (panel: OpenPanel, week: CloseApproaches | undefined) => {
   if (panel.name === "about") return true;
   if (panel.name === "passes") return week !== undefined;
@@ -100,7 +95,7 @@ export function CommandCenterPanel({
     <Panel
       isOpen={open !== null}
       isWide={isWide}
-      title={TITLES[shown.name]}
+      title={PANELS[shown.name].title}
       subject={pass?.fullName}
       opensAtHalfHeight={shown.name === "asteroid"}
       actions={
@@ -117,7 +112,7 @@ export function CommandCenterPanel({
       onReturnFocus={() => onReturnFocus(shown.name)}
     >
       <LazySection
-        name={SECTION_NAMES[shown.name]}
+        name={PANELS[shown.name].section}
         skeleton={<p className="pt-6 text-muted-foreground">Loading…</p>}
       >
         {shown.name === "about" && <About checkedAt={week?.checkedAt} />}

@@ -1,7 +1,7 @@
 import type { CloseApproaches, Pass, PathPoint } from "@neo-monitor/api-contract";
 import { positionAt } from "@neo-monitor/orbit-math";
 
-import { KM_PER_AU, KM_PER_LD, LUNAR_DISTANCE_AU } from "@/lib/units";
+import { KM_PER_AU, KM_PER_LD, LUNAR_DISTANCE_AU, formatLd } from "@/lib/units";
 
 const MINUTE_MS = 60_000;
 const MINUTES_PER_DAY = 24 * 60;
@@ -140,7 +140,7 @@ const describeUncertainty = (maxUncertaintyKm: number | null) => {
 
   // Rounded up, or it would promise more than JPL does
   const lunarDistances = Math.ceil((maxUncertaintyKm / KM_PER_LD) * 10) / 10;
-  return `JPL's best estimate. The asteroid is probably within ${lunarDistances.toFixed(1)} LD of this path.`;
+  return `JPL's best estimate. The asteroid is probably within ${formatLd(lunarDistances)} of this path.`;
 };
 
 /** In degrees, from 0 to 180 */

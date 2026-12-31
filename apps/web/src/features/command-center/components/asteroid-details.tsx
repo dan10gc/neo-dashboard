@@ -15,6 +15,7 @@ import {
 import {
   type UnitSystem,
   formatAu,
+  formatLd,
   formatSize,
   formatSizeRange,
   formatSpeed,
@@ -54,7 +55,7 @@ export function AsteroidDetails({ week, pass }: AsteroidDetailsProps) {
             describeDistanceUncertainty(pass.missDistanceAu),
           ]}
         >
-          {toLunarDistances(pass).toFixed(1)} LD
+          {formatLd(toLunarDistances(pass))}
         </Fact>
         <Fact
           label="Closest"
@@ -160,7 +161,7 @@ function DayDistances({ days }: { days: DayDistance[] }) {
         <div key={day.date} className="flex items-baseline gap-3 py-1.5">
           <dt className="flex-1">{formatUtcDate(day.date, DATE_WITH_WEEKDAY)}</dt>{" "}
           <dd className="text-right whitespace-nowrap text-foreground">
-            {day.lunarDistances.toFixed(1)} LD{" "}
+            {formatLd(day.lunarDistances)}{" "}
             <span className="ml-2 text-xs text-subtle">
               {formatAu(day.missDistanceAu)}
             </span>

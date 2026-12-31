@@ -3,13 +3,13 @@ import type { ComponentProps, RefObject } from "react";
 
 import { cn } from "@/lib/utils";
 
-import type { PanelName } from "../hooks/use-panel";
+import type { HeaderPanelName, PanelName } from "../hooks/use-panel";
 
 interface CommandCenterHeaderProps {
   /** `undefined` until the week has loaded */
   trackedCount: number | undefined;
   openPanel: PanelName | undefined;
-  onTogglePanel: (panel: "passes" | "about") => void;
+  onTogglePanel: (panel: HeaderPanelName) => void;
   passesButtonRef: RefObject<HTMLButtonElement | null>;
   aboutButtonRef: RefObject<HTMLButtonElement | null>;
 }

@@ -1,15 +1,13 @@
 import type { Pass, PathPoint } from "@neo-monitor/api-contract";
 import { describe, expect, it } from "vitest";
 
-import { savedWeek } from "@/test/fixtures/saved-week";
+import { savedPass, savedWeek } from "@/test/fixtures/saved-week";
 
 import { describePath } from "./describe-path";
 
 const KM_PER_LD = 384_400;
 const DAY = 24 * 60;
 
-const savedPass = (designation: string) =>
-  savedWeek.passes.find((pass) => pass.designation === designation)!;
 const describeSaved = (designation: string) =>
   describePath(savedWeek, savedPass(designation))!;
 

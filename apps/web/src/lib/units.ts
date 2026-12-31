@@ -61,4 +61,7 @@ export const formatSpeed = (kmPerSecond: number, system: UnitSystem) =>
   `${convertSpeed(kmPerSecond, system).toFixed(1)} ${SPEED_UNITS[system]}`;
 
 /** Miss distances are the same in both systems */
+export const formatLd = (lunarDistances: number) =>
+  `${lunarDistances.toFixed(1)} LD`;
+
 export const formatAu = (au: number) => `${au.toFixed(4)} AU`;
