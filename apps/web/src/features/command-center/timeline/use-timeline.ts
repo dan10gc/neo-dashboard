@@ -1,9 +1,8 @@
 import type { CloseApproaches } from "@neo-monitor/api-contract";
 import { useEffect, useLayoutEffect, useState } from "react";
 
-import { MINUTES_PER_DAY, countDays } from "@/lib/transformers";
-
 import { createTimeline } from "./create-timeline";
+import { getTrackingWindow } from "./tracking-window";
 
 /**
  * The page's timeline. It keeps the time shown when new data arrives.
@@ -17,23 +16,16 @@ export const useTimeline = (
 ) => {
   const [timeline] = useState(createTimeline);
 
-  const start = week && Date.parse(week.start);
-  const end = week && start! + countDays(week) * MINUTES_PER_DAY * 60_000;
   // Before the next paint, so nothing shows the week at an old time
   useLayoutEffect(() => {
-    if (start !== undefined && end !== undefined) {
-      timeline.update({ start, end }, now);
-    }
-  }, [timeline, start, end, now]);
+    if (week) timeline.update(getTrackingWindow(week), now);
+  }, [timeline, week, now]);
 
   const hasWeek = week !== undefined;
   useEffect(() => {
-    if (isCovered || !hasWeek) timeline.pause({ isAnnounced: false });
+    if (isCovered || !hasWeek) timeline.pause();
   }, [timeline, isCovered, hasWeek]);
-  useEffect(
-    () => () => timeline.pause({ isAnnounced: false }),
-    [timeline]
-  );
+  useEffect(() => () => timeline.pause(), [timeline]);
 
   return timeline;
 };

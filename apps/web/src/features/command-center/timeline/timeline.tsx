@@ -11,22 +11,24 @@ import {
 import { Button } from "@/components/ui/button";
 import { REDUCED_MOTION_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { DATE_WITH_WEEKDAY, formatUtcDate } from "@/lib/dates";
-import { countDays, findClosestPass } from "@/lib/transformers";
+import { findClosestPass } from "@/lib/transformers";
 import { cn } from "@/lib/utils";
 
-import {
-  HOUR_MS,
-  type Timeline as TimelineControl,
-} from "./create-timeline";
+import type { Timeline as TimelineControl } from "./create-timeline";
 import { describeTime } from "./describe-time";
-
-const DAY_MS = 24 * HOUR_MS;
+import {
+  DAY_MS,
+  HOUR_MS,
+  type TrackingWindow,
+  clampToWindow,
+  getTrackingWindow,
+} from "./tracking-window";
 
 /** The time that a key moves the slider to, always on a whole hour */
 const moveByKey = (
   key: string,
   time: number,
-  { start, end }: { start: number; end: number }
+  { start, end }: TrackingWindow
 ) => {
   const hours = time / HOUR_MS;
   switch (key) {
@@ -64,9 +66,8 @@ export function Timeline({ timeline, week, now, selected }: TimelineProps) {
     timeline.subscribe,
     timeline.getView
   );
-  const start = Date.parse(week.start);
-  const dayCount = countDays(week);
-  const end = start + dayCount * DAY_MS;
+  const trackingWindow = getTrackingWindow(week);
+  const { start, end } = trackingWindow;
   const label = describeTime(time, end);
 
   const [playLabel, PlayIcon] = isPlaying
@@ -80,7 +81,7 @@ export function Timeline({ timeline, week, now, selected }: TimelineProps) {
       <Button
         variant="outline"
         className="h-11 w-22 px-2 wide:w-24"
-        onClick={() => (isPlaying ? timeline.pause() : timeline.play())}
+        onClick={() => (isPlaying ? timeline.pause({ isAnnounced: true }) : timeline.play())}
       >
         <PlayIcon aria-hidden />
         {playLabel}
@@ -108,8 +109,13 @@ export function Timeline({ timeline, week, now, selected }: TimelineProps) {
       </Button>
 
       <div className="relative h-15 w-full wide:w-auto wide:flex-1">
-        <Days week={week} count={dayCount} />
-        <Marks week={week} start={start} end={end} now={now} selected={selected} />
+        <Days {...trackingWindow} />
+        <Marks
+          week={week}
+          trackingWindow={trackingWindow}
+          now={now}
+          selected={selected}
+        />
         <Slider
           timeline={timeline}
           start={start}
@@ -156,10 +162,8 @@ const Frame = ({ children }: { children: ReactNode }) => {
   );
 };
 
-interface SliderProps {
+interface SliderProps extends TrackingWindow {
   timeline: TimelineControl;
-  start: number;
-  end: number;
   valueText: string;
 }
 
@@ -203,7 +207,7 @@ function Slider({ timeline, start, end, valueText }: SliderProps) {
         timeline.moveTo(start + Math.round(event.target.valueAsNumber) * HOUR_MS)
       }
       // Before it moves, or Play would pull the handle away
-      onPointerDown={() => timeline.pause({ isAnnounced: false })}
+      onPointerDown={() => timeline.pause()}
       onKeyDown={onKeyDown}
       className="timeline-slider absolute top-0 -left-2 h-11 w-[calc(100%+1rem)]"
     />
@@ -211,13 +215,13 @@ function Slider({ timeline, start, end, valueText }: SliderProps) {
 }
 
 /** The slider reads out its date, so these are only to look at */
-const Days = ({ week, count }: { week: CloseApproaches; count: number }) => (
+const Days = ({ start, end }: TrackingWindow) => (
   <div
     aria-hidden
     className="absolute inset-x-0 bottom-0 flex font-mono text-[11px] leading-4 text-subtle"
   >
-    {Array.from({ length: count }, (_, day) => {
-      const date = Date.parse(week.start) + day * DAY_MS;
+    {Array.from({ length: (end - start) / DAY_MS }, (_, day) => {
+      const date = start + day * DAY_MS;
       return (
         <span
           key={date}
@@ -236,17 +240,25 @@ const Days = ({ week, count }: { week: CloseApproaches; count: number }) => (
   </div>
 );
 
+/** In the scene's colors. The first that fits an asteroid wins */
+const MARK_LOOKS = {
+  selected: "z-2 size-3.5 rounded-full border-2 border-foreground",
+  closest: "z-1 h-5 w-0.5 outline-1 outline-foreground",
+  pha: "z-1 h-5 w-0.5",
+  other: "h-3 w-px opacity-60",
+};
+
 interface MarksProps {
   week: CloseApproaches;
-  start: number;
-  end: number;
+  trackingWindow: TrackingWindow;
   now: number;
   selected: string | null;
 }
 
 /** Each pass at its closest time, and Now. "All passes" has the same as text */
-const Marks = ({ week, start, end, now, selected }: MarksProps) => {
+const Marks = ({ week, trackingWindow, now, selected }: MarksProps) => {
   const closest = findClosestPass(week.passes)?.designation;
+  const { start, end } = trackingWindow;
   const left = (time: number) => `${((time - start) / (end - start)) * 100}%`;
 
   return (
@@ -273,18 +285,15 @@ const Marks = ({ week, start, end, now, selected }: MarksProps) => {
             style={{ left: left(Date.parse(closestAt)) }}
             className={cn(
               "absolute top-1/2 -translate-1/2",
-              look === "other" && "h-3 w-px bg-other/60",
-              look === "pha" && "z-1 h-5 w-0.5 bg-pha",
-              look === "closest" && "z-1 h-5 w-0.5 bg-foreground",
-              look === "selected" &&
-                "z-2 size-3.5 rounded-full border-2 border-foreground bg-card"
+              isPha ? "bg-pha" : "bg-other",
+              MARK_LOOKS[look]
             )}
           />
         );
       })}
       <span
         data-testid="timeline-now"
-        style={{ left: left(now) }}
+        style={{ left: left(clampToWindow(now, trackingWindow)) }}
         className="absolute top-0 -translate-x-1/2 border-x-4 border-t-[6px] border-x-transparent border-t-link"
       />
     </div>

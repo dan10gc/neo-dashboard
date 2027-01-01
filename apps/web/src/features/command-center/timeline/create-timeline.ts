@@ -1,17 +1,15 @@
 import { REDUCED_MOTION_QUERY } from "@/hooks/useMediaQuery";
 
-export const HOUR_MS = 60 * 60_000;
+import {
+  HOUR_MS,
+  type TrackingWindow,
+  clampToWindow,
+} from "./tracking-window";
 
 /** Play shows 6 hours each second */
 const HOURS_PER_SECOND = 6;
 /** After a pause between frames, such as in a hidden tab, it doesn't jump */
 const MAX_STEP_MS = 100;
-
-/** The tracking window, as Unix timestamps in ms. The end is a midnight */
-export interface TimelineWindow {
-  start: number;
-  end: number;
-}
 
 /** What the page says about the time shown. During Play it changes every hour */
 export interface TimelineView {
@@ -46,7 +44,7 @@ const floorToHour = (time: number) => Math.floor(time / HOUR_MS) * HOUR_MS;
  * doesn't render the page on every frame.
  */
 export const createTimeline = () => {
-  let range: TimelineWindow = { start: 0, end: 0 };
+  let trackingWindow: TrackingWindow = { start: 0, end: 0 };
   let now = 0;
   /** Where someone moved to. `null` is Now */
   let moved: number | null = null;
@@ -54,14 +52,13 @@ export const createTimeline = () => {
   /** Play's next frame, where it started, and the time since its last step */
   let playing: { frame: number; from: number; waited: number } | null = null;
 
-  const getTime = () =>
-    moved ?? Math.min(range.end, Math.max(range.start, now));
+  const getTime = () => moved ?? clampToWindow(now, trackingWindow);
   /** Whole hours during Play, but never before the time it started from */
-  const getShownTime = () =>
+  const getClockTime = () =>
     playing ? Math.max(playing.from, floorToHour(getTime())) : getTime();
 
   const readView = (): TimelineView => ({
-    time: getShownTime(),
+    time: getClockTime(),
     isNow: moved === null,
     isPlaying: playing !== null,
     announced,
@@ -78,7 +75,7 @@ export const createTimeline = () => {
   const stop = () => {
     if (!playing) return;
     cancelAnimationFrame(playing.frame);
-    moved = getShownTime();
+    moved = getClockTime();
     playing = null;
   };
   const announce = () => {
@@ -97,8 +94,8 @@ export const createTimeline = () => {
     } else {
       moved = getTime() + (elapsedMs / 1000) * HOURS_PER_SECOND * HOUR_MS;
     }
-    if (moved < range.end) return;
-    moved = range.end;
+    if (moved < trackingWindow.end) return;
+    moved = trackingWindow.end;
     stop();
     announce();
   };
@@ -116,10 +113,12 @@ export const createTimeline = () => {
      * Takes the week's window and the real time. A time that isn't in the window
      * goes back to Now.
      */
-    update: (nextRange: TimelineWindow, nextNow: number) => {
-      range = nextRange;
+    update: (nextWindow: TrackingWindow, nextNow: number) => {
+      // The end of the last week has another name in this one, and would be read again
+      if (nextWindow.end !== trackingWindow.end) announced = null;
+      trackingWindow = nextWindow;
       now = nextNow;
-      if (moved !== null && (moved < range.start || moved > range.end)) {
+      if (moved !== null && moved !== clampToWindow(moved, trackingWindow)) {
         stop();
         moved = null;
         announced = null;
@@ -130,7 +129,7 @@ export const createTimeline = () => {
     /** From the time shown, or from the start when it's at the end */
     play: () => {
       if (playing) return;
-      moved = getTime() >= range.end ? range.start : getTime();
+      moved = getTime() >= trackingWindow.end ? trackingWindow.start : getTime();
       announced = null;
 
       let last = performance.now();
@@ -150,7 +149,7 @@ export const createTimeline = () => {
       changed();
     },
     /** Stops at the hour that the clock shows */
-    pause: ({ isAnnounced = true } = {}) => {
+    pause: ({ isAnnounced = false } = {}) => {
       if (!playing) return;
       stop();
       if (isAnnounced) announce();
@@ -159,7 +158,7 @@ export const createTimeline = () => {
     /** Stops Play too. The slider reads out its own time, so this doesn't */
     moveTo: (time: number) => {
       stop();
-      moved = Math.min(range.end, Math.max(range.start, time));
+      moved = clampToWindow(time, trackingWindow);
       announced = null;
       changed();
     },

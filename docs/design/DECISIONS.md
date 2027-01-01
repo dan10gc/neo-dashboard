@@ -271,8 +271,8 @@ Where this section and anything above disagree, this section wins. The full layo
 
 **Timeline**
 - It spans the full width between the scene and the footer. Under 1100px it has two rows, so the track gets the full width, and the alert bar is above it.
-- The clock says "Now" only while it follows the real clock. The end of the week is the last day's 24:00.
-- Each pass has a mark at its closest time: a faint tick, amber for PHAs, white for the closest, and a white circle for the selected one. A small triangle marks Now. They are behind the handle and can't be tapped.
+- The clock says "Now" only while it follows the real clock. Under 1100px, "Now" is on its own line, without the dot. The end of the week is the last day's 24:00.
+- Each pass has a mark at its closest time: a faint teal-grey tick, a taller amber one for PHAs, a white outline for the closest, and a white circle for the selected one. The closest and the selected keep their own color inside, as in ADR-0002. A small triangle marks Now. They are behind the handle and can't be tapped.
 - The button has an icon and a word, and keeps its width between "Play", "Pause" and "Replay".
 
 **Alert card (section 5)**

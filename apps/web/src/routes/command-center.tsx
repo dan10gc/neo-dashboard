@@ -118,7 +118,7 @@ export function CommandCenterRoute() {
               assessment={assessment}
               earlierDates={earlierDates}
               // Its sheet covers the timeline too
-              onOpen={() => timeline.pause({ isAnnounced: false })}
+              onOpen={() => timeline.pause()}
             />
           ) : (
             <AlertBarPlaceholder />
@@ -142,7 +142,8 @@ export function CommandCenterRoute() {
       {week ? (
         <Timeline timeline={timeline} week={week} now={now} selected={selected} />
       ) : (
-        isLoading && <TimelinePlaceholder />
+        // Not during "Try again", where it would move the message
+        isLoading && !isUnavailable && <TimelinePlaceholder />
       )}
       <CommandCenterFooter />
     </div>

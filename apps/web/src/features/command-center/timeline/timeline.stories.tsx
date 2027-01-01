@@ -4,8 +4,9 @@ import { expect, waitFor } from "storybook/test";
 
 import { savedWeek } from "@/test/fixtures/saved-week";
 
-import { HOUR_MS, createTimeline } from "./create-timeline";
+import { createTimeline } from "./create-timeline";
 import { Timeline, TimelinePlaceholder } from "./timeline";
+import { HOUR_MS } from "./tracking-window";
 
 const START = Date.parse("2026-12-26T00:00:00Z");
 const END = START + 7 * 24 * HOUR_MS;

@@ -14,6 +14,7 @@ import { savedWeek } from "@/test/fixtures/saved-week";
 import { worker } from "@/test/mocks/browser";
 import {
   closeApproaches,
+  failingCloseApproaches,
   pendingCloseApproaches,
 } from "@/test/mocks/close-approaches";
 import { box, expectNoPanel, findPanel, openAsteroid } from "@/test/panels";
@@ -137,6 +138,12 @@ describe("Command center timeline", () => {
     await findPausedScene();
     await dragTo(24);
     vi.mocked(drawFrame).mockClear();
+    const times: string[] = [];
+    const observer = new MutationObserver(() => times.push(clock()));
+    observer.observe(screen.getByTestId("timeline-clock"), {
+      characterData: true,
+      subtree: true,
+    });
 
     const start = performance.now();
     await press("Play");
@@ -148,6 +155,10 @@ describe("Command center timeline", () => {
     // Smoothly, and not in the clock's steps of an hour
     const places = vi.mocked(drawFrame).mock.calls.map(([, f]) => f.moon.x);
     expect(new Set(places).size).toBeGreaterThan(20);
+
+    observer.disconnect();
+    expect(times.length).toBeGreaterThan(5);
+    expect(times.filter((time) => !time.endsWith(":00 UTC"))).toEqual([]);
 
     await press("Pause");
     const paused = clock();
@@ -179,6 +190,10 @@ describe("Command center timeline", () => {
 
   it.each([
     { name: "dragging", stop: () => dragTo(50) },
+    {
+      name: "holding the handle",
+      stop: async () => fireEvent.pointerDown(await findSlider()),
+    },
     { name: "a key", stop: async () => fireEvent.keyDown(await findSlider(), { key: "End" }) },
     { name: "Back to now", stop: () => press("Back to now") },
   ])("stops playing on $name", async ({ stop }) => {
@@ -311,6 +326,26 @@ describe("Command center timeline", () => {
       expect(clock()).toMatch(/^Now · Dec 27, 00:5\d UTC$/);
     });
 
+    it("doesn't announce the end of the last one again", async () => {
+      renderApp();
+      await dragTo(166);
+      const announced = recordAnnouncements();
+      await press("Play");
+      await screen.findByRole("button", { name: "Replay" });
+      await getNextWeek();
+      expect(clock()).toBe("Jan 2, 00:00 UTC");
+      expect(announced).toEqual(["Jan 1, 24:00 UTC"]);
+    });
+
+    it("stops playing a time that isn't in it", async () => {
+      renderApp();
+      await dragTo(0);
+      await press("Play");
+      await getNextWeek();
+      expect(button("Play")).toBeVisible();
+      expect(clock()).toMatch(/^Now · Dec 27, 00:5\d UTC$/);
+    });
+
     it("plays on", async () => {
       renderApp();
       await dragTo(30);
@@ -366,6 +401,34 @@ describe("Command center timeline", () => {
     const handle = left + 8 + (slider.valueAsNumber / 168) * (width - 16);
     const now = box(screen.getByTestId("timeline-now"));
     expect((now.left + now.right) / 2).toBeCloseTo(handle, 0);
+  });
+
+  it("pauses when the window gets too narrow for the open drawer", async () => {
+    renderApp();
+    await findSlider();
+    await openAsteroid("2026 XO9");
+    fireEvent.click(button("Play"));
+    await act(() => page.viewport(...MOBILE));
+    await findPanel("Asteroid 2026 XO9");
+    const paused = clock();
+    await wait(300);
+    expect(clock()).toBe(paused);
+  });
+
+  it("keeps the Now mark on the track when the device's clock is slow", async () => {
+    renderApp("/", Date.parse("2026-12-25T12:00:00Z"));
+    await findSlider();
+    expect(screen.getByTestId("timeline-now").style.left).toBe("0%");
+  });
+
+  it("stays away during a retry, so the message doesn't move", async () => {
+    worker.use(failingCloseApproaches());
+    renderApp();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    worker.use(pendingCloseApproaches(savedWeek).handler);
+    await userEvent.click(retry);
+    await wait(100);
+    expect(screen.queryByRole("group", { name: "Timeline" })).toBeNull();
   });
 
   it("ends the drawer above it", async () => {
