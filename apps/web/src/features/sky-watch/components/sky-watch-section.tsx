@@ -61,7 +61,7 @@ export function SkyWatchSection({ asteroids }: SkyWatchSectionProps) {
         locationState={locationState}
         visibilitySummary={visibilitySummary}
         buttonRef={cardButtonRef}
-        onLocationRequest={requestLocation}
+        onLocationRequest={() => void requestLocation()}
         onViewDetails={() => setSheetOpen(true)}
       />
       {location && (

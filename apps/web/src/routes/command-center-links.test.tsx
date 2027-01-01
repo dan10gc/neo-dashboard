@@ -277,7 +277,9 @@ describe("Command center links", () => {
     const HOUR = 60 * 60 * 1000;
     const jumpTo = (now: number) => {
       vi.setSystemTime(now);
-      act(() => vi.advanceTimersByTime(1000));
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
     };
     beforeEach(async () => {
       await page.viewport(...DESKTOP);
@@ -300,7 +302,9 @@ describe("Command center links", () => {
         })
       );
 
-      act(() => vi.advanceTimersByTime(HOUR));
+      act(() => {
+        vi.advanceTimersByTime(HOUR);
+      });
 
       const panel = await findPanel("Asteroid 2026 YP");
       await userEvent.click(

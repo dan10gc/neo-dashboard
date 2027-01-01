@@ -7,7 +7,8 @@ import {
   useSkyWatchEnabled,
 } from "./useSkyWatchEnabled";
 
-const mockUseFeatureFlagEnabled = vi.fn();
+const mockUseFeatureFlagEnabled =
+  vi.fn<(flag: string) => boolean | undefined>();
 vi.mock("posthog-js/react", () => ({
   useFeatureFlagEnabled: (flag: string) => mockUseFeatureFlagEnabled(flag),
 }));
@@ -43,10 +44,14 @@ describe("useSkyWatchEnabled", () => {
     mockUseFeatureFlagEnabled.mockReturnValue(undefined);
     const { result } = renderHook(() => useSkyWatchEnabled());
 
-    act(() => vi.advanceTimersByTime(999));
+    act(() => {
+      vi.advanceTimersByTime(999);
+    });
     expect(result.current).toBeUndefined();
 
-    act(() => vi.advanceTimersByTime(1));
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(result.current).toBe(false);
   });
 
@@ -54,7 +59,9 @@ describe("useSkyWatchEnabled", () => {
     vi.useFakeTimers();
     mockUseFeatureFlagEnabled.mockReturnValue(undefined);
     const { result, rerender, unmount } = renderHook(() => useSkyWatchEnabled());
-    act(() => vi.advanceTimersByTime(1_000));
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
 
     mockUseFeatureFlagEnabled.mockReturnValue(true);
     rerender();
@@ -69,7 +76,9 @@ describe("useSkyWatchEnabled", () => {
     vi.useFakeTimers();
     mockUseFeatureFlagEnabled.mockReturnValue(undefined);
     const { unmount } = renderHook(() => useSkyWatchEnabled());
-    act(() => vi.advanceTimersByTime(1_000));
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
     unmount();
 
     const nextVisit = renderHook(() => useSkyWatchEnabled());

@@ -42,7 +42,7 @@ async function enableMocking() {
   return startMockApi();
 }
 
-enableMocking().then(() => {
+void enableMocking().then(() => {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <PostHogProvider client={posthog}>

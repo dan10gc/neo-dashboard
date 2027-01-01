@@ -179,7 +179,7 @@ export const AllVariants = {
 export const AsLink = {
   render: () => (
     <Badge asChild>
-      <a href="#" className="cursor-pointer">
+      <a href="#badge" className="cursor-pointer">
         Click me
       </a>
     </Badge>

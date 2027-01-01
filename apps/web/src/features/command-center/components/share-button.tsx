@@ -40,7 +40,7 @@ export function ShareButton({
 
   return (
     <div className="flex items-center gap-3">
-      <Button variant="outline" className="h-11" onClick={share}>
+      <Button variant="outline" className="h-11" onClick={() => void share()}>
         <Share2 aria-hidden />
         Share
       </Button>

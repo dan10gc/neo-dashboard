@@ -133,7 +133,7 @@ describe.each([
     renderTable();
     fireEvent.click(button("Show all 40"));
 
-    expect(rows().filter((r) => /passed/.test(r.textContent!))).toHaveLength(5);
+    expect(rows().filter((r) => /passed/.test(r.textContent))).toHaveLength(5);
     expect(row("(2009 WQ6)")).toHaveTextContent(/Mon, Dec 21.*passed/);
     expect(row("(2019 MG2)")).toHaveTextContent(/Mon, Dec 21.*in 9 min/);
     expect(row("(2016 BU)")).toHaveTextContent(/Thu, Dec 24.*in 2 d 14 h/);
@@ -142,10 +142,14 @@ describe.each([
   it("moves on when a pass happens while the page is open", () => {
     renderTable();
 
-    act(() => vi.advanceTimersByTime(60_000));
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
     expect(row("(2019 MG2)")).toHaveTextContent("in 8 min");
 
-    act(() => vi.advanceTimersByTime(8 * 60_000));
+    act(() => {
+      vi.advanceTimersByTime(8 * 60_000);
+    });
     expect(names()).toHaveLength(next.length);
     expect(names()[0]).toBe("(2014 YC)");
   });

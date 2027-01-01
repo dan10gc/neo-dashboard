@@ -45,12 +45,18 @@ const mockGeolocation = () => {
       fail = onError!;
     });
   const failWith = (code: number) =>
-    act(async () => fail({ code, message: "" } as GeolocationPositionError));
+    act(async () => {
+      fail({ code, message: "" } as GeolocationPositionError);
+      await Promise.resolve();
+    });
 
   return {
     request,
     allow: () =>
-      act(async () => succeed({ coords: NEW_YORK } as GeolocationPosition)),
+      act(async () => {
+        succeed({ coords: NEW_YORK } as GeolocationPosition);
+        await Promise.resolve();
+      }),
     deny: () => failWith(GeolocationPositionError.PERMISSION_DENIED),
     timeOut: () => failWith(GeolocationPositionError.TIMEOUT),
   };
@@ -275,7 +281,9 @@ describe("Sky Watch section", () => {
 
     // 8pm
     vi.setSystemTime(new Date("2026-01-16T01:00:00Z"));
-    act(() => vi.advanceTimersByTime(60_000));
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
 
     expect(screen.getByText("Objects observable tonight")).toBeInTheDocument();
   });

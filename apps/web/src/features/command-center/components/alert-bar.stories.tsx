@@ -47,7 +47,7 @@ export const NoPhasInAnEarlierWeek: Story = {
 
 export const Open: Story = {
   ...Tracked,
-  play: async ({ canvasElement }) => {
+  play: ({ canvasElement }) => {
     canvasElement.querySelector("button")!.click();
   },
 };

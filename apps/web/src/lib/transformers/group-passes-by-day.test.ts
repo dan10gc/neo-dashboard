@@ -41,7 +41,7 @@ describe("groupPassesByDay", () => {
       isPha: true,
       closestAt: "2026-12-30T10:19:56.000Z",
       missDistanceAu: 0.0530701948279121,
-      lunarDistances: expect.closeTo(20.65, 2),
+      lunarDistances: expect.closeTo(20.65, 2) as number,
       isClosestThisWeek: false,
     });
   });

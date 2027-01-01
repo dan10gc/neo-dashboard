@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent, { PointerEventsCheckLevel } from "@testing-library/user-event";
 import { Mail, Rocket } from "lucide-react";
+import type { FormEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "./button";
@@ -213,7 +214,7 @@ describe("Button", () => {
   });
 
   it("should handle form submission", () => {
-    const handleSubmit = vi.fn((e) => e.preventDefault());
+    const handleSubmit = vi.fn((e: FormEvent) => e.preventDefault());
 
     render(
       <form onSubmit={handleSubmit}>

@@ -118,7 +118,9 @@ describe("Command center scene", () => {
     await findDrawnScene();
     const before = lastFrame().moon;
 
-    act(() => vi.advanceTimersByTime(60 * 60_000));
+    act(() => {
+      vi.advanceTimersByTime(60 * 60_000);
+    });
 
     // Not `waitFor`, which needs the real setInterval
     await expect.poll(() => lastFrame().moon.x).not.toBe(before.x);
@@ -226,7 +228,7 @@ describe("Command center scene", () => {
     const still = async () => {
       let calls = -1;
       await waitFor(
-        async () => {
+        () => {
           const before = calls;
           calls = vi.mocked(drawFrame).mock.calls.length;
           expect(calls).toBe(before);

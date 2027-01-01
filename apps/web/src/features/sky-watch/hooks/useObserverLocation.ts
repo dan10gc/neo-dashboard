@@ -26,7 +26,7 @@ export function loadLocationFromStorage(): ObserverLocation | null {
   const stored = readStorage(LOCATION_STORAGE_KEY);
   if (!stored) return null;
   try {
-    return JSON.parse(stored);
+    return JSON.parse(stored) as ObserverLocation | null;
   } catch (error) {
     console.error("Failed to parse the saved location:", error);
     return null;
@@ -116,7 +116,7 @@ export function useObserverLocation(): UseObserverLocationReturn {
       if (e.key === LOCATION_STORAGE_KEY) {
         if (e.newValue) {
           try {
-            const newLocation = JSON.parse(e.newValue);
+            const newLocation = JSON.parse(e.newValue) as ObserverLocation | null;
             setLocation(newLocation);
             setLocationState("granted");
           } catch (error) {

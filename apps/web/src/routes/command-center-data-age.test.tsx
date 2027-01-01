@@ -89,7 +89,9 @@ describe("Command center: the data's age", () => {
 
   const useFakeClock = () =>
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
-  const passTime = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const passTime = (ms: number) => act(() => {
+    vi.advanceTimersByTime(ms);
+  });
   /** Moves the clock without the refreshes in between, as without a connection */
   const jumpTo = (now: number) => {
     vi.setSystemTime(now);

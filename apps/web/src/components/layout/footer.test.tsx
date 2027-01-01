@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Footer } from "./footer";
 
 // Mock PostHog
-const mockPostHogCapture = vi.fn();
+const mockPostHogCapture = vi.fn<(...args: unknown[]) => void>();
 vi.mock("posthog-js", () => ({
   default: { capture: (...args: unknown[]) => mockPostHogCapture(...args) },
 }));
 
 // Mock useLocation from react-router
-const mockUseLocation = vi.fn();
+const mockUseLocation = vi.fn<() => unknown>();
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
   return {

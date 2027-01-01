@@ -51,20 +51,21 @@ const withAsteroid = (search: string, designation?: string) => {
  * @param hasWeek - Without a week, a link's asteroid can't be shown yet
  */
 export const usePanel = (hasWeek: boolean) => {
-  const { key, search, state } = useLocation();
+  const { key, search, ...location } = useLocation();
   const navigate = useNavigate();
-  const step: StepState = state ?? { depth: 0 };
+  const step = (location.state as StepState | null) ?? { depth: 0 };
   const { depth, isOverList } = step;
   const current = readPanel(search, step);
 
   const show = (
     next: { panel?: HeaderPanelName; designation?: string },
     { replace, ...nextStep }: Omit<StepState, "panel"> & { replace: boolean }
-  ) =>
-    navigate(
+  ) => {
+    void navigate(
       { search: withAsteroid(search, next.designation) },
       { state: { panel: next.panel, ...nextStep }, replace }
     );
+  };
   const showNothing = () => show({}, { depth: 0, replace: true });
 
   const pushFromScene = (designation: string) =>
@@ -77,6 +78,7 @@ export const usePanel = (hasWeek: boolean) => {
   useEffect(() => {
     isLeaving.current = false;
     if (opening) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- The browser's history changed, and only its step tells us so
       if (depth > 0) setOpening(null);
       // A link's step has an asteroid too
       else if (current) showNothing();
@@ -97,7 +99,7 @@ export const usePanel = (hasWeek: boolean) => {
     // Going back takes a moment. A second Escape must not go back twice
     if (isLeaving.current) return;
     isLeaving.current = true;
-    navigate(-steps);
+    void navigate(-steps);
   };
 
   const close = () => {
