@@ -35,3 +35,14 @@ export const Delayed: Story = { args: { dataAge: "Delayed · updated 4h ago" } }
 export const WithoutData: Story = {
   args: { trackedCount: undefined, dataAge: undefined },
 };
+
+/** Less tall on a phone held sideways, with two lines that still fit */
+export const Sideways: Story = {
+  globals: { viewport: { value: "sideways" } },
+  parameters: { docs: { story: { inline: false, height: "390px" } } },
+  play: async ({ canvas }) => {
+    const header = canvas.getByRole("banner");
+    await expect(header.offsetHeight).toBe(44);
+    await expect(header.scrollHeight).toBeLessThanOrEqual(44);
+  },
+};

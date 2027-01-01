@@ -278,7 +278,7 @@ export function PanelBarButton(
   );
 }
 
-/** The only part of the page that scrolls. It can be focused, to scroll by keyboard */
+/** The part of a panel that scrolls. It can be focused, to scroll by keyboard */
 function Body(props: Pick<ComponentProps<"div">, "ref" | "children">) {
   return (
     <div

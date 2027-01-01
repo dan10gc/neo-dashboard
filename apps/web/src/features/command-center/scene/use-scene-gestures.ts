@@ -13,11 +13,14 @@ const MAX_TAP_MOVE = 6;
 interface SceneGestures {
   /** At a place in the scene */
   onTap: (point: ScreenPoint) => void;
-  /** Called when someone presses or scrolls the scene */
+  /** Called when someone presses or zooms the scene */
   onInteract: () => void;
 }
 
-/** Turns the scene by dragging, zooms it by pinching and scrolling, and finds taps */
+/**
+ * Turns the scene by dragging, zooms it by pinching and scrolling, and finds taps.
+ * Where the page itself scrolls, scrolling does that instead of zooming.
+ */
 export const useSceneGestures = (
   canvasRef: RefObject<HTMLCanvasElement | null>,
   motion: CameraMotion,

@@ -8,7 +8,7 @@ export const WIDE_QUERY = "(min-width: 68.75rem)";
 
 /** The `sideways` variant in index.css: the command center on a phone held sideways */
 export const SIDEWAYS_QUERY =
-  "(height < 500px) and (35rem <= width < 68.75rem)";
+  "(height < 500px) and (41rem <= width < 68.75rem)";
 
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 

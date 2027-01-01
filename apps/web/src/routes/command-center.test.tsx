@@ -5,7 +5,7 @@ import posthog from "posthog-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { DESKTOP, MOBILE, renderApp } from "@/test/app";
+import { DESKTOP, MOBILE, SIDEWAYS, renderApp } from "@/test/app";
 import { blockStorage } from "@/test/blocked-storage";
 import {
   resetBrowserSettingsAfterEach,
@@ -264,6 +264,7 @@ describe("Command center", () => {
   it.each([
     { layout: "desktop", viewport: DESKTOP, find: findCard },
     { layout: "a phone", viewport: MOBILE, find: findBar },
+    { layout: "a phone held sideways", viewport: SIDEWAYS, find: findBar },
   ])(
     "shows the frame and a placeholder of the same size while loading on $layout",
     async ({ viewport, find }) => {

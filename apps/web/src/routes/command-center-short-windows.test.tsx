@@ -9,8 +9,12 @@ import {
   setLanguage,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
+import { weekWithClosestPha } from "@/test/fixtures/saved-week";
 import { worker } from "@/test/mocks/browser";
-import { failingCloseApproaches } from "@/test/mocks/close-approaches";
+import {
+  closeApproaches,
+  failingCloseApproaches,
+} from "@/test/mocks/close-approaches";
 import {
   box,
   button,
@@ -21,6 +25,9 @@ import {
 } from "@/test/panels";
 
 vi.mock("@/features/command-center/scene/draw-frame", { spy: true });
+
+/** The narrowest window where the alert shares the footer's line */
+const NARROWEST = [656, 390] as const;
 
 const findScene = async () => {
   const scene = await screen.findByRole("img", { name: /passing Earth/ });
@@ -47,7 +54,7 @@ describe("Short windows", () => {
 
   describe("on a phone held sideways", () => {
     // The second is the smallest that shares the line, the third the tallest
-    it.each([SIDEWAYS, [560, 390], [844, 499]] as const)(
+    it.each([SIDEWAYS, NARROWEST, [844, 499]] as const)(
       "puts the alert and the footer on one 44px line, at %s × %s",
       async (width, height) => {
         await page.viewport(width, height);
@@ -93,21 +100,45 @@ describe("Short windows", () => {
       }
     });
 
-    it("puts the bar of true scale on the footer's line too", async () => {
-      await page.viewport(...SIDEWAYS);
-      renderApp();
-      await findScene();
-      await userEvent.click(
-        button(await openAsteroid("2026 YP"), "See true scale")
+    it("fits the longest alert on the line", async () => {
+      worker.use(
+        closeApproaches(
+          weekWithClosestPha({
+            missDistanceAu: { best: 0.002, min: 0.002, max: 0.002 },
+          })
+        )
       );
+      await page.viewport(...NARROWEST);
+      renderApp();
 
-      const bar = await screen.findByRole("group", {
-        name: "2026 YP at true scale",
-      });
-      expect(box(bar)).toMatchObject({ height: 44, bottom: SIDEWAYS[1] });
-      expect(bar.scrollWidth).toBeLessThanOrEqual(box(bar).width);
-      expect(box(footerLinks()[0]).left).toBeGreaterThanOrEqual(box(bar).right);
+      const bar = await findAlertBar();
+      expect(bar).toHaveTextContent("Inside the Moon's orbit");
+      const text = bar.querySelector("span")!;
+      expect(box(text).height).toBeLessThanOrEqual(44);
     });
+
+    it.each([SIDEWAYS, NARROWEST])(
+      "puts the bar of true scale on the footer's line too, at %s × %s",
+      async (width, height) => {
+        await page.viewport(width, height);
+        renderApp();
+        await findScene();
+        await userEvent.click(
+          button(await openAsteroid("2026 YP"), "See true scale")
+        );
+
+        const bar = await screen.findByRole("group", {
+          name: "2026 YP at true scale",
+        });
+        expect(box(bar)).toMatchObject({ height: 44, bottom: height });
+        expect(bar.scrollWidth).toBeLessThanOrEqual(box(bar).width);
+        const name = within(bar).getByText("2026 YP");
+        expect(name.scrollWidth).toBe(name.clientWidth);
+        expect(box(footerLinks()[0]).left).toBeGreaterThanOrEqual(
+          box(bar).right
+        );
+      }
+    );
   });
 
   describe("sheets on a phone held sideways", () => {
