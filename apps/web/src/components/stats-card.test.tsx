@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { StatsCard } from "./stats-card";
 import userEvent from "@testing-library/user-event";
 import { Orbit } from "lucide-react";
+import { describe, expect, it } from "vitest";
+
+import { StatsCard } from "./stats-card";
 
 describe("StatsCard", () => {
   it("should render label and value", () => {

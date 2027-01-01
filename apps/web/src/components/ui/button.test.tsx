@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent, { PointerEventsCheckLevel } from "@testing-library/user-event";
-import { Rocket, Mail } from "lucide-react";
+import { Mail, Rocket } from "lucide-react";
+import { describe, expect, it, vi } from "vitest";
+
 import { Button } from "./button";
 
 describe("Button", () => {

@@ -1,6 +1,7 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { trackEvent } from "./analytics";
 import posthog from "posthog-js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { trackEvent } from "./analytics";
 
 // Mock posthog
 vi.mock("posthog-js", () => ({

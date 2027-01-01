@@ -68,7 +68,7 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 - **packages/api-contract**: The API's response as a Zod schema, the types inferred from it, and one saved response, for the Worker and the page. The page may only use `import type` from this package, so Zod stays out of its bundle. `example-week` moves the saved response to the current week, for `npm run dev` and `dev:mock`. In the web app, only `src/test/mocks/dev.ts` may import that one
 - **packages/orbit-math**: The curve through a path's points. The Worker drops points the curve doesn't need, so the page must draw paths with the same `positionAt`
 - **packages/typescript-config**: Shared TS configs (base.json, react.json)
-- **packages/eslint-config**: Shared ESLint configuration
+- **packages/eslint-config**: The ESLint rules, as configs to combine: `base` for all TypeScript, `zod`, `shared` for packages that both apps use, and `test`, which goes last. Each workspace picks its own in `eslint.config.js`. Add a rule or plugin here, not in a workspace, unless only that workspace needs it
 
 ### Web App Architecture
 
