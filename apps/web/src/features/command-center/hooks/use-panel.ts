@@ -32,6 +32,9 @@ interface StepState {
   trueScaleOf?: string;
 }
 
+/** What to show once true scale has gone from the history */
+type AfterTrueScale = { designation: string } | { panel: HeaderPanelName };
+
 const readPanel = (search: string, state: StepState): PanelContent | null => {
   if (state.panel) return { name: state.panel };
   const param = new URLSearchParams(search).get(ASTEROID_PARAM);
@@ -90,11 +93,8 @@ export const usePanel = (hasWeek: boolean) => {
   /** An asteroid from the scene, while the steps before it are being removed */
   const [opening, setOpening] = useState<string | null>(null);
   const [isClosing, setIsClosing] = useState(false);
-  /** What to show once true scale has gone from the history */
-  const afterTrueScale = useRef<
-    { designation: string } | { panel: HeaderPanelName } | null
-  >(null);
-  const leaveTrueScale = (next: NonNullable<typeof afterTrueScale.current>) => {
+  const afterTrueScale = useRef<AfterTrueScale | null>(null);
+  const leaveTrueScale = (next: AfterTrueScale) => {
     if (isLeaving.current) return;
     afterTrueScale.current = next;
     goBack(1);
@@ -127,30 +127,24 @@ export const usePanel = (hasWeek: boolean) => {
     );
   };
 
-  useEffect(() => {
-    isLeaving.current = false;
-    const next = afterTrueScale.current;
-    afterTrueScale.current = null;
-    if (next && "panel" in next) {
-      // After Forward, the step below can have it already
+  // After Forward, the step below true scale can have what comes next already,
+  // something else, or nothing
+  const showAfterTrueScale = (next: AfterTrueScale) => {
+    if ("panel" in next) {
       if (current?.name !== next.panel) toggle(next.panel);
-      return;
+    } else if (!isOpenAlready(current, next.designation)) {
+      show(next, { depth, stepsToList, replace: true });
     }
-    if (next) {
-      // After Forward, the step below can have another asteroid, or none
-      if (!isOpenAlready(current, next.designation)) {
-        show(next, { depth, stepsToList, replace: true });
-      }
-      return;
-    }
-    if (opening) {
-      if (depth > 0) setOpening(null);
-      // A link's step has an asteroid too
-      else if (current) showNothing();
-      else pushFromScene(opening);
-      return;
-    }
-    if (!isClosing) return;
+  };
+
+  const continueOpening = (designation: string) => {
+    if (depth > 0) setOpening(null);
+    // A link's step has an asteroid too
+    else if (current) showNothing();
+    else pushFromScene(designation);
+  };
+
+  const continueClosing = () => {
     // The first step can have a panel too, when it came from a link. It stays
     // hidden until it's gone, or it would open for a moment and take the focus.
     // One that hasn't been shown yet still opens with the week
@@ -158,6 +152,15 @@ export const usePanel = (hasWeek: boolean) => {
     // Another step back was still on its way when it was closed
     else if (current && depth > 0) goBack(depth);
     else setIsClosing(false);
+  };
+
+  useEffect(() => {
+    isLeaving.current = false;
+    const next = afterTrueScale.current;
+    afterTrueScale.current = null;
+    if (next) showAfterTrueScale(next);
+    else if (opening) continueOpening(opening);
+    else if (isClosing) continueClosing();
     // Only when the step has changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
