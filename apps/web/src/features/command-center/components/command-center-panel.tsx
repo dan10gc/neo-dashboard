@@ -1,6 +1,6 @@
 import type { CloseApproaches, Pass } from "@neo-monitor/api-contract";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { lazy, useRef, useState } from "react";
+import { type ReactNode, lazy, useRef, useState } from "react";
 
 import { LazySection } from "@/components/lazy-section";
 
@@ -57,6 +57,58 @@ interface CommandCenterPanelProps {
   onReturnFocus: (closed: PanelName) => void;
 }
 
+/** The open panel, or the last one while it slides away */
+const useLastShown = (open: OpenPanel | null, isTrueScale: boolean) => {
+  const [last, setLast] = useState<{ panel: OpenPanel; isTrueScale: boolean }>({
+    panel: open ?? { name: "about", step: "" },
+    isTrueScale,
+  });
+  if (
+    open &&
+    (open.step !== last.panel.step || isTrueScale !== last.isTrueScale)
+  ) {
+    setLast({ panel: open, isTrueScale });
+  }
+  return last;
+};
+
+interface PassButtonsProps {
+  passes: Pass[];
+  /** The open one */
+  pass: Pass;
+  onOpen: (designation: string) => void;
+}
+
+/** To the asteroids before and after the open one */
+const PassButtons = ({ passes, pass, onOpen }: PassButtonsProps) => {
+  const index = passes.indexOf(pass);
+
+  const button = (label: string, icon: ReactNode, target: Pass | undefined) => (
+    <PanelBarButton
+      aria-label={label}
+      // Not `disabled`, which would drop the focus at either end
+      aria-disabled={!target}
+      onClick={() => target && onOpen(target.designation)}
+    >
+      {icon}
+    </PanelBarButton>
+  );
+  return (
+    <>
+      {button(
+        "Previous asteroid",
+        <ChevronLeft aria-hidden className="size-5" />,
+        passes[index - 1]
+      )}
+      {button(
+        "Next asteroid",
+        <ChevronRight aria-hidden className="size-5" />,
+        passes[index + 1]
+      )}
+    </>
+  );
+};
+
 /** The drawer or sheet of the page at `/`. Its frame is ready before its content. */
 export function CommandCenterPanel({
   panel,
@@ -78,16 +130,10 @@ export function CommandCenterPanel({
 }: CommandCenterPanelProps) {
   const open = panel && canShow(panel, week) ? panel : null;
 
-  // What it shows while it slides away
-  const [shown, setShown] = useState<OpenPanel>(
-    open ?? { name: "about", step: "" }
+  const { panel: shown, isTrueScale: showsTrueScale } = useLastShown(
+    open,
+    isTrueScale
   );
-  if (open && open.step !== shown.step) setShown(open);
-
-  // As the content: what it was while it slides away
-  const [wasTrueScale, setWasTrueScale] = useState(isTrueScale);
-  if (open && isTrueScale !== wasTrueScale) setWasTrueScale(isTrueScale);
-  const showsTrueScale = open ? isTrueScale : wasTrueScale;
 
   const barRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -95,25 +141,6 @@ export function CommandCenterPanel({
   const [leftList, setLeftList] = useState<ListPlace & { step: string }>();
 
   const { pass, missingDesignation } = findOpenAsteroid(shown, week);
-  const passIndex = pass && week ? week.passes.indexOf(pass) : -1;
-
-  const passButton = (label: string, neighbour: number) => {
-    const target = week?.passes[neighbour];
-    return (
-      <PanelBarButton
-        aria-label={label}
-        // Not `disabled`, which would drop the focus at either end
-        aria-disabled={!target}
-        onClick={() => target && onOpenAsteroid(target.designation)}
-      >
-        {neighbour < passIndex ? (
-          <ChevronLeft aria-hidden className="size-5" />
-        ) : (
-          <ChevronRight aria-hidden className="size-5" />
-        )}
-      </PanelBarButton>
-    );
-  };
 
   const panelElement = (
     <Panel
@@ -128,12 +155,14 @@ export function CommandCenterPanel({
       }
       actions={
         // On phones, "Minimize" takes their place at true scale
+        week &&
         pass &&
         (isWide || !showsTrueScale) && (
-          <>
-            {passButton("Previous asteroid", passIndex - 1)}
-            {passButton("Next asteroid", passIndex + 1)}
-          </>
+          <PassButtons
+            passes={week.passes}
+            pass={pass}
+            onOpen={onOpenAsteroid}
+          />
         )
       }
       contentKey={shown.step}
