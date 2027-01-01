@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { savedPass, savedWeek } from "@/test/fixtures/saved-week";
 
-import { describePath } from "./describe-path";
+import { describeDistanceAt, describePath } from "./describe-path";
 
 const KM_PER_LD = 384_400;
 const DAY = 24 * 60;
@@ -243,5 +243,28 @@ describe("describePath", () => {
     it("says when JPL gives none", () => {
       expect(uncertainty(null)).toBe("JPL gives no uncertainty for this path.");
     });
+  });
+});
+
+describe("describeDistanceAt", () => {
+  it("has no distance without a path", () => {
+    const pass = passAlong([], { path: null });
+    expect(describeDistanceAt(week, pass, Date.parse("2026-12-27"))).toBeNull();
+  });
+
+  it("follows the path, and is exactly the miss distance at the closest time", () => {
+    // 3 LD to the side, passing on Dec 28 at 12:20 at 4 LD a day
+    const pass = straight([3, -10.05556, 0], [0, 4, 0], {
+      closestAt: "2026-12-28T12:20:00.000Z",
+      missDistanceAu: { best: 0.0078, min: 0.007, max: 0.008 },
+    });
+    const at = (time: string) => describeDistanceAt(week, pass, Date.parse(time))!;
+
+    // A day before, 4 LD along the path: √(3² + 4²)
+    expect(at("2026-12-27T12:20:00Z").lunarDistances).toBeCloseTo(5, 3);
+    // 5 LD of 384,400 km
+    expect(at("2026-12-27T12:20:00Z").distanceAu).toBeCloseTo(0.012848, 5);
+    expect(at("2026-12-28T12:20:00Z").distanceAu).toBe(0.0078);
+    expect(at("2026-12-28T12:20:00Z").lunarDistances).toBeCloseTo(3.0355, 3);
   });
 });

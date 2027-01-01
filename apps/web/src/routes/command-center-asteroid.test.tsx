@@ -59,8 +59,10 @@ describe("Asteroid details", () => {
             "2026 YP.*Other.*Closest this week",
             "Miss distance.*1\\.4 LD.*0\\.0036 AU.*± less than 0\\.1 LD",
             "Closest.*Dec 27.*10:04 UTC.*± 8 min",
+            "Go to closest approach.*Share",
             "Speed.*\\d+\\.\\d km/s",
             "Size.*3–7 m.*estimated from brightness",
+            "Distance at Dec 26, 17:40 UTC.*1\\.5 LD.*0\\.0037 AU",
             "Distance for each day.*Sat, Dec 26.*1\\.4 LD.*Fri, Jan 1.*2\\.6 LD",
             "Direction.*to the side of Earth, as seen from the Sun, above the plane",
             "Path shape.*bends by about 12° over the week",
@@ -126,6 +128,8 @@ describe("Asteroid details", () => {
         "Path shape",
         "Uncertain path",
         "Positions calculated",
+        "Distance at",
+        "Go to closest approach",
       ]) {
         expect(panel).not.toHaveTextContent(text);
       }

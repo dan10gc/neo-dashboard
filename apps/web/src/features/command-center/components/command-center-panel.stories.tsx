@@ -3,12 +3,21 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { savedWeek } from "@/test/fixtures/saved-week";
 
+import { createTimeline } from "../timeline/create-timeline";
+import { getTrackingWindow } from "../timeline/tracking-window";
+
 import { CommandCenterPanel } from "./command-center-panel";
 
 const PASSES = { name: "passes", step: "list" } as const;
 const ABOUT = { name: "about", step: "about" } as const;
 const asteroid = (param: string) =>
   ({ name: "asteroid", param, step: param }) as const;
+
+const timeline = createTimeline();
+timeline.update(
+  getTrackingWindow(savedWeek),
+  Date.parse("2026-12-26T17:40:00Z")
+);
 
 /** Checks the content, not the loading text or a half-open panel */
 const waitUntilReady = async () => {
@@ -31,6 +40,8 @@ const meta = {
   args: {
     onClose: () => {},
     onOpenAsteroid: () => {},
+    onGoToClosest: () => {},
+    timeline,
     onReplaceWithPasses: () => {},
     onReturnFocus: () => {},
     week: savedWeek,
@@ -93,6 +104,26 @@ export const AsteroidSheetExpanded: Story = {
     await waitFor(() =>
       expect(panel.getBoundingClientRect().height).toBeCloseTo(
         window.innerHeight - 24,
+        0
+      )
+    );
+  },
+};
+
+/** "Go to closest approach" shrinks a full-height sheet, so the scene is in view */
+export const AsteroidSheetAfterGoToClosest: Story = {
+  args: { panel: asteroid("2026 YP"), isWide: false, onGoToClosest: fn() },
+  play: async ({ args, userEvent }) => {
+    await waitUntilReady();
+    await userEvent.click(screen.getByRole("button", { name: "Expand" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Go to closest approach" })
+    );
+    await expect(args.onGoToClosest).toHaveBeenCalledOnce();
+    const panel = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(panel.getBoundingClientRect().height).toBeCloseTo(
+        window.innerHeight / 2,
         0
       )
     );

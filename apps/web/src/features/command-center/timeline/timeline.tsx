@@ -124,8 +124,9 @@ export function Timeline({ timeline, week, now, selected }: TimelineProps) {
         />
       </div>
 
-      {/* Always rendered, so screen readers announce the text when it changes */}
-      <span role="status" className="sr-only">
+      {/* Always rendered, so screen readers announce the text when it changes.
+          A sheet hides the page from them, except for what has `aria-live` */}
+      <span role="status" aria-live="polite" className="sr-only">
         {announced &&
           `${announced.isNow ? "Now, " : ""}${describeTime(announced.time, end)}`}
       </span>

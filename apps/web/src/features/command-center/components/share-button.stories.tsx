@@ -9,6 +9,13 @@ const meta = {
   component: ShareButton,
   tags: ["autodocs"],
   args: { pass: savedPass("2026 YP") },
+  decorators: [
+    (Story) => (
+      <div className="flex flex-wrap items-center gap-3">
+        <Story />
+      </div>
+    ),
+  ],
   beforeEach: () => {
     // The same on every system: only some browsers have a share menu
     Object.defineProperty(navigator, "share", {

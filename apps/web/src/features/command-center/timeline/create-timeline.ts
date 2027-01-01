@@ -155,11 +155,12 @@ export const createTimeline = () => {
       if (isAnnounced) announce();
       changed();
     },
-    /** Stops Play too. The slider reads out its own time, so this doesn't */
-    moveTo: (time: number) => {
+    /** Stops Play too. The slider reads out its own time, so it isn't announced */
+    moveTo: (time: number, { isAnnounced = false } = {}) => {
       stop();
       moved = clampToWindow(time, trackingWindow);
       announced = null;
+      if (isAnnounced) announce();
       changed();
     },
     backToNow: () => {
@@ -172,3 +173,6 @@ export const createTimeline = () => {
 };
 
 export type Timeline = ReturnType<typeof createTimeline>;
+
+/** All that a component needs to show the time */
+export type TimeView = Pick<Timeline, "subscribe" | "getView">;

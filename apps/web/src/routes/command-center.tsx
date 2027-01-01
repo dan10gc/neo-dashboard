@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import type { Pass } from "@neo-monitor/api-contract";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AlertBar } from "@/features/command-center/components/alert-bar";
 import { AlertCard } from "@/features/command-center/components/alert-card";
@@ -51,6 +52,11 @@ export function CommandCenterRoute() {
 
   // A sheet covers the timeline, and a drawer doesn't
   const timeline = useTimeline(week, now, !isWide && openPanel !== null);
+  const [turnRequest, setTurnRequest] = useState(0);
+  const goToClosest = (pass: Pass) => {
+    timeline.moveTo(Date.parse(pass.closestAt), { isAnnounced: true });
+    setTurnRequest((request) => request + 1);
+  };
   const passesButtonRef = useRef<HTMLButtonElement>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
   const tryAgainRef = useRef<HTMLButtonElement>(null);
@@ -106,6 +112,7 @@ export function CommandCenterRoute() {
               content={sceneContent}
               shownTime={timeline}
               selected={selected}
+              turnRequest={turnRequest}
               covered={covered}
               onSelect={openFromScene}
             />
@@ -129,8 +136,10 @@ export function CommandCenterRoute() {
           dataAge={dataAge}
           earlierDates={earlierDates}
           isWide={isWide}
+          timeline={timeline}
           onClose={close}
           onOpenAsteroid={openAsteroid}
+          onGoToClosest={goToClosest}
           onReplaceWithPasses={replaceWithPasses}
           onReturnFocus={(closed) => {
             const opener = closed === "about" ? aboutButtonRef : passesButtonRef;

@@ -77,6 +77,7 @@ interface SceneCanvasOptions {
   /** Keep the same object */
   shownTime: ShownTime;
   selected: string | null;
+  turnRequest: number;
   /** What a panel covers, from the window's edges. Keep the same object */
   coveredInWindow: Covered;
 }
@@ -91,7 +92,7 @@ export const useSceneCanvas = (
   { canvasRef, sideRef, bottomRef }: SceneElements,
   scene: TracedScene,
   motion: CameraMotion,
-  { shownTime, selected, coveredInWindow }: SceneCanvasOptions
+  { shownTime, selected, turnRequest, coveredInWindow }: SceneCanvasOptions
 ) => {
   const shown = useRef({ scene, selected, coveredInWindow });
   const request = useRef<number | null>(null);
@@ -157,8 +158,8 @@ export const useSceneCanvas = (
   useEffect(() => motion.subscribe(requestDraw), [motion, requestDraw]);
   useEffect(() => shownTime.subscribe(requestDraw), [shownTime, requestDraw]);
 
-  // Only when it's selected: later the visitor may have turned away from it
-  useEffect(() => motion.face(selected), [motion, selected]);
+  // Only when it's selected or asked for: later the visitor may have turned away
+  useEffect(() => motion.face(selected), [motion, selected, turnRequest]);
 
   useEffect(() => {
     // At once, as changing the size clears the canvas

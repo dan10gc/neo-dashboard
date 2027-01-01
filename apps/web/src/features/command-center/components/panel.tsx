@@ -24,6 +24,8 @@ interface PanelProps {
   actions?: ReactNode;
   /** The sheet opens at half height, and can be pulled up to full */
   opensAtHalfHeight?: boolean;
+  /** A new number shrinks that sheet to half height */
+  shrinkRequest?: number;
   /** Changes with the content, so that new content starts at the top */
   contentKey?: string;
   /** The element that scrolls */
@@ -117,6 +119,7 @@ function Sheet({
   subject,
   actions,
   opensAtHalfHeight = false,
+  shrinkRequest = 0,
   contentKey,
   scrollRef,
   onClose,
@@ -126,13 +129,18 @@ function Sheet({
   const [isExpanded, setIsExpanded] = useState(false);
   const isHalfHeight = opensAtHalfHeight && !isExpanded;
 
-  // Back to half height each time it opens, or when it had other content
-  const [previous, setPrevious] = useState({ isOpen, opensAtHalfHeight });
+  // Back to half height each time it opens, when it had other content, or on request
+  const [previous, setPrevious] = useState({
+    isOpen,
+    opensAtHalfHeight,
+    shrinkRequest,
+  });
   if (
     previous.isOpen !== isOpen ||
-    previous.opensAtHalfHeight !== opensAtHalfHeight
+    previous.opensAtHalfHeight !== opensAtHalfHeight ||
+    previous.shrinkRequest !== shrinkRequest
   ) {
-    setPrevious({ isOpen, opensAtHalfHeight });
+    setPrevious({ isOpen, opensAtHalfHeight, shrinkRequest });
     if (isOpen) setIsExpanded(false);
   }
 
