@@ -10,7 +10,7 @@ import {
   setReducedMotion,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
-import { box, findPanel, openAsteroid } from "@/test/panels";
+import { box, expectNoPanel, findPanel, openAsteroid } from "@/test/panels";
 
 vi.mock("@/features/command-center/scene/draw-frame", { spy: true });
 
@@ -105,6 +105,43 @@ describe("Command center scene controls", () => {
       fireEvent.pointerMove(scene, { ...at, clientX: 260 });
       fireEvent.pointerUp(scene, { ...at, clientX: 260 });
       await expectStopped();
+    });
+
+    it("goes on after a pinch, whichever finger leaves first", async () => {
+      vi.spyOn(Element.prototype, "setPointerCapture").mockReturnValue();
+      renderApp();
+      const scene = await findDrawnScene();
+      const at = (pointerId: number, clientX: number) => ({
+        pointerId,
+        clientX,
+        clientY: 200,
+        button: 0,
+      });
+
+      fireEvent.pointerDown(scene, at(1, 150));
+      fireEvent.pointerDown(scene, at(2, 250));
+      fireEvent.pointerMove(scene, at(2, 300));
+      fireEvent.pointerUp(scene, at(1, 150));
+      fireEvent.pointerMove(scene, at(2, 320));
+      fireEvent.pointerUp(scene, at(2, 320));
+      await waitFor(() => expect(lastFrame().zoom).toBeCloseTo(1.5));
+      await expectRotating();
+    });
+
+    it("waits while a sheet covers the pause button", async () => {
+      await page.viewport(...MOBILE);
+      // Not in the week, so no asteroid is selected
+      renderApp("/?asteroid=2020-AA");
+      const panel = await findPanel("Asteroid 2020 AA");
+      await waitFor(() => expect(drawFrame).toHaveBeenCalled());
+      await wait(700);
+      const before = places();
+      await wait(200);
+      expect(places()).toEqual(before);
+
+      await userEvent.click(within(panel).getByRole("button", { name: "Close" }));
+      await expectNoPanel();
+      await expectRotating();
     });
 
     it.each(["Turn left", "Turn right", "Tilt up", "Tilt down"])(
@@ -227,6 +264,28 @@ describe("Command center scene controls", () => {
       });
     });
 
+    it("finish their turn when the details close", async () => {
+      await page.viewport(...DESKTOP);
+      renderApp();
+      await findDrawnScene();
+      await press("Pause rotation");
+      const start = places();
+      const panel = await openAsteroid("2026 VX3");
+      await wait(700);
+
+      const close = within(panel).getByRole("button", { name: "Close" });
+      fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+      await wait(50);
+      fireEvent.click(close);
+      await expectNoPanel();
+      await wait(700);
+      places().forEach(([x, y], i) => {
+        // It had turned a little before the pause
+        expect(Math.abs(x - start[i][0])).toBeLessThan(25);
+        expect(Math.abs(y - start[i][1])).toBeLessThan(25);
+      });
+    });
+
     it("work by keyboard, and count every press of a fast series", async () => {
       await page.viewport(...DESKTOP);
       renderApp();
@@ -247,6 +306,14 @@ describe("Command center scene controls", () => {
 
       await press("Start rotation");
       await expectRotating();
+    });
+
+    it("stops when it's turned on during the visit", async () => {
+      renderApp();
+      await findDrawnScene();
+      await expectRotating();
+      await setReducedMotion(true);
+      await expectStopped();
     });
 
     it("moves the view at once, and otherwise gradually", async () => {

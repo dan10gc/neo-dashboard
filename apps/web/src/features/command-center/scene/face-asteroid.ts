@@ -1,8 +1,7 @@
 import { positionAt } from "@neo-monitor/orbit-math";
 
 import {
-  type Edges,
-  type Size,
+  type Layout,
   type TracedScene,
   VIEW_DISTANCE,
   getOpenPart,
@@ -31,9 +30,7 @@ export const faceAsteroid = (
   designation: string,
   minute: number,
   camera: Camera,
-  size: Size,
-  controls: Edges,
-  covered: Edges
+  { size, controls, covered }: Layout
 ): Camera | null => {
   const asteroid = asteroids.find((a) => a.designation === designation);
   if (!asteroid) return null;

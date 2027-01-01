@@ -61,7 +61,7 @@ Dan checks the result by eye before the PR is marked ready.
    agent-browser close
    ```
 
-   The script adds `data-settled` to `<html>` once the page has stopped changing for 2.5 seconds, and removes it on the next change. After a click or resize, wait 300 ms and then for `data-settled` again.
+   The script adds `data-settled` to `<html>` once the page has stopped changing for 2.5 seconds, and removes it on the next change. The scene's slow turn doesn't count as a change, so its angle differs a little between images. After a click or resize, wait 300 ms and then for `data-settled` again.
 
 4. Open every image. Compare it with the mockups in `docs/design/` (for the page at `/`, the layout in `docs/design/DECISIONS.md` under "Updates for the command center") and the acceptance criteria, and fix any problem before going on. This step is done when each captured state has been checked at both sizes.
 

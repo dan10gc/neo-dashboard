@@ -36,6 +36,8 @@ export const useSceneGestures = (
     const { signal } = listeners;
     /** Where the first pointer went down, until it moves or a second one joins */
     let tapStart: ScreenPoint | null = null;
+    /** Until every finger is up, so the last one doesn't turn the scene */
+    let isPinch = false;
 
     const spread = () => {
       const [a, b] = [...pointers.values()];
@@ -48,7 +50,8 @@ export const useSceneGestures = (
         if (event.button !== 0) return;
         handlers.current.onInteract();
         const point = { x: event.clientX, y: event.clientY };
-        tapStart = pointers.size === 0 ? point : null;
+        isPinch = pointers.size > 0;
+        tapStart = isPinch ? null : point;
         // So a drag goes on outside the scene
         canvas.setPointerCapture(event.pointerId);
         pointers.set(event.pointerId, point);
@@ -70,7 +73,7 @@ export const useSceneGestures = (
         const before = pointers.size === 2 ? spread() : 0;
         pointers.set(event.pointerId, next);
 
-        if (pointers.size === 1) {
+        if (!isPinch) {
           motion.drag(next.x - last.x, next.y - last.y);
         } else if (before > 0) {
           motion.zoomBy(spread() / before);

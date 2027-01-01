@@ -73,8 +73,8 @@ interface SceneElements {
 interface SceneCanvasOptions {
   minute: number;
   selected: string | null;
-  /** From the window's edges, not the scene's. Keep the same object */
-  covered: Covered;
+  /** What a panel covers, from the window's edges. Keep the same object */
+  coveredInWindow: Covered;
 }
 
 /**
@@ -87,9 +87,9 @@ export const useSceneCanvas = (
   { canvasRef, sideRef, bottomRef }: SceneElements,
   scene: TracedScene,
   motion: CameraMotion,
-  { minute, selected, covered }: SceneCanvasOptions
+  { minute, selected, coveredInWindow }: SceneCanvasOptions
 ) => {
-  const shown = useRef({ scene, minute, selected, covered });
+  const shown = useRef({ scene, minute, selected, coveredInWindow });
   const request = useRef<number | null>(null);
   const lastFrame = useRef<Frame | null>(null);
 
@@ -113,9 +113,11 @@ export const useSceneCanvas = (
       const { camera, covered, isMoving } = motion.advance({
         scene,
         minute,
-        size,
-        controls,
-        covered: addPanel(canvas, controls, shown.current.covered),
+        layout: {
+          size,
+          controls,
+          covered: addPanel(canvas, controls, shown.current.coveredInWindow),
+        },
       });
       const frame = buildFrame(scene, minute, camera, size, {
         selected,
@@ -142,9 +144,9 @@ export const useSceneCanvas = (
   }, [drawNow]);
 
   useEffect(() => {
-    shown.current = { scene, minute, selected, covered };
+    shown.current = { scene, minute, selected, coveredInWindow };
     requestDraw();
-  }, [scene, minute, selected, covered, requestDraw]);
+  }, [scene, minute, selected, coveredInWindow, requestDraw]);
 
   useEffect(() => motion.subscribe(requestDraw), [motion, requestDraw]);
 

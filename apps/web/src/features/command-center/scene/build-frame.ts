@@ -104,13 +104,18 @@ export interface Edges extends Covered {
 
 export const NO_EDGES: Edges = { left: 0, ...NOT_COVERED };
 
-interface FrameOptions {
+/** The scene's size, and what is over it */
+export interface Layout {
+  size: Size;
+  /** What the controls take. The whole scene fits beside them */
+  controls: Edges;
+  /** What the controls and a panel take. Earth is in the middle of the rest */
+  covered: Edges;
+}
+
+interface FrameOptions extends Partial<Omit<Layout, "size">> {
   /** A designation */
   selected?: string | null;
-  /** What the controls take. The whole scene fits beside them */
-  controls?: Edges;
-  /** What the controls and a panel take. Earth is in the middle of the rest */
-  covered?: Edges;
 }
 
 /** The scene's content, with its paths ready to draw at any time and angle */

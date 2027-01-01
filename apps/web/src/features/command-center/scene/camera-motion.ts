@@ -1,6 +1,6 @@
 import { REDUCED_MOTION_QUERY } from "@/hooks/useMediaQuery";
 
-import type { Edges, Size, TracedScene } from "./build-frame";
+import type { Layout, TracedScene } from "./build-frame";
 import {
   type Camera,
   START_CAMERA,
@@ -19,14 +19,10 @@ const MAX_STEP_MS = 100;
 
 const isMotionReduced = () => window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
-interface Surroundings {
+interface Moment {
   scene: TracedScene;
   minute: number;
-  size: Size;
-  /** What the controls take */
-  controls: Edges;
-  /** What the controls and a panel take */
-  covered: Edges;
+  layout: Layout;
 }
 
 /**
@@ -41,6 +37,8 @@ export const createCameraMotion = () => {
   let toFace: string | null = null;
   /** The yaw and pitch on their way. Rotation waits for them */
   let turning: Glide | null = null;
+  /** Whether that turn is to an asteroid, and not from a button */
+  let isFacing = false;
   let zooming: Glide | null = null;
   /** The covered left, right and bottom, on the way to the real ones */
   let centering: Glide | null = null;
@@ -50,7 +48,11 @@ export const createCameraMotion = () => {
   const changed = () => listeners.forEach((listener) => listener());
 
   const startTime = () => (isMotionReduced() ? -Infinity : performance.now());
-  const turnTo = ({ yaw, pitch }: Camera, start = startTime()) => {
+  const turnTo = (
+    { yaw, pitch }: Camera,
+    { start = startTime(), toAsteroid = false } = {}
+  ) => {
+    isFacing = toAsteroid;
     turning = { from: [camera.yaw, camera.pitch], to: [yaw, pitch], start };
   };
   const zoomTo = ({ zoom }: Camera) => {
@@ -89,23 +91,24 @@ export const createCameraMotion = () => {
       const target = moveCamera({ yaw, pitch, zoom }, move);
 
       const isZoom = move === "zoom-in" || move === "zoom-out";
-      if (isZoom || move === "reset") zoomTo(target);
+      const isReset = move === "reset";
+      if (isZoom || isReset) zoomTo(target);
       if (!isZoom) {
         toFace = null;
         turnTo(target);
       }
-      if (isZoom || move === "reset") changed();
-      else setRotating(false);
+      setRotating(isRotating && (isZoom || isReset));
     },
     /** Turns to an asteroid. `null` ends the turn to the last one */
     face: (designation: string | null) => {
       toFace = designation;
       if (designation) setRotating(false);
-      else turning = null;
+      else if (isFacing) turning = null;
     },
 
     /** Moves on to the time of the next frame */
-    advance: ({ scene, minute, size, controls, covered }: Surroundings) => {
+    advance: ({ scene, minute, layout }: Moment) => {
+      const { controls, covered } = layout;
       const now = performance.now();
       // The first frame has nothing to move from
       const start = !centering ? -Infinity : startTime();
@@ -121,25 +124,25 @@ export const createCameraMotion = () => {
           toFace,
           minute,
           camera,
-          size,
-          controls,
-          covered
+          layout
         );
         toFace = null;
         turning = null;
-        if (facing) turnTo(facing, start);
+        if (facing) turnTo(facing, { start, toAsteroid: true });
       }
 
+      // A sheet over the pause button holds the rotation until it closes
+      const canRotate = isRotating && covered.bottom <= controls.bottom;
       if (turning) {
         const { values, isDone } = glideAt(turning, now);
         const [yaw, pitch] = values;
         camera = { ...camera, yaw, pitch };
         if (isDone) turning = null;
-      } else if (isRotating && lastTime !== null) {
+      } else if (canRotate && lastTime !== null) {
         const step = Math.min(now - lastTime, MAX_STEP_MS);
         camera = { ...camera, yaw: camera.yaw + step * RADIANS_PER_MS };
       }
-      lastTime = isRotating ? now : null;
+      lastTime = canRotate ? now : null;
 
       if (zooming) {
         const { values, isDone } = glideAt(zooming, now);
@@ -153,7 +156,7 @@ export const createCameraMotion = () => {
         camera,
         covered: { left, right, bottom },
         isMoving:
-          isRotating ||
+          canRotate ||
           turning !== null ||
           zooming !== null ||
           !centered.isDone,

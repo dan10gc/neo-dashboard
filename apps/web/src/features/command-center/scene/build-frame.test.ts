@@ -261,35 +261,35 @@ describe("buildFrame", () => {
     });
   });
 
-describe("beside the controls", () => {
-  it.each([
-    { layout: "desktop", size: DESKTOP, controls: { left: 36, right: 0, bottom: 48 } },
-    { layout: "a phone", size: PHONE, controls: { left: 0, right: 0, bottom: 64 } },
-    // 1100px wide and not tall, and a small phone
-    { layout: "a small window", size: { width: 704, height: 400 }, controls: { left: 76, right: 0, bottom: 48 } },
-    { layout: "a small phone", size: { width: 320, height: 420 }, controls: { left: 0, right: 0, bottom: 80 } },
-  ])(
-    "fits every asteroid through a whole turn, on any time of the first day, on $layout",
-    ({ size, controls }) => {
-      const room = { left: 1e9, right: 1e9, top: 1e9, bottom: 1e9 };
-      for (const minute of [0, NOON, 24 * 60 - 1]) {
-        for (let degrees = 0; degrees < 360; degrees += 2) {
-          const yaw = (degrees * Math.PI) / 180;
-          const camera = { ...START_CAMERA, yaw };
-          const { markers } = buildFrame(week, minute, camera, size, { controls });
-          for (const { x, y } of markers) {
-            room.left = Math.min(room.left, x - controls.left);
-            room.right = Math.min(room.right, size.width - x);
-            room.top = Math.min(room.top, y);
-            room.bottom = Math.min(room.bottom, size.height - controls.bottom - y);
+  describe("beside the controls", () => {
+    it.each([
+      { layout: "desktop", size: DESKTOP, controls: { left: 36, right: 0, bottom: 48 } },
+      { layout: "a phone", size: PHONE, controls: { left: 0, right: 0, bottom: 64 } },
+      // 1100px wide and not tall, and a small phone
+      { layout: "a small window", size: { width: 704, height: 400 }, controls: { left: 76, right: 0, bottom: 48 } },
+      { layout: "a small phone", size: { width: 320, height: 420 }, controls: { left: 0, right: 0, bottom: 80 } },
+    ])(
+      "fits every asteroid through a whole turn, on any time of the first day, on $layout",
+      ({ size, controls }) => {
+        const room = { left: 1e9, right: 1e9, top: 1e9, bottom: 1e9 };
+        for (const minute of [0, NOON, 24 * 60 - 1]) {
+          for (let degrees = 0; degrees < 360; degrees += 2) {
+            const yaw = (degrees * Math.PI) / 180;
+            const camera = { ...START_CAMERA, yaw };
+            const { markers } = buildFrame(week, minute, camera, size, { controls });
+            for (const { x, y } of markers) {
+              room.left = Math.min(room.left, x - controls.left);
+              room.right = Math.min(room.right, size.width - x);
+              room.top = Math.min(room.top, y);
+              room.bottom = Math.min(room.bottom, size.height - controls.bottom - y);
+            }
           }
         }
+        // The brackets around the closest reach 14px, times its scale
+        expect(Math.min(...Object.values(room))).toBeGreaterThan(18);
       }
-      // The brackets around the closest reach 14px, times its scale
-      expect(Math.min(...Object.values(room))).toBeGreaterThan(18);
-    }
-  );
-});
+    );
+  });
 
   describe("asteroid labels", () => {
     const texts = (selected: string | null, size = DESKTOP) =>
@@ -394,9 +394,7 @@ describe("beside the controls", () => {
           designation,
           minute,
           START_CAMERA,
-          PHONE,
-          NO_EDGES,
-          covered
+          { size: PHONE, controls: NO_EDGES, covered }
         )!;
         const { markers, rings, earth } = buildFrame(week, minute, camera, PHONE, {
           selected: designation,
@@ -448,6 +446,7 @@ describe("beside the controls", () => {
 });
 
 describe("faceAsteroid", () => {
+  const ALL_OPEN = { size: DESKTOP, controls: NO_EDGES, covered: NO_EDGES };
   const DRAWER = { left: 0, right: 440, bottom: 0 };
   const HALF_SHEET = { left: 0, right: 0, bottom: 320 };
 
@@ -464,7 +463,11 @@ describe("faceAsteroid", () => {
         height: size.height - covered.bottom,
       };
       for (const { designation } of week.content.asteroids) {
-        const camera = faceAsteroid(week, designation, NOON, start, size, NO_EDGES, covered);
+        const camera = faceAsteroid(week, designation, NOON, start, {
+          size,
+          controls: NO_EDGES,
+          covered,
+        });
         const { markers, earth } = buildFrame(week, NOON, camera!, size, {
           selected: designation,
           covered,
@@ -492,7 +495,7 @@ describe("faceAsteroid", () => {
   it("goes the short way round", () => {
     for (let yaw = -10; yaw < 10; yaw += 0.7) {
       const start = { ...START_CAMERA, yaw };
-      const camera = faceAsteroid(week, "5693", NOON, start, DESKTOP, NO_EDGES, NO_EDGES)!;
+      const camera = faceAsteroid(week, "5693", NOON, start, ALL_OPEN)!;
       expect(Math.abs(camera.yaw - yaw)).toBeLessThanOrEqual(Math.PI);
     }
   });
@@ -501,7 +504,7 @@ describe("faceAsteroid", () => {
     const scene = sceneWith(asteroidAt([20, 0, 0]));
     const start = { ...START_CAMERA, pitch: 0.4 };
     const face = (from: Camera) =>
-      faceAsteroid(scene, "2026 A", 0, from, DESKTOP, NO_EDGES, NO_EDGES)!;
+      faceAsteroid(scene, "2026 A", 0, from, ALL_OPEN)!;
 
     expect(face(start).pitch).toBe(0.4);
     expect(face({ ...start, pitch: 1.4 }).pitch).toBeLessThan(0.7);
@@ -509,13 +512,13 @@ describe("faceAsteroid", () => {
 
   it("can face an asteroid straight above Earth", () => {
     const scene = sceneWith(asteroidAt([0, 0, 20]));
-    const camera = faceAsteroid(scene, "2026 A", 0, LEVEL, DESKTOP, NO_EDGES, NO_EDGES)!;
+    const camera = faceAsteroid(scene, "2026 A", 0, LEVEL, ALL_OPEN)!;
     expect(buildFrame(scene, 0, camera, DESKTOP).markers[0].depth).toBeGreaterThan(0);
   });
 
   it("does nothing for one that isn't drawn", () => {
     expect(
-      faceAsteroid(week, "2026 ZZ", NOON, START_CAMERA, DESKTOP, NO_EDGES, NO_EDGES)
+      faceAsteroid(week, "2026 ZZ", NOON, START_CAMERA, ALL_OPEN)
     ).toBeNull();
   });
 });

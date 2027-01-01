@@ -1,6 +1,10 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+import {
+  REDUCED_MOTION_QUERY,
+  WIDE_QUERY,
+  useMediaQuery,
+} from "@/hooks/useMediaQuery";
 import type { SceneContent } from "@/lib/transformers";
 
 import {
@@ -55,6 +59,12 @@ export function Scene({
   const [motion] = useState(createCameraMotion);
   const isRotating = useSyncExternalStore(motion.subscribe, motion.isRotating);
 
+  // Also when it's turned on later. The button can still start it
+  const isMotionReduced = useMediaQuery(REDUCED_MOTION_QUERY);
+  useEffect(() => {
+    if (isMotionReduced) motion.setRotating(false);
+  }, [motion, isMotionReduced]);
+
   const select = (designation: string) => {
     // Here too, as it may be the open one already
     motion.setRotating(false);
@@ -65,7 +75,7 @@ export function Scene({
     { canvasRef, sideRef, bottomRef },
     traced,
     motion,
-    { minute, selected, covered }
+    { minute, selected, coveredInWindow: covered }
   );
   useSceneGestures(canvasRef, motion, {
     onTap: (point) => {
