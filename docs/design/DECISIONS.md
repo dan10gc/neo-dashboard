@@ -265,8 +265,15 @@ Where this section and anything above disagree, this section wins. The full layo
 - Uncertain paths and their markers are fainter. Passes over 40 LD are smaller and dimmer, and have a path only when selected. This never applies to PHAs or the closest.
 - A selected asteroid is turned to the near side, a little beside Earth so its distance can be seen. The scene doesn't zoom by itself. It centers itself beside any open drawer, and above an asteroid's sheet.
 - The Sun marker is at the edge of the scene. It shows a direction, not a distance.
-- The view buttons are in a column at the scene's left edge on desktop, where no drawer covers them. On phones they open from "View", at the bottom right beside the pause button. The scene fits in the space that the controls and the scale note leave.
+- The rotation button has a rotation icon, outlined while the scene turns. Play and Pause icons belong to the timeline.
+- The view buttons are in a column at the scene's left edge on desktop, where no drawer covers them. On phones they open from "View", at the bottom right beside the rotation button. The scene fits in the space that the controls and the scale note leave.
 - Turn and tilt buttons move the near side of the scene the way they point, as a drag does. The scene turns once around in 3 minutes.
+
+**Timeline**
+- It spans the full width between the scene and the footer. Under 1100px it has two rows, so the track gets the full width, and the alert bar is above it.
+- The clock says "Now" only while it follows the real clock. The end of the week is the last day's 24:00.
+- Each pass has a mark at its closest time: a faint tick, amber for PHAs, white for the closest, and a white circle for the selected one. A small triangle marks Now. They are behind the handle and can't be tapped.
+- The button has an icon and a word, and keeps its width between "Play", "Pause" and "Replay".
 
 **Alert card (section 5)**
 - The visual design is unchanged. Its size follows its own width, not the window's, because it is 348px wide on desktop.

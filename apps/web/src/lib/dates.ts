@@ -57,9 +57,12 @@ export const describePeriod = (earlierDates: string | undefined) =>
 export const formatUtcTime = (timestamp: number) =>
   new Date(timestamp).toISOString().slice(11, 19);
 
-/** Formats an ISO date and time as a UTC time to the minute, e.g. "02:04" */
-export const formatUtcMinute = (date: string) =>
-  formatUtcTime(Date.parse(date)).slice(0, 5);
+/**
+ * Formats an ISO date and time, or a Unix timestamp in ms, as a UTC time to the
+ * minute, e.g. "02:04"
+ */
+export const formatUtcMinute = (date: string | number) =>
+  new Date(date).toISOString().slice(11, 16);
 
 /**
  * Formats the time left until a pass, e.g. "in 3 d 2 h" or "in 45 min". Minutes

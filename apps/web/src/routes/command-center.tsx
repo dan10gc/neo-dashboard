@@ -19,6 +19,8 @@ import { useCovered } from "@/features/command-center/hooks/use-covered";
 import { usePanel } from "@/features/command-center/hooks/use-panel";
 import { useWeek } from "@/features/command-center/hooks/use-week";
 import { SceneArea } from "@/features/command-center/scene/scene-area";
+import { Timeline, TimelinePlaceholder } from "@/features/command-center/timeline/timeline";
+import { useTimeline } from "@/features/command-center/timeline/use-timeline";
 import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { assessCloseApproaches, describeScene } from "@/lib/transformers";
 
@@ -26,7 +28,7 @@ import { assessCloseApproaches, describeScene } from "@/lib/transformers";
 export function CommandCenterRoute() {
   const {
     week,
-    minute,
+    now,
     dataAge,
     earlierDates,
     isLoading,
@@ -43,10 +45,12 @@ export function CommandCenterRoute() {
     openFromScene,
     replaceWithPasses,
   } = usePanel(week !== undefined);
-  const covered = useCovered(
-    panel && canShow(panel, week) ? panel.name : null,
-    isWide
-  );
+  const openPanel = panel && canShow(panel, week) ? panel.name : null;
+  const covered = useCovered(openPanel, isWide);
+  const selected = findOpenAsteroid(panel, week).pass?.designation ?? null;
+
+  // A sheet covers the timeline, and a drawer doesn't
+  const timeline = useTimeline(week, now, !isWide && openPanel !== null);
   const passesButtonRef = useRef<HTMLButtonElement>(null);
   const aboutButtonRef = useRef<HTMLButtonElement>(null);
   const tryAgainRef = useRef<HTMLButtonElement>(null);
@@ -100,8 +104,8 @@ export function CommandCenterRoute() {
           {sceneContent && (
             <SceneArea
               content={sceneContent}
-              minute={minute}
-              selected={findOpenAsteroid(panel, week).pass?.designation ?? null}
+              shownTime={timeline}
+              selected={selected}
               covered={covered}
               onSelect={openFromScene}
             />
@@ -110,7 +114,12 @@ export function CommandCenterRoute() {
         {!isWide &&
           !isUnavailable &&
           (assessment ? (
-            <AlertBar assessment={assessment} earlierDates={earlierDates} />
+            <AlertBar
+              assessment={assessment}
+              earlierDates={earlierDates}
+              // Its sheet covers the timeline too
+              onOpen={() => timeline.pause({ isAnnounced: false })}
+            />
           ) : (
             <AlertBarPlaceholder />
           ))}
@@ -130,6 +139,11 @@ export function CommandCenterRoute() {
           }}
         />
       </main>
+      {week ? (
+        <Timeline timeline={timeline} week={week} now={now} selected={selected} />
+      ) : (
+        isLoading && <TimelinePlaceholder />
+      )}
       <CommandCenterFooter />
     </div>
   );

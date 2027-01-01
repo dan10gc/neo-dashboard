@@ -158,7 +158,7 @@ describe("Command center panels", () => {
   });
 
   describe("on desktop", () => {
-    it("open in a drawer on the right, between the header and the footer", async () => {
+    it("open in a drawer on the right, between the header and the timeline", async () => {
       renderApp();
       const panel = await openPasses();
 
@@ -169,7 +169,7 @@ describe("Command center panels", () => {
         0
       );
       expect(box(panel).bottom).toBeCloseTo(
-        box(screen.getByRole("contentinfo")).top,
+        box(screen.getByRole("group", { name: "Timeline" })).top,
         0
       );
     });

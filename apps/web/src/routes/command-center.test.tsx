@@ -44,6 +44,10 @@ const findBar = () => screen.findByRole("button", { name: /^Alert level/ });
 const queryBar = () => screen.queryByRole("button", { name: /^Alert level/ });
 const header = () => screen.getByRole("banner");
 const footer = () => screen.getByRole("contentinfo");
+const timeline = () => screen.getByRole("group", { name: "Timeline" });
+/** The timeline has its own, outside `main` */
+const sceneStatus = () =>
+  within(screen.getByRole("main")).getByRole("status");
 const box = (element: Element) => element.getBoundingClientRect();
 
 /** The value shown under a stat's label */
@@ -203,7 +207,7 @@ describe("Command center", () => {
   describe("on a phone", () => {
     beforeEach(() => page.viewport(...MOBILE));
 
-    it("fills one screen, with the alert as one line above the footer", async () => {
+    it("fills one screen, with the alert as one line above the timeline", async () => {
       renderApp();
       const bar = await findBar();
 
@@ -218,7 +222,8 @@ describe("Command center", () => {
       expect(bar).toHaveTextContent("2 Tracked · closest PHA 20.7 LD");
       expect(box(bar).height).toBeGreaterThanOrEqual(44);
       expect(box(bar).height).toBeLessThan(60);
-      expect(box(bar).bottom).toBeCloseTo(box(footer()).top, 0);
+      expect(box(bar).bottom).toBeCloseTo(box(timeline()).top, 0);
+      expect(box(timeline()).bottom).toBeCloseTo(box(footer()).top, 0);
       expect(box(footer()).height).toBe(44);
       expect(queryCard()).toBeNull();
     });
@@ -267,7 +272,7 @@ describe("Command center", () => {
       await page.viewport(...viewport);
       renderApp();
 
-      expect(screen.getByRole("status")).toHaveTextContent(LOADING);
+      expect(sceneStatus()).toHaveTextContent(LOADING);
       expectOneScreen(viewport);
       expect(queryCard()).toBeNull();
       expect(queryBar()).toBeNull();
@@ -280,7 +285,7 @@ describe("Command center", () => {
       expect(alert.top).toBeCloseTo(placeholder.top, 0);
       expect(alert.width).toBeCloseTo(placeholder.width, 0);
       expect(alert.height).toBeCloseTo(placeholder.height, 0);
-      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+      expect(sceneStatus()).toBeEmptyDOMElement();
     }
   );
 
@@ -308,7 +313,7 @@ describe("Command center", () => {
   ])("links to the credit, GitHub and alert levels on $layout", async ({ viewport }) => {
     await page.viewport(...viewport);
     renderApp();
-    await waitFor(() => expect(screen.getByRole("status")).toBeEmptyDOMElement());
+    await waitFor(() => expect(sceneStatus()).toBeEmptyDOMElement());
 
     expect(
       within(footer()).getByRole("link", { name: "Daniel Gonzalez" })
@@ -334,7 +339,7 @@ describe("Command center", () => {
       renderApp();
 
       expect(await screen.findByText(FAILED)).toBeVisible();
-      expect(screen.getByRole("status")).toHaveTextContent(FAILED);
+      expect(sceneStatus()).toHaveTextContent(FAILED);
       expectOneScreen(viewport);
       expect(screen.queryByTestId("alert-placeholder")).toBeNull();
       expect(queryCard()).toBeNull();
