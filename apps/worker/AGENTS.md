@@ -22,6 +22,7 @@ Rules for `apps/worker`, on top of the root `AGENTS.md`. Paths are relative to t
 - **Static files are served before the Worker runs.** Don't set `runWorkerFirst`: missing script files would return HTML. The Worker returns uncached 404s for unknown `/api/*` and `/assets/*` paths and for methods a route doesn't have, and the page for the rest
 - **Unexpected errors in a request** are logged and answered with an uncached JSON 500 (`app.onError`). Cloudflare doesn't count them as Worker exceptions, so alerts need Sentry or the 500 rate. The hourly job's failures still count
 - **`noindex` on `workers.dev`** is set in two places: `apps/web/public/_headers` for static files, and `src/index.ts` for the Worker's own responses
+- **Lint bans what breaks in a Worker**: promises that nothing waits for (await them or pass them to `waitUntil`; `void` isn't enough), `let` at the top of a module, because requests share it, `Math.random`, and imports from React or the page. The rules are in `packages/eslint-config/worker.js`
 
 ## Tests
 

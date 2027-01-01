@@ -45,7 +45,7 @@ function targetOf(url: URL): Target {
   if (address === HORIZONS_URL) {
     return (url.searchParams.get("COMMAND") ?? "").replaceAll("'", "");
   }
-  throw new Error(`Unexpected request to ${url}`);
+  throw new Error(`Unexpected request to ${url.href}`);
 }
 
 /** A reply for a failed request */

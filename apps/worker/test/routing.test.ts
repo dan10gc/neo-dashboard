@@ -54,7 +54,9 @@ describe.each([
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ passes: expect.any(Array) });
+    expect(await response.json()).toMatchObject({
+      passes: expect.any(Array) as unknown,
+    });
   });
 });
 

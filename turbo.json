@@ -20,7 +20,7 @@
       "dependsOn": ["transit", "types"]
     },
     "lint": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit", "types"]
     },
     "test": {
       "dependsOn": ["^build"],

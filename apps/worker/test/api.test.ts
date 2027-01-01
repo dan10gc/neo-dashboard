@@ -65,7 +65,7 @@ describe("GET /api/close-approaches", () => {
     fakeJpl();
     await runJob("2026-12-26T17:00:00.000Z");
 
-    const week = JSON.parse((await get(API)).text);
+    const week: unknown = JSON.parse((await get(API)).text);
 
     await expect(JSON.stringify(week, null, 2) + "\n").toMatchFileSnapshot(
       "../../../packages/api-contract/saved/close-approaches.json",
@@ -81,7 +81,7 @@ describe("with saved data instead of JPL", () => {
       ...env,
       DATA_SOURCE: "saved",
     });
-    const week = (await response.json()) as CloseApproaches;
+    const week = await response.json<CloseApproaches>();
 
     expect(week).toMatchObject({
       start: "2027-03-10",

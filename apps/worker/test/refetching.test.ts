@@ -275,7 +275,7 @@ describe("the order of paths", () => {
 /** Never answers. Like fetch, it rejects when the request is cancelled */
 const hang = (signal: AbortSignal) =>
   new Promise<Response>((_, reject) => {
-    signal.addEventListener("abort", () => reject(signal.reason));
+    signal.addEventListener("abort", () => reject(signal.reason as Error));
   });
 
 /** Answers after 59 seconds, just before the request would be given up */
