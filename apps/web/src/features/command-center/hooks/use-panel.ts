@@ -131,7 +131,11 @@ export const usePanel = (hasWeek: boolean) => {
     isLeaving.current = false;
     const next = afterTrueScale.current;
     afterTrueScale.current = null;
-    if (next && "panel" in next) return toggle(next.panel);
+    if (next && "panel" in next) {
+      // After Forward, the step below can have it already
+      if (current?.name !== next.panel) toggle(next.panel);
+      return;
+    }
     if (next) {
       // After Forward, the step below can have another asteroid, or none
       if (!isOpenAlready(current, next.designation)) {

@@ -242,6 +242,25 @@ describe("True scale", () => {
       await expectNoPanel();
     });
 
+    it("gives way to About when the step below has it already", async () => {
+      const { goBack, goForward } = renderApp();
+      await openAsteroid("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      await goBack();
+      await expectCompressed();
+      // Takes the place of the details, below true scale
+      await press("About");
+      await findPanel("About");
+      await goForward();
+      await expectTrueScale();
+
+      await press("About");
+
+      await expectCompressed();
+      await findPanel("About");
+    });
+
     it("closes when Close comes right after another step back", async () => {
       const { address } = renderApp();
       const panel = await openAsteroid("2026 YP");
