@@ -336,6 +336,43 @@ describe("True scale", () => {
       expect(await scales()).toBeLessThanOrEqual(2);
     });
 
+    it("turns around halfway, in both directions", async () => {
+      renderApp("/?asteroid=2026-XO9");
+      await findDetails("2026 XO9");
+      await press("Zoom in");
+      await still();
+      const compressedZoom = lastFrame().zoom;
+      // Faster than `press`, so the scene hasn't arrived yet
+      const pressAtOnce = (name: string) =>
+        act(() => screen.getByRole("button", { name }).click());
+      const frames = () =>
+        vi.mocked(drawFrame).mock.calls.map(([, frame]) => frame);
+
+      vi.mocked(drawFrame).mockClear();
+      pressAtOnce(SEE);
+      await waitFor(() => expect(rings()).toEqual([1]));
+      pressAtOnce(BACK);
+      await expectCompressed();
+      // Earth only has its name once true scale has arrived
+      expect(frames().every(({ earth }) => earth.label === null)).toBe(true);
+      expect(lastFrame().zoom).toBeCloseTo(compressedZoom);
+
+      await press(SEE);
+      await expectTrueScale();
+      vi.mocked(drawFrame).mockClear();
+      pressAtOnce(BACK);
+      await waitFor(() => expect(lastFrame().earth.label).toBeNull());
+      pressAtOnce(SEE);
+      await expectTrueScale();
+      expect(frames().every((frame) => frame.rings.length === 1)).toBe(true);
+      expect(lastFrame().zoom).toBe(1);
+
+      // To the zoom from before the first time, not from halfway
+      await press(BACK);
+      await expectCompressed();
+      expect(lastFrame().zoom).toBeCloseTo(compressedZoom);
+    });
+
     it("stops the rotation when it opens", async () => {
       renderApp("/?asteroid=2026-YP");
       await findDetails("2026 YP");
