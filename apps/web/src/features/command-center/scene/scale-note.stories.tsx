@@ -13,6 +13,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+/** Nothing bends here, so there is nothing to explain */
+export const TrueScale: Story = { args: { isTrueScale: true } };
+
 export const Explained: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(

@@ -57,7 +57,7 @@ export const describePath = (week: Week, pass: Pass): PathDescription | null => 
     days: listDayDistances(week, pass, points),
     direction: describeDirection(week, pass, points),
     shape: describeShape(points),
-    uncertainty: isUncertain ? describeUncertainty(maxUncertaintyKm) : null,
+    uncertainty: isUncertain ? describePathUncertainty(maxUncertaintyKm) : null,
   };
 };
 
@@ -206,7 +206,8 @@ const describeShape = (points: PathPoint[]) => {
     : `At true scale, its path bends by about ${Math.round(turned)}° over the week.`;
 };
 
-const describeUncertainty = (maxUncertaintyKm: number | null) => {
+/** What an uncertain path means, in words */
+export const describePathUncertainty = (maxUncertaintyKm: number | null) => {
   if (maxUncertaintyKm === null) return "JPL gives no uncertainty for this path.";
 
   // Rounded up, or it would promise more than JPL does

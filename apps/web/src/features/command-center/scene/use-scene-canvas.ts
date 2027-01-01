@@ -15,6 +15,7 @@ import {
   type Size,
   type TracedScene,
   buildFrame,
+  traceTrueScale,
 } from "./build-frame";
 import type { CameraMotion } from "./camera-motion";
 import { LABEL_FONT, drawFrame } from "./draw-frame";
@@ -78,6 +79,8 @@ interface SceneCanvasOptions {
   shownTime: ShownTime;
   selected: string | null;
   turnRequest: number;
+  /** Whether to show only the selected asteroid, at true scale */
+  isTrueScale: boolean;
   /** What a panel covers, from the window's edges. Keep the same object */
   coveredInWindow: Covered;
 }
@@ -92,15 +95,49 @@ export const useSceneCanvas = (
   { canvasRef, sideRef, bottomRef }: SceneElements,
   scene: TracedScene,
   motion: CameraMotion,
-  { shownTime, selected, turnRequest, coveredInWindow }: SceneCanvasOptions
+  {
+    shownTime,
+    selected,
+    turnRequest,
+    isTrueScale,
+    coveredInWindow,
+  }: SceneCanvasOptions
 ) => {
   const shown = useRef({ scene, selected, coveredInWindow });
   const request = useRef<number | null>(null);
   const lastFrame = useRef<Frame | null>(null);
+  /** The last one that has arrived at true scale. It's slow to trace */
+  const arrived = useRef<{ designation: string; scene: TracedScene } | null>(
+    null
+  );
 
   // React's error boundaries don't see errors outside a render
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   if (failure) throw failure.error;
+
+  /** The compressed scene, or one asteroid on the way to true scale or there */
+  const pickScene = useCallback(
+    (trueScale: { designation: string; share: number } | null) => {
+      const { scene } = shown.current;
+      if (!trueScale) return scene;
+      const { designation, share } = trueScale;
+      const last = arrived.current;
+      if (
+        share === 1 &&
+        last?.designation === designation &&
+        last.scene.content === scene.content
+      ) {
+        return last.scene;
+      }
+      const traced = traceTrueScale(scene.content, designation, share);
+      if (traced && share === 1) {
+        arrived.current = { designation, scene: traced };
+      }
+      // New data can take its path away
+      return traced ?? scene;
+    },
+    []
+  );
 
   const drawNow = useCallback(() => {
     const canvas = canvasRef.current;
@@ -117,7 +154,7 @@ export const useSceneCanvas = (
         sideRef.current,
         bottomRef.current
       );
-      const { camera, covered, isMoving } = motion.advance({
+      const { camera, covered, trueScale, isMoving } = motion.advance({
         scene,
         minute,
         layout: {
@@ -126,8 +163,9 @@ export const useSceneCanvas = (
           covered: addPanel(canvas, controls, shown.current.coveredInWindow),
         },
       });
-      const frame = buildFrame(scene, minute, camera, size, {
-        selected,
+      const frame = buildFrame(pickScene(trueScale), minute, camera, size, {
+        // On the way back from true scale, the details can have closed already
+        selected: trueScale?.designation ?? selected,
         controls,
         covered,
       });
@@ -138,7 +176,7 @@ export const useSceneCanvas = (
       setFailure({ error });
       return false;
     }
-  }, [canvasRef, sideRef, bottomRef, motion, shownTime]);
+  }, [canvasRef, sideRef, bottomRef, motion, shownTime, pickScene]);
 
   /** Draws once before the next paint, however many changes there are */
   const requestDraw = useCallback(() => {
@@ -160,6 +198,11 @@ export const useSceneCanvas = (
 
   // Only when it's selected or asked for: later the visitor may have turned away
   useEffect(() => motion.face(selected), [motion, selected, turnRequest]);
+
+  useEffect(
+    () => motion.setTrueScale(isTrueScale ? selected : null),
+    [motion, isTrueScale, selected]
+  );
 
   useEffect(() => {
     // At once, as changing the size clears the canvas

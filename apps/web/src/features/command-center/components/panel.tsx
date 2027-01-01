@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronDown, ChevronUp, XIcon } from "lucide-react";
+import { ChevronDown, ChevronUp, Minus, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -26,6 +26,11 @@ interface PanelProps {
   opensAtHalfHeight?: boolean;
   /** A new number shrinks that sheet to half height */
   shrinkRequest?: number;
+  /**
+   * For a sheet that shrinks to a bar on the page. It gets a button for it, and
+   * pulling the sheet down does the same instead of closing it
+   */
+  onMinimize?: () => void;
   /** Changes with the content, so that new content starts at the top */
   contentKey?: string;
   /** The element that scrolls */
@@ -120,6 +125,7 @@ function Sheet({
   actions,
   opensAtHalfHeight = false,
   shrinkRequest = 0,
+  onMinimize,
   contentKey,
   scrollRef,
   onClose,
@@ -149,7 +155,7 @@ function Sheet({
     isHalfHeight,
     canResize: opensAtHalfHeight,
     onResize: (height) => setIsExpanded(height === "full"),
-    onClose,
+    onClose: onMinimize ?? onClose,
   });
 
   return (
@@ -188,6 +194,11 @@ function Sheet({
             <Title key={title} subject={subject}>
               {title}
             </Title>
+            {onMinimize && (
+              <PanelBarButton aria-label="Minimize" onClick={onMinimize}>
+                <Minus aria-hidden className="size-5" />
+              </PanelBarButton>
+            )}
             {opensAtHalfHeight && (
               <PanelBarButton
                 aria-label={isExpanded ? "Shrink" : "Expand"}

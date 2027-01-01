@@ -1,0 +1,375 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+
+import { drawFrame } from "@/features/command-center/scene/draw-frame";
+import { DESKTOP, MOBILE, renderApp } from "@/test/app";
+import {
+  resetBrowserSettingsAfterEach,
+  setLanguage,
+  setReducedMotion,
+} from "@/test/browser-settings";
+import { findLowContrastText } from "@/test/contrast";
+import { weekWithoutPaths } from "@/test/fixtures/saved-week";
+import { worker } from "@/test/mocks/browser";
+import { closeApproaches } from "@/test/mocks/close-approaches";
+import {
+  box,
+  button,
+  expectNoPanel,
+  findDetails,
+  findPanel,
+  openAsteroid,
+} from "@/test/panels";
+
+vi.mock("@/features/command-center/scene/draw-frame", { spy: true });
+
+const SEE = "See true scale";
+const BACK = "Back to compressed view";
+const TRUE_NOTE = "True-scale distances. Earth, Moon and asteroid enlarged.";
+const COMPRESSED_NOTE =
+  "Distances compressed. Paths look more curved than they are.";
+
+const lastFrame = () => vi.mocked(drawFrame).mock.lastCall![1];
+const names = () => lastFrame().markers.map((m) => m.designation);
+const rings = () => lastFrame().rings.map((ring) => ring.lunarDistances);
+const press = (name: string) =>
+  userEvent.click(screen.getByRole("button", { name }));
+const findBar = (name: string) =>
+  screen.findByRole("group", { name: `${name} at true scale` });
+const queryBar = () => screen.queryByRole("group", { name: /at true scale$/ });
+
+/** Waits until the scene has stopped moving */
+const still = async () => {
+  let calls = -1;
+  await waitFor(
+    () => {
+      const before = calls;
+      calls = vi.mocked(drawFrame).mock.calls.length;
+      expect(calls).toBe(before);
+    },
+    { interval: 100, timeout: 4000 }
+  );
+};
+
+const expectTrueScale = async () => {
+  await screen.findByText(TRUE_NOTE);
+  await waitFor(() => expect(rings()).toEqual([1]));
+  await still();
+  expect(names()).toHaveLength(1);
+};
+const expectCompressed = async () => {
+  await screen.findByText(COMPRESSED_NOTE);
+  await waitFor(() => expect(rings()).toEqual([1, 5, 20, 60]));
+  await still();
+  expect(names()).toHaveLength(34);
+};
+
+describe("True scale", () => {
+  resetBrowserSettingsAfterEach();
+
+  beforeEach(async () => {
+    await setLanguage("en-US");
+    vi.mocked(drawFrame).mockClear();
+  });
+  afterEach(() => page.viewport(414, 896));
+
+  describe("on desktop", () => {
+    beforeEach(() => page.viewport(...DESKTOP));
+
+    it("shows one asteroid's whole week with Earth and the Moon, in frame", async () => {
+      const { address } = renderApp("/?asteroid=2026-YP");
+      await findDetails("2026 YP");
+      // Selecting an asteroid never opens it
+      await expectCompressed();
+
+      await press(SEE);
+
+      await expectTrueScale();
+      expect(names()).toEqual(["2026 YP"]);
+      const { paths, moonPath, moon, earth, size } = lastFrame();
+      const drawer = box(screen.getByRole("dialog"));
+      const scene = box(screen.getByRole("img", { name: /at true scale/ }));
+      for (const { x, y } of [...paths[0].points, ...moonPath, moon, earth]) {
+        expect(x).toBeGreaterThan(0);
+        expect(scene.left + x).toBeLessThan(drawer.left);
+        expect(y).toBeGreaterThan(0);
+        expect(y).toBeLessThan(size.height);
+      }
+      expect(address()).toBe("/?asteroid=2026-YP");
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it("zooms in towards the asteroid, and fits everything again", async () => {
+      renderApp("/?asteroid=2026-XO9");
+      await findDetails("2026 XO9");
+      await press("Zoom in");
+      await still();
+      const compressedZoom = lastFrame().zoom;
+      await press(SEE);
+      await expectTrueScale();
+      expect(lastFrame().zoom).toBe(1);
+      const drawer = box(screen.getByRole("dialog"));
+      const view = box(screen.getByRole("group", { name: "View" }));
+      const scene = box(screen.getByRole("img", { name: /at true scale/ }));
+      const middle = (view.right + drawer.left) / 2 - scene.left;
+
+      for (let i = 0; i < 12; i++) await press("Zoom in");
+      await still();
+
+      const { markers, earth, zoom } = lastFrame();
+      // Further than the compressed view goes
+      expect(zoom).toBeGreaterThan(20);
+      expect(Math.abs(markers[0].x - middle)).toBeLessThan(20);
+      expect(Math.hypot(earth.x - middle, earth.y)).toBeGreaterThan(500);
+
+      await press(BACK);
+      await expectCompressed();
+      expect(lastFrame().zoom).toBeCloseTo(compressedZoom);
+    });
+
+    it("keeps the time shown, and the timeline works", async () => {
+      renderApp("/?asteroid=2026-YP");
+      await findDetails("2026 YP");
+      await press("Go to closest approach");
+      await press(SEE);
+      await expectTrueScale();
+      const clock = () => screen.getByTestId("timeline-clock").textContent;
+      expect(clock()).toContain("Dec 27, 10:04 UTC");
+
+      const before = lastFrame().markers[0];
+      await press("Play");
+      await waitFor(() => expect(clock()).toContain("Dec 27, 14:00"));
+      await press("Pause");
+      expect(lastFrame().markers[0].x).not.toBeCloseTo(before.x, 0);
+      expect(lastFrame().markers).toHaveLength(1);
+    });
+
+    it("returns with the button, with Back, or by closing the details", async () => {
+      const { goBack, address } = renderApp();
+      await openAsteroid("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      // The same button, so the focus stays
+      expect(screen.getByRole("button", { name: BACK })).toHaveFocus();
+      await press(BACK);
+      await expectCompressed();
+      expect(screen.getByRole("button", { name: SEE })).toHaveFocus();
+
+      await press(SEE);
+      await expectTrueScale();
+      await goBack();
+      await expectCompressed();
+      await findDetails("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      await press("Close");
+      await expectNoPanel();
+      await expectCompressed();
+      expect(address()).toBe("/");
+    });
+
+    it("still returns to the list with Back or from the header", async () => {
+      const { goBack } = renderApp();
+      await openAsteroid("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      await press("All passes · 34");
+      await findPanel("All passes");
+      await expectCompressed();
+      // The list is the first step, so Back leaves nothing open
+      await goBack();
+      await expectNoPanel();
+    });
+
+    it("closes for the next asteroid, and Back doesn't return to it", async () => {
+      const { goBack } = renderApp();
+      const panel = await openAsteroid("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+
+      await userEvent.click(button(panel, "Next asteroid"));
+
+      await findDetails("2026 YD");
+      await expectCompressed();
+      await goBack();
+      await findPanel("All passes");
+    });
+
+    it("leaves no step behind when a link's asteroid is closed", async () => {
+      const { address } = renderApp("/?asteroid=2026-YP");
+      await findDetails("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      await press("Close");
+      await expectNoPanel();
+      expect(address()).toBe("/");
+    });
+
+    it("keeps an uncertain path faint, with its note", async () => {
+      renderApp("/?asteroid=2020-AM");
+      await findDetails("2020 AM");
+      await press(SEE);
+      await expectTrueScale();
+
+      expect(lastFrame().paths[0].isUncertain).toBe(true);
+      expect(lastFrame().markers[0].isUncertain).toBe(true);
+      expect(screen.getByText(/^Uncertain path\. JPL's best/)).toBeVisible();
+    });
+
+    it("isn't offered without a path", async () => {
+      worker.use(closeApproaches(weekWithoutPaths("2026 YP")));
+      renderApp("/?asteroid=2026-YP");
+      const panel = await findDetails("2026 YP");
+      expect(within(panel).queryByRole("button", { name: SEE })).toBeNull();
+    });
+
+    it("straightens the path gradually, or at once with reduced motion", async () => {
+      const scales = async () => {
+        const { unmount } = renderApp("/?asteroid=2026-XO9");
+        await findDetails("2026 XO9");
+        await still();
+        vi.mocked(drawFrame).mockClear();
+        await press(SEE);
+        await expectTrueScale();
+        // The Moon's ring shrinks, as 2026 XO9 is much further away
+        const seen = vi
+          .mocked(drawFrame)
+          .mock.calls.map(([, frame]) => frame.rings[0].points[0].y.toFixed(2));
+        unmount();
+        return new Set(seen).size;
+      };
+
+      expect(await scales()).toBeGreaterThan(3);
+      await setReducedMotion(true);
+      // Before and after: a draw can come between them
+      expect(await scales()).toBeLessThanOrEqual(2);
+    });
+
+    it("stops the rotation when it opens", async () => {
+      renderApp("/?asteroid=2026-YP");
+      await findDetails("2026 YP");
+      await still();
+      await press("Start rotation");
+      await press(SEE);
+      await screen.findByText(TRUE_NOTE);
+      expect(
+        screen.getByRole("button", { name: "Start rotation" })
+      ).toBeVisible();
+    });
+  });
+
+  describe("on a phone", () => {
+    beforeEach(() => page.viewport(...MOBILE));
+
+    const open = async (name = "2026 YP") => {
+      await findDetails(name);
+      await press(SEE);
+      const bar = await findBar(name);
+      await expectNoPanel();
+      return bar;
+    };
+
+    it("shrinks the sheet to a bar, clear of the path and the timeline", async () => {
+      renderApp("/?asteroid=2026-YP");
+      const bar = await open();
+      await expectTrueScale();
+
+      await waitFor(() => expect(bar).toHaveFocus());
+      const scene = box(screen.getByRole("img", { name: /at true scale/ }));
+      const timeline = box(screen.getByRole("group", { name: "Timeline" }));
+      expect(box(bar).top).toBeGreaterThanOrEqual(scene.bottom - 1);
+      expect(box(bar).bottom).toBeLessThanOrEqual(timeline.top + 1);
+      for (const { x, y } of lastFrame().paths[0].points) {
+        expect(x).toBeGreaterThan(0);
+        expect(x).toBeLessThan(scene.width);
+        expect(y).toBeGreaterThan(0);
+        expect(y).toBeLessThan(scene.height);
+      }
+      await press("Play");
+      await press("Pause");
+      expect(document.documentElement.scrollWidth).toBe(MOBILE[0]);
+      expect(document.documentElement.scrollHeight).toBe(MOBILE[1]);
+      expect(findLowContrastText()).toEqual([]);
+    });
+
+    it("opens the details from the bar, and shrinks them again", async () => {
+      renderApp("/?asteroid=2026-YP");
+      await open();
+      await press("Details");
+
+      const panel = await findDetails("2026 YP");
+      expect(queryBar()).toBeNull();
+      await expectTrueScale();
+      expect(button(panel, BACK)).toBeVisible();
+
+      await userEvent.click(button(panel, "Minimize"));
+      await expectNoPanel();
+      await waitFor(async () =>
+        expect(await findBar("2026 YP")).toHaveFocus()
+      );
+
+      // Pulled down, it shrinks as well
+      await press("Details");
+      const again = await findDetails("2026 YP");
+      await userEvent.dragAndDrop(
+        within(again).getByTestId("sheet-bar"),
+        document.documentElement,
+        {
+          sourcePosition: { x: 60, y: 20 },
+          targetPosition: { x: 60, y: box(again).top + 220 },
+        }
+      );
+      await expectNoPanel();
+      await findBar("2026 YP");
+      await expectTrueScale();
+    });
+
+    it("returns to the details in the compressed view", async () => {
+      const { goBack } = renderApp("/?asteroid=2026-YP");
+      await open();
+      await press("Compressed view");
+      await findDetails("2026 YP");
+      expect(queryBar()).toBeNull();
+      await expectCompressed();
+
+      await open();
+      await goBack();
+      await findDetails("2026 YP");
+      await expectCompressed();
+
+      // It starts as a bar each time
+      await open();
+      await press("Details");
+      await userEvent.click(button(await findDetails("2026 YP"), "Close"));
+      await expectNoPanel();
+      expect(queryBar()).toBeNull();
+      await expectCompressed();
+    });
+
+    it("ends when new data has no path for it", async () => {
+      renderApp("/?asteroid=2026-YP");
+      await open();
+      worker.use(closeApproaches(weekWithoutPaths("2026 YP")));
+      // The page looks for new data again when someone returns to it
+      act(() => {
+        vi.setSystemTime(Date.now() + 31 * 60_000);
+        window.dispatchEvent(new Event("visibilitychange"));
+      });
+
+      await waitFor(() => expect(queryBar()).toBeNull());
+      await waitFor(() => expect(names()).toHaveLength(33));
+    });
+
+    it("fits the narrowest phones", async () => {
+      await page.viewport(320, 640);
+      renderApp("/?asteroid=2026-YP");
+      const bar = await open();
+      expect(bar.scrollWidth).toBe(320);
+      await press("Details");
+      const panel = await findDetails("2026 YP");
+      expect(panel.scrollWidth).toBe(320);
+      expect(box(button(panel, "Close")).right).toBeLessThanOrEqual(320);
+    });
+  });
+});

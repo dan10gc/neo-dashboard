@@ -11,7 +11,7 @@ export const findMarkersNear = (
   const distanceTo = ({ x, y }: ScreenPoint, from = point) =>
     Math.hypot(x - from.x, y - from.y);
   const isHidden = (marker: Marker) =>
-    marker.order < 0 && distanceTo(marker, earth) < earth.radius;
+    marker.order < earth.depth && distanceTo(marker, earth) < earth.radius;
 
   return markers
     .filter((marker) => distanceTo(marker) <= TAP_DISTANCE && !isHidden(marker))

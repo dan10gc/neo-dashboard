@@ -55,7 +55,7 @@ export const drawFrame = (ctx: Context, frame: Frame) => {
   }
 
   const bodies = [
-    { order: 0, draw: () => drawEarth(ctx, frame.earth, colors) },
+    { order: frame.earth.depth, draw: () => drawEarth(ctx, frame.earth, colors) },
     { order: frame.moon.depth, draw: () => drawMoon(ctx, frame.moon, colors) },
     { order: frame.sun.depth, draw: () => drawSun(ctx, frame.sun, colors) },
     ...frame.markers.map((marker) => ({
@@ -69,6 +69,8 @@ export const drawFrame = (ctx: Context, frame: Frame) => {
   for (const { label } of frame.rings) {
     if (label) drawLabel(ctx, label, colors.label, colors);
   }
+  const { label: earthLabel } = frame.earth;
+  if (earthLabel) drawLabel(ctx, earthLabel, colors.foreground, colors);
   drawLabel(ctx, frame.sun.label, colors.foreground, colors);
   for (const { label, kind, isClosest, isSelected } of frame.markers) {
     if (!label) continue;
@@ -116,9 +118,9 @@ const drawEarth = (ctx: Context, earth: Frame["earth"], colors: Colors) => {
   ctx.globalAlpha = 1;
 };
 
-const drawMoon = (ctx: Context, moon: Body, colors: Colors) => {
+const drawMoon = (ctx: Context, moon: Frame["moon"], colors: Colors) => {
   ctx.fillStyle = colors.foreground;
-  fillCircle(ctx, moon, 4 * moon.scale);
+  fillCircle(ctx, moon, moon.radius * moon.scale);
 };
 
 const drawSun = (ctx: Context, sun: Body, colors: Colors) => {

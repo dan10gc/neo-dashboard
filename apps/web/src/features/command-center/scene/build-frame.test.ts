@@ -32,6 +32,7 @@ const asteroidAt = (
   kind: "other",
   isClosest: false,
   isUncertain: false,
+  uncertainty: null,
   isFarOut: false,
   label: null,
   points: [[0, x * LD, y * LD, z * LD, 0, 0, 0]] as PathPoint[],

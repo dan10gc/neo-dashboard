@@ -1,7 +1,7 @@
 import type { PathPoint } from "@neo-monitor/api-contract";
 import { positionAt } from "@neo-monitor/orbit-math";
 
-import { type ScenePosition, toScenePosition } from "./scale";
+import { type Scale, type ScenePosition, toScenePosition } from "./scale";
 
 const HOUR = 60;
 /** How far a line may be from the path. Less than a pixel until it's zoomed in */
@@ -12,12 +12,16 @@ const TOLERANCE = 0.0005;
  * and more where the path bends quickly, which it does near Earth.
  *
  * @param minutes - The length of the tracking window
+ * @param maxZoom - How much closer than the compressed view it can be seen
  */
 export const tracePath = (
   points: readonly PathPoint[],
-  minutes: number
+  minutes: number,
+  scale?: Scale,
+  maxZoom = 1
 ): ScenePosition[] => {
-  const at = (minute: number) => toScenePosition(positionAt(points, minute));
+  const at = (minute: number) =>
+    toScenePosition(positionAt(points, minute), scale);
 
   const between = (
     from: number,
@@ -30,7 +34,7 @@ export const tracePath = (
     const gap = Math.hypot(
       ...position.map((value, axis) => value - (start[axis] + end[axis]) / 2)
     );
-    if (gap <= TOLERANCE || to - from <= 1) return [];
+    if (gap <= TOLERANCE / maxZoom || to - from <= 1) return [];
     return [
       ...between(from, start, middle, position),
       position,
