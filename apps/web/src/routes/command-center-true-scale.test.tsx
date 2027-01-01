@@ -39,14 +39,20 @@ const findBar = (name: string) =>
   screen.findByRole("group", { name: `${name} at true scale` });
 const queryBar = () => screen.queryByRole("group", { name: /at true scale$/ });
 
-/** Waits until the scene has stopped moving */
+/**
+ * Waits until the scene has stopped moving. While it moves, it draws in every
+ * animation frame. Counts those and not time, as a busy machine can pause them
+ */
 const still = async () => {
-  let calls = -1;
+  const nextFrame = () =>
+    new Promise((resolve) => requestAnimationFrame(resolve));
+  const countDraws = () => vi.mocked(drawFrame).mock.calls.length;
   await waitFor(
-    () => {
-      const before = calls;
-      calls = vi.mocked(drawFrame).mock.calls.length;
-      expect(calls).toBe(before);
+    async () => {
+      const before = countDraws();
+      await nextFrame();
+      await nextFrame();
+      expect(countDraws()).toBe(before);
     },
     { interval: 100, timeout: 4000 }
   );
