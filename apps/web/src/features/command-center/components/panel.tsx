@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { SIDEWAYS_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 import { useSheetDrag } from "../hooks/use-sheet-drag";
@@ -22,7 +23,10 @@ interface PanelProps {
   subject?: string;
   /** Buttons in the title bar, before Close */
   actions?: ReactNode;
-  /** The sheet opens at half height, and can be pulled up to full */
+  /**
+   * The sheet opens at half height, and can be pulled up to full. On a phone held
+   * sideways it opens at full height, and can shrink to half
+   */
   opensAtHalfHeight?: boolean;
   /** A new number shrinks that sheet to half height */
   shrinkRequest?: number;
@@ -132,22 +136,27 @@ function Sheet({
   onReturnFocus,
   children,
 }: ContentProps & Pick<PanelProps, "isOpen">) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const isSideways = useMediaQuery(SIDEWAYS_QUERY);
+  const [isExpanded, setIsExpanded] = useState(isSideways);
   const isHalfHeight = opensAtHalfHeight && !isExpanded;
 
-  // Back to half height each time it opens, when it had other content, or on request
+  // Back to its first height each time it opens, when it had other content, or when
+  // the phone turns. To half height on request
   const [previous, setPrevious] = useState({
     isOpen,
     opensAtHalfHeight,
+    isSideways,
     shrinkRequest,
   });
+  const isShrinkAsked = previous.shrinkRequest !== shrinkRequest;
   if (
     previous.isOpen !== isOpen ||
     previous.opensAtHalfHeight !== opensAtHalfHeight ||
-    previous.shrinkRequest !== shrinkRequest
+    previous.isSideways !== isSideways ||
+    isShrinkAsked
   ) {
-    setPrevious({ isOpen, opensAtHalfHeight, shrinkRequest });
-    if (isOpen) setIsExpanded(false);
+    setPrevious({ isOpen, opensAtHalfHeight, isSideways, shrinkRequest });
+    if (isOpen) setIsExpanded(isSideways && !isShrinkAsked);
   }
 
   const { barProps, offset, isDragging } = useSheetDrag({

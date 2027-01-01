@@ -113,6 +113,16 @@ export const AsteroidSheetExpanded: Story = {
   },
 };
 
+/** On a phone held sideways it opens at full height */
+export const AsteroidSheetSideways: Story = {
+  args: { panel: asteroid("2026 YP"), isWide: false },
+  globals: { viewport: { value: "sideways" } },
+  play: async () => {
+    await waitUntilReady();
+    await expect(screen.getByRole("button", { name: "Shrink" })).toBeVisible();
+  },
+};
+
 /** "Go to closest approach" shrinks a full-height sheet, so the scene is in view */
 export const AsteroidSheetAfterGoToClosest: Story = {
   args: { panel: asteroid("2026 YP"), isWide: false, onGoToClosest: fn() },

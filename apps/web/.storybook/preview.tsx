@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PostHog } from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
 import { BrowserRouter } from "react-router";
+import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 
 import "../src/index.css";
 
@@ -60,6 +61,16 @@ const preview: Preview = {
       matchers: {
         color: /(background|color)$/i,
         date: /Date$/i,
+      },
+    },
+    viewport: {
+      options: {
+        ...MINIMAL_VIEWPORTS,
+        sideways: {
+          name: "Phone held sideways",
+          styles: { width: "844px", height: "390px" },
+          type: "mobile",
+        },
       },
     },
     backgrounds: {

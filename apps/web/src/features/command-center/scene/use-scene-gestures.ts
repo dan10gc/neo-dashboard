@@ -106,6 +106,9 @@ export const useSceneGestures = (
     canvas.addEventListener(
       "wheel",
       (event) => {
+        // In very short windows the page scrolls, and the scene can cover the window
+        const { scrollHeight, clientHeight } = document.documentElement;
+        if (!event.ctrlKey && scrollHeight > clientHeight) return;
         event.preventDefault();
         handlers.current.onInteract();
         const pixels =

@@ -25,7 +25,7 @@ export const CommandCenterHeader = ({
   passesButtonRef,
   aboutButtonRef,
 }: CommandCenterHeaderProps) => (
-  <header className="flex h-14 shrink-0 items-center gap-3 max-[22.5rem]:gap-1.5 border-b border-border bg-card pr-1 pl-4 wide:pr-4 wide:pl-6">
+  <header className="flex h-14 shrink-0 items-center gap-3 max-[22.5rem]:gap-1.5 border-b border-border bg-card pr-1 pl-4 sideways:h-11 wide:pr-4 wide:pl-6">
     {/* No room for it on the narrowest phones */}
     <Satellite
       aria-hidden

@@ -15,6 +15,8 @@ type Viewport = readonly [width: number, height: number];
 
 /** Viewport sizes to check layouts at, for `page.viewport` */
 export const MOBILE: Viewport = [390, 844];
+/** A phone held sideways */
+export const SIDEWAYS: Viewport = [844, 390];
 export const DESKTOP: Viewport = [1280, 900];
 
 /** The first day of the saved week, 40 minutes after its last JPL check */

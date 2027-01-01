@@ -2,6 +2,12 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* The command center on a phone held sideways. Also in useMediaQuery.ts. In narrower
+   windows the alert and the footer don't fit beside each other */
+@custom-variant sideways (@media (height < 500px) and (35rem <= width < 68.75rem));
+/* Too short for everything, so the page scrolls. Sooner in windows that are too narrow
+   for `sideways` */
+@custom-variant tiny (@media (height < 320px) or ((height < 400px) and (width < 35rem)));
 
 /* Static, as the charts use the variables */
 @theme static {

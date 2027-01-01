@@ -248,6 +248,7 @@ Where this section and anything above disagree, this section wins. The full layo
 - The page fills one screen and doesn't scroll. The desktop layout starts at 1100px, the `wide` breakpoint.
 - Desktop: slim header, full alert card on the left, 32px footer line. The right side is empty until something opens.
 - Under 1100px: slim header, a one-line alert that opens the full card in a sheet, 44px footer line.
+- On a phone held sideways, the alert and the footer share one 44px line, and sheets open at full height. In very short windows the page scrolls. The sizes are in ADR-0006.
 - The masthead, telemetry panel, table and charts are off the page. The table and charts keep their code, and sections 7 and 10 still apply to them.
 - The alert levels and "Page not found" pages keep the nav bar and the larger footer. The nav says "This week" and "Alert levels".
 

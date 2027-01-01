@@ -1,5 +1,8 @@
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+import { BESIDE_FOOTER } from "./beside-footer";
 
 /** Matches the alert card's size, so the page doesn't shift when it loads. */
 export function AlertCardPlaceholder() {
@@ -41,9 +44,12 @@ export function AlertBarPlaceholder() {
   return (
     <div
       data-testid="alert-placeholder"
-      className="flex h-12 shrink-0 items-center border-t border-border bg-card px-4"
+      className={cn(
+        "flex h-12 w-full shrink-0 items-center border-t border-border bg-card px-4",
+        BESIDE_FOOTER
+      )}
     >
-      <Skeleton className="h-5 w-64" />
+      <Skeleton className="h-5 w-64 max-w-full" />
     </div>
   );
 }
