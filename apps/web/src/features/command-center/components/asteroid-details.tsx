@@ -24,7 +24,7 @@ import {
   formatSpeed,
 } from "@/lib/units";
 
-import type { TimeView } from "../timeline/create-timeline";
+import type { ShownClock } from "../timeline/create-timeline";
 import { describeTime } from "../timeline/describe-time";
 import { getTrackingWindow } from "../timeline/tracking-window";
 
@@ -38,7 +38,7 @@ interface AsteroidDetailsProps {
   /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
   earlierDates?: string;
   /** Keep the same object. The distance follows its time */
-  timeline: TimeView;
+  timeline: ShownClock;
   /** Moves the time shown to the pass, and turns the scene to the asteroid */
   onGoToClosest: () => void;
 }

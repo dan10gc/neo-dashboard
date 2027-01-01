@@ -174,5 +174,5 @@ export const createTimeline = () => {
 
 export type Timeline = ReturnType<typeof createTimeline>;
 
-/** All that a component needs to show the time */
-export type TimeView = Pick<Timeline, "subscribe" | "getView">;
+/** All that a component needs to show the clock's time. The scene has `ShownTime` */
+export type ShownClock = Pick<Timeline, "subscribe" | "getView">;

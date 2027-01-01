@@ -6,7 +6,7 @@ import { LazySection } from "@/components/lazy-section";
 
 import { canShow, findOpenAsteroid } from "../find-open-asteroid";
 import type { OpenPanel, PanelName } from "../hooks/use-panel";
-import type { TimeView } from "../timeline/create-timeline";
+import type { ShownClock } from "../timeline/create-timeline";
 
 import type { ListPlace } from "./all-passes";
 import { Panel, PanelBarButton } from "./panel";
@@ -40,7 +40,7 @@ interface CommandCenterPanelProps {
   earlierDates?: string;
   isWide: boolean;
   /** Keep the same object. The details read the time shown from it */
-  timeline: TimeView;
+  timeline: ShownClock;
   onClose: () => void;
   onOpenAsteroid: (designation: string) => void;
   onGoToClosest: (pass: Pass) => void;
