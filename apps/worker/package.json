@@ -12,7 +12,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "update-saved": "vitest run test/api.test.ts --update -t \"the page tests use\""
+    "update-saved": "vitest run test/api.test.ts --update -t \"the page tests use\"",
+    "types": "cf workers types",
+    "typecheck": "tsc && tsc -p tsconfig.node.json"
   },
   "dependencies": {
     "@neo-monitor/api-contract": "*",
@@ -30,8 +32,8 @@
     "eslint": "^9.36.0",
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-import": "^2.32.0",
-    "typescript": "~5.9.3",
-    "typescript-eslint": "^8.45.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^4.1.12",
     "web": "*",
     "wrangler": "4.177.0"
