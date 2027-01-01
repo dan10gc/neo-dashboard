@@ -7,7 +7,11 @@ import {
   findClosestPass,
   toLunarDistances,
 } from "./calculate-close-approach-alert";
-import { MINUTES_PER_DAY, countDays } from "./describe-path";
+import {
+  MINUTES_PER_DAY,
+  countDays,
+  describePathUncertainty,
+} from "./describe-path";
 
 /** Passes beyond this miss distance are far out, in LD */
 const FAR_OUT_LD = 40;
@@ -24,6 +28,8 @@ export interface SceneAsteroid {
   isClosest: boolean;
   /** JPL can't place its path precisely */
   isUncertain: boolean;
+  /** What that means, in words. `null` when JPL knows the path well */
+  uncertainty: string | null;
   /** Its pass matters less. Never a PHA or the closest */
   isFarOut: boolean;
   /** The text always beside it. `null` for one that only has its name when selected */
@@ -89,6 +95,9 @@ const listAsteroids = (
         kind: isPha ? "pha" : "other",
         isClosest,
         isUncertain: path.isUncertain,
+        uncertainty: path.isUncertain
+          ? `Uncertain path. ${describePathUncertainty(path.maxUncertaintyKm)}`
+          : null,
         isFarOut: lunarDistances > FAR_OUT_LD && !isPha && !isClosest,
         label: isClosest ? closestLabel : isPha ? name : null,
         points: path.points,

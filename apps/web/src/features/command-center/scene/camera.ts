@@ -14,8 +14,17 @@ export const START_CAMERA: Camera = { yaw: 0.5, pitch: 0.5, zoom: 1 };
 const RADIANS_PER_PIXEL = 0.006;
 /** Just short of straight up or down */
 const MAX_PITCH = 1.5;
-const MIN_ZOOM = 0.6;
-const MAX_ZOOM = 5;
+
+/** How far the view can zoom, and how much one press of a button does */
+export interface ZoomRange {
+  min: number;
+  max: number;
+  step: number;
+}
+
+export const COMPRESSED_ZOOM: ZoomRange = { min: 0.6, max: 5, step: 1.3 };
+/** Close enough to see a path bend, and the Moon's orbit beside a far one */
+export const TRUE_SCALE_ZOOM: ZoomRange = { min: 0.6, max: 40, step: 1.6 };
 
 export const clampPitch = (pitch: number) =>
   clamp(pitch, -MAX_PITCH, MAX_PITCH);
@@ -27,10 +36,11 @@ export const turn = (camera: Camera, dx: number, dy: number): Camera => ({
   pitch: clampPitch(camera.pitch + dy * RADIANS_PER_PIXEL),
 });
 
-export const zoom = (camera: Camera, factor: number): Camera => ({
-  ...camera,
-  zoom: clamp(camera.zoom * factor, MIN_ZOOM, MAX_ZOOM),
-});
+export const zoom = (
+  camera: Camera,
+  factor: number,
+  { min, max } = COMPRESSED_ZOOM
+): Camera => ({ ...camera, zoom: clamp(camera.zoom * factor, min, max) });
 
 /** What the view buttons do */
 export type ViewMove =
@@ -44,10 +54,13 @@ export type ViewMove =
 
 const TURN_STEP = Math.PI / 12;
 const TILT_STEP = Math.PI / 18;
-const ZOOM_STEP = 1.3;
 
 /** The camera after a view button. The near side goes where the button says */
-export const moveCamera = (camera: Camera, move: ViewMove): Camera => {
+export const moveCamera = (
+  camera: Camera,
+  move: ViewMove,
+  range = COMPRESSED_ZOOM
+): Camera => {
   const { yaw, pitch } = camera;
   switch (move) {
     case "turn-left":
@@ -59,9 +72,9 @@ export const moveCamera = (camera: Camera, move: ViewMove): Camera => {
     case "tilt-down":
       return { ...camera, pitch: clampPitch(pitch + TILT_STEP) };
     case "zoom-in":
-      return zoom(camera, ZOOM_STEP);
+      return zoom(camera, range.step, range);
     case "zoom-out":
-      return zoom(camera, 1 / ZOOM_STEP);
+      return zoom(camera, 1 / range.step, range);
     case "reset": {
       const turns = Math.round((yaw - START_CAMERA.yaw) / (2 * Math.PI));
       // The short way round

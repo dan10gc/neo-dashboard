@@ -41,6 +41,9 @@ const meta = {
     onClose: () => {},
     onOpenAsteroid: () => {},
     onGoToClosest: () => {},
+    onOpenTrueScale: () => {},
+    onCloseTrueScale: () => {},
+    onMinimizedChange: () => {},
     timeline,
     onReplaceWithPasses: () => {},
     onReturnFocus: () => {},
@@ -127,6 +130,21 @@ export const AsteroidSheetAfterGoToClosest: Story = {
         0
       )
     );
+  },
+};
+
+/** At true scale, the sheet can shrink to a bar */
+export const TrueScaleSheet: Story = {
+  args: {
+    panel: asteroid("2026 YP"),
+    isWide: false,
+    isTrueScale: true,
+    onMinimizedChange: fn(),
+  },
+  play: async ({ args, userEvent }) => {
+    await waitUntilReady();
+    await userEvent.click(screen.getByRole("button", { name: "Minimize" }));
+    await expect(args.onMinimizedChange).toHaveBeenCalledWith(true);
   },
 };
 

@@ -53,6 +53,35 @@ export const FarOutSelected: Story = { args: { selected: "2001 YO2" } };
 /** Its path stays fainter than one that JPL knows well */
 export const UncertainSelected: Story = { args: { selected: "2021 PF7" } };
 
+const atTrueScale: Story["play"] = async ({ canvas }) => {
+  await expect(
+    await canvas.findByRole("img", { name: /^The path of .* at true scale/ })
+  ).toBeVisible();
+};
+
+/** A near pass, with the Moon's orbit around Earth */
+export const TrueScaleNear: Story = {
+  args: { selected: "2026 YP", isTrueScale: true },
+  play: atTrueScale,
+};
+
+/** From this far, the Moon is right beside Earth */
+export const TrueScaleFar: Story = {
+  args: { selected: "2026 VX3", isTrueScale: true },
+  play: atTrueScale,
+};
+
+/** Fainter here too, with the reason */
+export const TrueScaleUncertain: Story = {
+  args: { selected: "2021 PF7", isTrueScale: true },
+  play: async (context) => {
+    await atTrueScale(context);
+    await expect(
+      context.canvas.getByText(/^Uncertain path\. JPL's best estimate/)
+    ).toBeVisible();
+  },
+};
+
 /** Earth is in the middle of the space beside the details */
 export const BesideDrawer: Story = {
   args: { selected: "2026 XO9", covered: { right: 440, bottom: 0 } },

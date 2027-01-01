@@ -28,5 +28,6 @@ The table and both charts left the page too. Their code, tests and stories stay.
 
 - **Exception for very short windows:** under 320px tall, the page scrolls and the scene keeps a minimum height. Someone who zooms to 400% can then still reach everything.
 - On phones, only the alert's level and distance show on first load, not the full card. Small laptop windows get the one line too.
+- At true scale on phones, the asteroid's own bar takes the place of the one-line alert, so the path and the timeline both have room. The alert returns with the compressed view.
 - The other pages keep their own nav and footer, and scroll as usual.
 - The metric/imperial switch moves to About, where it is harder to find.

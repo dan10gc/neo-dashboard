@@ -539,7 +539,7 @@ describe("Command center scene", () => {
     expect(
       await screen.findByRole("dialog", { name: "About the distances" })
     ).toHaveTextContent(
-      "Space near Earth is stretched so close passes are easier to see. Direction and distance from Earth are correct when read against the rings, but the shapes of paths are not."
+      "Space near Earth is stretched so close passes are easier to see. Direction and distance from Earth are correct when read against the rings, but the shapes of paths are not. Select an asteroid to see its path at true scale."
     );
     expect(screen.getByText(NOTE)).toBeVisible();
   });

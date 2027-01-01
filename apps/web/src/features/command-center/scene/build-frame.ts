@@ -5,8 +5,9 @@ import {
   type SceneContent,
   sunDirectionAt,
 } from "@/lib/transformers";
+import { KM_PER_LD } from "@/lib/units";
 
-import type { Camera } from "./camera";
+import { type Camera, TRUE_SCALE_ZOOM } from "./camera";
 import { LAND, toEarthDirection } from "./earth";
 import {
   BRACKET_REACH,
@@ -20,8 +21,10 @@ import {
   squareAround,
 } from "./place-labels";
 import {
+  type Scale,
   type ScenePosition,
   compress,
+  mixScales,
   toSceneAxes,
   toScenePosition,
 } from "./scale";
@@ -60,7 +63,7 @@ export interface Marker extends Body, AsteroidLook {
   isFarOut: boolean;
   /** Straight above or below it, in the plane of Earth's orbit. `null` when far out */
   foot: ScreenPoint | null;
-  /** Higher is drawn over lower. Earth is 0, and is drawn before markers at 0 */
+  /** Higher is drawn over lower. Earth is its `depth`, and is drawn before markers at that depth */
   order: number;
   label: Label | null;
 }
@@ -80,11 +83,15 @@ export interface Frame {
   /** Without those that are far out. The selected one is last */
   paths: (AsteroidLook & { points: ScreenPoint[] })[];
   earth: ScreenPoint & {
+    /** As that of a `Body` */
+    depth: number;
     radius: number;
+    /** Only at true scale, where it's too small to recognize */
+    label: Label | null;
     /** Land on the side facing the viewer. `light` is from 0, at night, to 1 */
     dots: (ScreenPoint & { depth: number; light: number })[];
   };
-  moon: Body;
+  moon: Body & { radius: number };
   sun: Body & { label: Label };
   markers: Marker[];
 }
@@ -121,12 +128,25 @@ interface FrameOptions extends Partial<Omit<Layout, "size">> {
 /** The scene's content, with its paths ready to draw at any time and angle */
 export interface TracedScene {
   content: SceneContent;
+  scale: Scale;
+  /** From 0, in the compressed view, to 1, at true scale */
+  trueShare: number;
   moonPath: ScenePosition[];
   asteroids: (SceneAsteroid & { path: ScenePosition[] })[];
 }
 
-const RINGS = [
-  { lunarDistances: 1, label: "Moon's distance" },
+interface RingLook {
+  lunarDistances: number;
+  label: string;
+  labelOnPhones?: string;
+}
+const MOON_RING: RingLook = { lunarDistances: 1, label: "Moon's distance" };
+/** By itself, it has room for its label on phones too */
+const TRUE_SCALE_RINGS: RingLook[] = [
+  { ...MOON_RING, labelOnPhones: MOON_RING.label },
+];
+const RINGS: RingLook[] = [
+  MOON_RING,
   { lunarDistances: 5, label: "5×" },
   { lunarDistances: 20, label: "20×", labelOnPhones: "20× the Moon's distance" },
   { lunarDistances: 60, label: "60× the Moon's distance" },
@@ -145,18 +165,93 @@ const EDGE = 1 / Math.sqrt(1 - 1 / VIEW_DISTANCE ** 2);
 const MARGIN = 20;
 /** Larger than life: at this scale Earth would be under a tenth of this */
 const EARTH_RADIUS = 0.062;
+/** In pixels, until it's zoomed in. Small, as the Moon can be very close to Earth */
+const TRUE_SCALE_EARTH_PX = 6;
+/** The smallest ring with a label. Under this it would look like Earth's */
+const LABELLED_RING_PX = 30;
+const MOON_PX = 4;
+const TRUE_SCALE_MOON_PX = 2.5;
+/** At least this much larger than life, or the scale note would be wrong */
+const MIN_ENLARGED = 2;
+const EARTH_KM = 6371;
+const MOON_KM = 1737;
 
 const MINUTE_MS = 60_000;
+/** In minutes */
+const HOUR = 60;
 
 /** Slow, so call it once for each new content and not for each frame */
 export const traceScene = (content: SceneContent): TracedScene => ({
   content,
+  scale: compress,
+  trueShare: 0,
   moonPath: tracePath(content.moon, content.minutes),
   asteroids: content.asteroids.map((asteroid) => ({
     ...asteroid,
     path: tracePath(asteroid.points, content.minutes),
   })),
 });
+
+/** From one value in the compressed view to another at true scale */
+const mix = (compressed: number, atTrueScale: number, share: number) =>
+  compressed + (atTrueScale - compressed) * share;
+
+/**
+ * One asteroid with Earth and the Moon, on the way from compressed to true scale.
+ * The furthest of its path, the Moon and its ring is at the edge of the scene.
+ *
+ * @param share - From 0, compressed, to 1, true
+ * @returns `null` when the scene doesn't have the asteroid
+ */
+export const traceTrueScale = (
+  content: SceneContent,
+  designation: string,
+  share = 1
+): TracedScene | null => {
+  const asteroid = content.asteroids.find((a) => a.designation === designation);
+  if (!asteroid) return null;
+
+  const distances = [asteroid.points, content.moon].flatMap((points) =>
+    Array.from({ length: content.minutes / HOUR + 1 }, (_, hour) => {
+      const position = positionAt(points, hour * HOUR);
+      return Math.hypot(...position) / KM_PER_LD;
+    })
+  );
+  const reach = Math.max(1, ...distances);
+
+  const scale = mixScales(reach, share);
+  const trace = (points: SceneAsteroid["points"]) =>
+    tracePath(
+      points,
+      content.minutes,
+      scale,
+      // Until it arrives, every frame has a new one and nothing is zoomed in
+      share === 1 ? TRUE_SCALE_ZOOM.max : 1
+    );
+  return {
+    content,
+    scale,
+    trueShare: share,
+    moonPath: trace(content.moon),
+    asteroids: [{ ...asteroid, path: trace(asteroid.points) }],
+  };
+};
+
+/**
+ * What is in the middle of the scene. In the compressed view it's Earth. At true
+ * scale it moves to the asteroid while zooming in, so the asteroid comes to the
+ * middle as everything grows.
+ */
+const findFocus = (
+  { asteroids: [asteroid], scale, trueShare }: TracedScene,
+  minute: number,
+  zoom: number
+): ScenePosition => {
+  if (trueShare === 0 || zoom <= 1) return [0, 0, 0];
+  const share = (1 - 1 / zoom ** 2) * trueShare;
+  const [x, y, z] = toScenePosition(positionAt(asteroid.points, minute), scale);
+  return [x * share, y * share, z * share];
+};
 
 /** The scene's radius in pixels, before zooming. A panel doesn't change it */
 export const getRadius = (size: Size, controls: Edges) => {
@@ -174,7 +269,7 @@ export const getOpenPart = (size: Size, covered: Edges): Box => ({
 
 /** Works out where everything is on the screen, at a time and from an angle */
 export const buildFrame = (
-  { content, moonPath, asteroids }: TracedScene,
+  scene: TracedScene,
   minute: number,
   camera: Camera,
   size: Size,
@@ -184,16 +279,33 @@ export const buildFrame = (
     covered = controls,
   }: FrameOptions = {}
 ): Frame => {
+  const { content, scale, trueShare, moonPath, asteroids } = scene;
+  const isCompressed = trueShare === 0;
   const rotate = createRotation(camera);
-  const radius = getRadius(size, controls);
+  // At true scale the whole path fits beside a panel too
+  const radius = mix(
+    getRadius(size, controls),
+    getRadius(size, covered),
+    trueShare
+  );
   const open = getOpenPart(size, covered);
   const center = { x: (open.left + open.right) / 2, y: open.bottom / 2 };
 
+  const focus = findFocus(scene, minute, camera.zoom);
   const project = (position: ScenePosition): Body => {
-    const [x, y, depth] = rotate(position);
-    const scale = VIEW_DISTANCE / (VIEW_DISTANCE - depth);
-    const pixels = radius * camera.zoom * scale;
-    return { x: center.x + x * pixels, y: center.y - y * pixels, depth, scale };
+    const [x, y, depth] = rotate([
+      position[0] - focus[0],
+      position[1] - focus[1],
+      position[2] - focus[2],
+    ]);
+    const perspective = VIEW_DISTANCE / (VIEW_DISTANCE - depth);
+    const pixels = radius * camera.zoom * perspective;
+    return {
+      x: center.x + x * pixels,
+      y: center.y - y * pixels,
+      depth,
+      scale: perspective,
+    };
   };
   const projectAll = (positions: ScenePosition[]): ScreenPoint[] =>
     positions.map((position) => {
@@ -203,9 +315,33 @@ export const buildFrame = (
 
   const sunDirection = toSceneAxes(sunDirectionAt(content.sun, minute));
   // At the edge of the scene. Only its direction is real, not its distance
-  const sun = project(sunDirection);
+  const sun = project([
+    focus[0] + sunDirection[0],
+    focus[1] + sunDirection[1],
+    focus[2] + sunDirection[2],
+  ]);
   const sunLabel = { text: "Sun", x: sun.x, y: sun.y + SUN_LABEL_OFFSET };
-  const earthRadius = EARTH_RADIUS * radius * camera.zoom;
+  const earth = project([0, 0, 0]);
+  const enlarge = (radiusKm: number, minPixels: number) =>
+    Math.max(
+      minPixels,
+      scale(radiusKm / KM_PER_LD) * radius * camera.zoom * MIN_ENLARGED
+    );
+  const earthRadius = mix(
+    EARTH_RADIUS * radius * camera.zoom,
+    enlarge(EARTH_KM, TRUE_SCALE_EARTH_PX),
+    trueShare
+  );
+  const earthLabel =
+    trueShare === 1
+      ? {
+          text: "Earth",
+          x: earth.x,
+          y: earth.y + earthRadius + LABEL_SIZE + 4,
+        }
+      : null;
+  const isMoonRingLabelled =
+    isCompressed || scale(1) * radius * camera.zoom >= LABELLED_RING_PX;
   const time = Date.parse(content.start) + minute * MINUTE_MS;
 
   const shown = asteroids.map((asteroid) => {
@@ -221,7 +357,10 @@ export const buildFrame = (
   });
   const markers = shown.map((asteroid) => {
     const { isSelected, isClosest, isFarOut } = asteroid;
-    const position = toScenePosition(positionAt(asteroid.points, minute));
+    const position = toScenePosition(
+      positionAt(asteroid.points, minute),
+      scale
+    );
     const body = project(position);
     const { x, y } = project([position[0], 0, position[2]]);
     return {
@@ -229,9 +368,13 @@ export const buildFrame = (
       ...body,
       isClosest,
       isFarOut,
-      foot: isFarOut ? null : { x, y },
+      // Its path has nothing to be read against at true scale
+      foot: isFarOut || !isCompressed ? null : { x, y },
       // Earth is drawn larger than life, so it would hide very close passes
-      order: isClosest || isSelected ? Math.max(0, body.depth) : body.depth,
+      order:
+        isClosest || isSelected
+          ? Math.max(earth.depth, body.depth)
+          : body.depth,
     };
   });
 
@@ -239,7 +382,16 @@ export const buildFrame = (
     .filter(({ isClosest, isSelected }) => isClosest || isSelected)
     .map((marker) => squareAround(marker, BRACKET_REACH * marker.scale));
   const getRings = (avoid: Box[]) =>
-    buildRings(camera, size, open, project, avoid);
+    buildRings({
+      rings: isCompressed ? RINGS : TRUE_SCALE_RINGS,
+      isLabelled: isMoonRingLabelled,
+      scale,
+      camera,
+      size,
+      open,
+      project,
+      avoid: earthLabel ? [...avoid, boxOf(earthLabel)] : avoid,
+    });
   const labels = labelMarkers(
     markers,
     new Map(
@@ -248,10 +400,11 @@ export const buildFrame = (
         label ?? (isSelected ? name : null),
       ])
     ),
-    [...marks, squareAround(center, earthRadius)],
+    [...marks, squareAround(earth, earthRadius)],
     [
       ...getRings(marks).flatMap(({ label }) => (label ? [boxOf(label)] : [])),
       boxOf(sunLabel),
+      ...(earthLabel ? [boxOf(earthLabel)] : []),
     ],
     open
   );
@@ -273,23 +426,33 @@ export const buildFrame = (
         points: projectAll(asteroid.path),
       })),
     earth: {
-      ...center,
+      x: earth.x,
+      y: earth.y,
+      depth: earth.depth,
       radius: earthRadius,
+      label: earthLabel,
       dots: LAND.flatMap((place) => {
         const direction = toEarthDirection(place, time);
         const [x, y, depth] = rotate(direction);
         if (depth <= 0) return [];
         return [
           {
-            x: center.x + x * earthRadius,
-            y: center.y - y * earthRadius,
+            x: earth.x + x * earthRadius,
+            y: earth.y - y * earthRadius,
             depth,
             light: Math.max(0, dot(direction, sunDirection)),
           },
         ];
       }),
     },
-    moon: project(toScenePosition(positionAt(content.moon, minute))),
+    moon: {
+      ...project(toScenePosition(positionAt(content.moon, minute), scale)),
+      radius: mix(
+        MOON_PX,
+        enlarge(MOON_KM, TRUE_SCALE_MOON_PX),
+        trueShare
+      ),
+    },
     sun: { ...sun, label: sunLabel },
     markers: markers.map((marker) => ({
       ...marker,
@@ -342,19 +505,33 @@ const createRotation = ({ yaw, pitch }: Camera) => {
   };
 };
 
-const buildRings = (
-  camera: Camera,
-  size: Size,
-  open: Box,
-  project: (position: ScenePosition) => Body,
-  avoid: Box[]
-): Ring[] => {
+interface RingOptions {
+  rings: RingLook[];
+  isLabelled: boolean;
+  scale: Scale;
+  camera: Camera;
+  size: Size;
+  open: Box;
+  project: (position: ScenePosition) => Body;
+  avoid: Box[];
+}
+
+const buildRings = ({
+  rings,
+  isLabelled,
+  scale,
+  camera,
+  size,
+  open,
+  project,
+  avoid,
+}: RingOptions): Ring[] => {
   const isNarrow = size.width < LABELS_MIN_WIDTH;
   const placed = [...avoid];
 
   /** `angle` is from the point nearest to the viewer */
   const pointAt = (lunarDistances: number, angle: number): ScreenPoint => {
-    const distance = compress(lunarDistances);
+    const distance = scale(lunarDistances);
     const { x, y } = project([
       distance * Math.sin(angle - camera.yaw),
       0,
@@ -385,14 +562,14 @@ const buildRings = (
     return null;
   };
 
-  return RINGS.map(({ lunarDistances, label, labelOnPhones }) => {
+  return rings.map(({ lunarDistances, label, labelOnPhones }) => {
     const text = isNarrow ? labelOnPhones : label;
     return {
       lunarDistances,
       points: Array.from({ length: RING_POINTS + 1 }, (_, i) =>
         pointAt(lunarDistances, (i / RING_POINTS) * 2 * Math.PI)
       ),
-      label: text ? placeLabel(lunarDistances, text) : null,
+      label: isLabelled && text ? placeLabel(lunarDistances, text) : null,
     };
   });
 };

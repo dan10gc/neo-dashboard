@@ -44,14 +44,33 @@ export function CommandCenterRoute() {
     close,
     openAsteroid,
     openFromScene,
+    openTrueScale,
+    closeTrueScale,
     replaceWithPasses,
   } = usePanel(week !== undefined);
   const openPanel = panel && canShow(panel, week) ? panel.name : null;
-  const covered = useCovered(openPanel, isWide);
-  const selected = findOpenAsteroid(panel, week).pass?.designation ?? null;
+  const openPass = findOpenAsteroid(panel, week).pass;
+  const selected = openPass?.designation ?? null;
 
-  // A sheet covers the timeline, and a drawer doesn't
-  const timeline = useTimeline(week, now, !isWide && openPanel !== null);
+  // New data can take the path away
+  const isTrueScale = panel?.isTrueScale === true && openPass?.path != null;
+  // On phones it opens as a bar each time
+  const [isMinimized, setIsMinimized] = useState(true);
+  if (!isTrueScale && !isMinimized) setIsMinimized(true);
+  const hasLostPath =
+    panel?.isTrueScale === true && week !== undefined && !isTrueScale;
+  useEffect(() => {
+    if (hasLostPath) closeTrueScale();
+  });
+  const isBar = isTrueScale && !isWide && isMinimized;
+  const covered = useCovered(isBar ? null : openPanel, isWide);
+
+  // A sheet covers the timeline. A drawer and the bar don't
+  const timeline = useTimeline(
+    week,
+    now,
+    !isWide && openPanel !== null && !isBar
+  );
   const [turnRequest, setTurnRequest] = useState(0);
   const goToClosest = (pass: Pass) => {
     timeline.moveTo(Date.parse(pass.closestAt), { isAnnounced: true });
@@ -113,13 +132,16 @@ export function CommandCenterRoute() {
               shownTime={timeline}
               selected={selected}
               turnRequest={turnRequest}
+              isTrueScale={isTrueScale}
               covered={covered}
               onSelect={openFromScene}
             />
           )}
         </div>
+        {/* At true scale the asteroid's own bar takes its place */}
         {!isWide &&
           !isUnavailable &&
+          !isBar &&
           (assessment ? (
             <AlertBar
               assessment={assessment}
@@ -136,10 +158,15 @@ export function CommandCenterRoute() {
           dataAge={dataAge}
           earlierDates={earlierDates}
           isWide={isWide}
+          isTrueScale={isTrueScale}
+          isMinimized={isBar}
           timeline={timeline}
           onClose={close}
           onOpenAsteroid={openAsteroid}
           onGoToClosest={goToClosest}
+          onOpenTrueScale={openTrueScale}
+          onCloseTrueScale={closeTrueScale}
+          onMinimizedChange={setIsMinimized}
           onReplaceWithPasses={replaceWithPasses}
           onReturnFocus={(closed) => {
             const opener = closed === "about" ? aboutButtonRef : passesButtonRef;

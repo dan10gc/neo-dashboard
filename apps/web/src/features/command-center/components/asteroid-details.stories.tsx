@@ -30,6 +30,9 @@ const meta = {
     week: savedWeek,
     timeline: timelineAt("2026-12-26T17:40:00Z"),
     onGoToClosest: fn(),
+    isTrueScale: false,
+    onOpenTrueScale: fn(),
+    onCloseTrueScale: fn(),
   },
   decorators: [
     (Story) => (
@@ -60,6 +63,19 @@ export const ClosestThisWeek: Story = {
       canvas.getByRole("button", { name: "Go to closest approach" })
     );
     await expect(args.onGoToClosest).toHaveBeenCalledOnce();
+    await userEvent.click(canvas.getByRole("button", { name: "See true scale" }));
+    await expect(args.onOpenTrueScale).toHaveBeenCalledOnce();
+  },
+};
+
+/** The same button goes back */
+export const TrueScale: Story = {
+  args: { pass: savedPass("2026 YP"), isTrueScale: true },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Back to compressed view" })
+    );
+    await expect(args.onCloseTrueScale).toHaveBeenCalledOnce();
   },
 };
 

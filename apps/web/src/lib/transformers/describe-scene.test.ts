@@ -65,6 +65,13 @@ describe("describeScene", () => {
       ]);
     });
 
+    it("uncertain paths in words, and no words for the others", () => {
+      expect(find("2021 PF7").uncertainty).toBe(
+        "Uncertain path. JPL's best estimate. The asteroid is probably within 9.1 LD of this path."
+      );
+      expect(find("2026 YP").uncertainty).toBeNull();
+    });
+
     it("passes over 40 LD as far out, except PHAs and the closest", () => {
       expect(names("isFarOut")).toHaveLength(16);
       expect(find("2022 YR2").isFarOut).toBe(false); // 38.9 LD

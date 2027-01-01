@@ -51,6 +51,8 @@ export const renderApp = (path = "/", now = NOW) => {
     ...result,
     /** Presses the browser's Back button */
     goBack: () => act(async () => navigate(-1)),
+    /** Presses the browser's Forward button */
+    goForward: () => act(async () => navigate(1)),
     /** Opens an address from the current page, as a shared link does */
     followLink: (address: string) => act(async () => navigate(address)),
     /** The current address, such as "/?asteroid=2026-YP" */

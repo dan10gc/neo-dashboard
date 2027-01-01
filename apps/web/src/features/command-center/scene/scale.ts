@@ -25,17 +25,33 @@ export const toSceneAxes = ([x, y, z]: Readonly<Position>): ScenePosition => [
 export const compress = (lunarDistances: number) =>
   Math.log2(1 + lunarDistances) / Math.log2(1 + EDGE_LD);
 
+/** A distance from Earth in LD, as a distance in the scene */
+export type Scale = (lunarDistances: number) => number;
+
+/**
+ * The scale on the way from compressed to true. Both keep the direction from
+ * Earth, so only the distance changes.
+ *
+ * @param reach - What is 1 in the scene at true scale, in LD
+ * @param share - From 0, compressed, to 1, true
+ */
+export const mixScales =
+  (reach: number, share: number): Scale =>
+  (lunarDistances) =>
+    compress(lunarDistances) * (1 - share) + (lunarDistances / reach) * share;
+
 /**
  * Where a position in km is in the scene. Calculate the position first: a point
  * between two scaled points isn't on the path.
  */
 export const toScenePosition = (
-  positionKm: Readonly<Position>
+  positionKm: Readonly<Position>,
+  scale: Scale = compress
 ): ScenePosition => {
   const km = Math.hypot(...positionKm);
   if (km === 0) return [0, 0, 0];
 
-  const scale = compress(km / KM_PER_LD) / km;
+  const factor = scale(km / KM_PER_LD) / km;
   const [x, y, z] = toSceneAxes(positionKm);
-  return [x * scale, y * scale, z * scale];
+  return [x * factor, y * factor, z * factor];
 };

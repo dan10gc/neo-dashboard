@@ -10,6 +10,7 @@ import type { ShownClock } from "../timeline/create-timeline";
 
 import type { ListPlace } from "./all-passes";
 import { Panel, PanelBarButton } from "./panel";
+import { TrueScaleBar } from "./true-scale-bar";
 
 const AllPasses = lazy(() =>
   import("./all-passes").then((m) => ({ default: m.AllPasses }))
@@ -39,11 +40,18 @@ interface CommandCenterPanelProps {
   /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
   earlierDates?: string;
   isWide: boolean;
+  /** Whether the open asteroid is shown at true scale */
+  isTrueScale?: boolean;
+  /** Whether only a bar shows in place of the sheet, at true scale */
+  isMinimized?: boolean;
   /** Keep the same object. The details read the time shown from it */
   timeline: ShownClock;
   onClose: () => void;
   onOpenAsteroid: (designation: string) => void;
   onGoToClosest: (pass: Pass) => void;
+  onOpenTrueScale: () => void;
+  onCloseTrueScale: () => void;
+  onMinimizedChange: (isMinimized: boolean) => void;
   /** From the message that an asteroid isn't in the week */
   onReplaceWithPasses: () => void;
   onReturnFocus: (closed: PanelName) => void;
@@ -56,10 +64,15 @@ export function CommandCenterPanel({
   dataAge,
   earlierDates,
   isWide,
+  isTrueScale = false,
+  isMinimized = false,
   timeline,
   onClose,
   onOpenAsteroid,
   onGoToClosest,
+  onOpenTrueScale,
+  onCloseTrueScale,
+  onMinimizedChange,
   onReplaceWithPasses,
   onReturnFocus,
 }: CommandCenterPanelProps) {
@@ -71,6 +84,12 @@ export function CommandCenterPanel({
   );
   if (open && open.step !== shown.step) setShown(open);
 
+  // As the content: what it was while it slides away
+  const [wasTrueScale, setWasTrueScale] = useState(isTrueScale);
+  if (open && isTrueScale !== wasTrueScale) setWasTrueScale(isTrueScale);
+  const showsTrueScale = open ? isTrueScale : wasTrueScale;
+
+  const barRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [shrinkRequest, setShrinkRequest] = useState(0);
   const [leftList, setLeftList] = useState<ListPlace & { step: string }>();
@@ -96,16 +115,21 @@ export function CommandCenterPanel({
     );
   };
 
-  return (
+  const panelElement = (
     <Panel
-      isOpen={open !== null}
+      isOpen={open !== null && !isMinimized}
       isWide={isWide}
       title={PANELS[shown.name].title}
       subject={pass?.fullName ?? missingDesignation}
       opensAtHalfHeight={shown.name === "asteroid"}
       shrinkRequest={shrinkRequest}
+      onMinimize={
+        showsTrueScale && !isWide ? () => onMinimizedChange(true) : undefined
+      }
       actions={
-        pass && (
+        // On phones, "Minimize" takes their place at true scale
+        pass &&
+        (isWide || !showsTrueScale) && (
           <>
             {passButton("Previous asteroid", passIndex - 1)}
             {passButton("Next asteroid", passIndex + 1)}
@@ -115,7 +139,10 @@ export function CommandCenterPanel({
       contentKey={shown.step}
       scrollRef={scrollRef}
       onClose={onClose}
-      onReturnFocus={() => onReturnFocus(shown.name)}
+      onReturnFocus={() => {
+        if (barRef.current) barRef.current.focus();
+        else onReturnFocus(shown.name);
+      }}
     >
       <LazySection
         name={PANELS[shown.name].section}
@@ -145,6 +172,9 @@ export function CommandCenterPanel({
               setShrinkRequest((request) => request + 1);
               onGoToClosest(pass);
             }}
+            isTrueScale={showsTrueScale}
+            onOpenTrueScale={onOpenTrueScale}
+            onCloseTrueScale={onCloseTrueScale}
           />
         )}
         {missingDesignation && (
@@ -156,5 +186,19 @@ export function CommandCenterPanel({
         )}
       </LazySection>
     </Panel>
+  );
+
+  return (
+    <>
+      {open && pass && isMinimized && (
+        <TrueScaleBar
+          ref={barRef}
+          name={pass.fullName}
+          onOpenDetails={() => onMinimizedChange(false)}
+          onClose={onCloseTrueScale}
+        />
+      )}
+      {panelElement}
+    </>
   );
 }

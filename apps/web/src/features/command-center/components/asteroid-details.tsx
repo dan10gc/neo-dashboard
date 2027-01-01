@@ -1,5 +1,5 @@
 import type { CloseApproaches, Pass } from "@neo-monitor/api-contract";
-import { Crosshair } from "lucide-react";
+import { Crosshair, Ruler } from "lucide-react";
 import { type ReactNode, useMemo, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,9 @@ interface AsteroidDetailsProps {
   timeline: ShownClock;
   /** Moves the time shown to the pass, and turns the scene to the asteroid */
   onGoToClosest: () => void;
+  isTrueScale: boolean;
+  onOpenTrueScale: () => void;
+  onCloseTrueScale: () => void;
 }
 
 /** Every fact about one asteroid's pass, as text */
@@ -50,6 +53,9 @@ export function AsteroidDetails({
   earlierDates,
   timeline,
   onGoToClosest,
+  isTrueScale,
+  onOpenTrueScale,
+  onCloseTrueScale,
 }: AsteroidDetailsProps) {
   const { unitSystem } = useUnitSystem();
   const path = useMemo(() => describePath(week, pass), [week, pass]);
@@ -91,10 +97,20 @@ export function AsteroidDetails({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {path && (
-          <Button variant="outline" className="h-11" onClick={onGoToClosest}>
-            <Crosshair aria-hidden />
-            Go to closest approach
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              className="h-11"
+              onClick={isTrueScale ? onCloseTrueScale : onOpenTrueScale}
+            >
+              <Ruler aria-hidden />
+              {isTrueScale ? "Back to compressed view" : "See true scale"}
+            </Button>
+            <Button variant="outline" className="h-11" onClick={onGoToClosest}>
+              <Crosshair aria-hidden />
+              Go to closest approach
+            </Button>
+          </>
         )}
         <ShareButton key={pass.designation} pass={pass} />
       </div>

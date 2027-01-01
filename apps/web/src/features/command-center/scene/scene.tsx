@@ -32,6 +32,11 @@ export interface SceneProps {
   selected: string | null;
   /** A new number turns the scene to the open asteroid again */
   turnRequest?: number;
+  /**
+   * Shows only the open asteroid, with Earth and the Moon, at true scale. Only for
+   * one that the scene has a path for
+   */
+  isTrueScale?: boolean;
   /** From the window's edges. Keep the same object until it changes */
   covered?: Covered;
   onSelect: (designation: string) => void;
@@ -48,6 +53,7 @@ export function Scene({
   shownTime,
   selected,
   turnRequest = 0,
+  isTrueScale = false,
   covered = NOT_COVERED,
   onSelect,
 }: SceneProps) {
@@ -80,7 +86,13 @@ export function Scene({
     { canvasRef, sideRef, bottomRef },
     traced,
     motion,
-    { shownTime, selected, turnRequest, coveredInWindow: covered }
+    {
+      shownTime,
+      selected,
+      turnRequest,
+      isTrueScale,
+      coveredInWindow: covered,
+    }
   );
   useSceneGestures(canvasRef, motion, {
     onTap: (point) => {
@@ -93,6 +105,11 @@ export function Scene({
     },
     onInteract: () => setIsAsking(false),
   });
+
+  const atTrueScale = isTrueScale
+    ? content.asteroids.find((a) => a.designation === selected)
+    : undefined;
+  const note = atTrueScale ? atTrueScale.uncertainty : content.notDrawn;
 
   const controls = (
     <ViewControls
@@ -108,7 +125,11 @@ export function Scene({
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label={content.summary}
+        aria-label={
+          atTrueScale
+            ? `The path of ${atTrueScale.name} at true scale, with Earth and the Moon's orbit.`
+            : content.summary
+        }
         className="absolute inset-0 size-full cursor-grab touch-none select-none active:cursor-grabbing"
       />
       {question && (
@@ -137,14 +158,14 @@ export function Scene({
       {/* Drags between the texts still turn the scene */}
       <div
         ref={bottomRef}
+        // Beside a drawer, which would cover the end of the texts
+        style={isWide ? { right: `calc(${covered.right}px + 0.5rem)` } : undefined}
         className="pointer-events-none absolute inset-x-2 bottom-1 flex items-end justify-between gap-2"
       >
         <div className="flex min-w-0 flex-col items-start">
-          {content.notDrawn && (
-            <p className="px-2 text-xs text-foreground">{content.notDrawn}</p>
-          )}
+          {note && <p className="px-2 text-xs text-foreground">{note}</p>}
           <div className="pointer-events-auto max-w-full">
-            <ScaleNote />
+            <ScaleNote isTrueScale={atTrueScale !== undefined} />
           </div>
         </div>
         {!isWide && <div className="pointer-events-auto">{controls}</div>}

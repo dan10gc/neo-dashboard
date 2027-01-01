@@ -2,8 +2,10 @@ import { REDUCED_MOTION_QUERY } from "@/hooks/useMediaQuery";
 
 import type { Layout, TracedScene } from "./build-frame";
 import {
+  COMPRESSED_ZOOM,
   type Camera,
   START_CAMERA,
+  TRUE_SCALE_ZOOM,
   type ViewMove,
   moveCamera,
   turn,
@@ -11,6 +13,7 @@ import {
 } from "./camera";
 import { faceAsteroid } from "./face-asteroid";
 import { type Glide, glideAt } from "./glide";
+import type { TrueScaleView } from "./pick-scene";
 
 /** Once around in 3 minutes */
 const RADIANS_PER_MS = 0.000035;
@@ -27,8 +30,9 @@ interface Moment {
 
 /**
  * Everything that moves the camera: drags, the view buttons, the turn to an
- * asteroid, the automatic rotation, and the way out from under a panel. What
- * stops what is decided here. It isn't React state, so moving never renders.
+ * asteroid, the automatic rotation, the way out from under a panel, and the
+ * change to true scale and back. What stops what is decided here. It isn't React
+ * state, so moving never renders.
  */
 export const createCameraMotion = () => {
   let camera = START_CAMERA;
@@ -42,6 +46,13 @@ export const createCameraMotion = () => {
   let zooming: Glide | null = null;
   /** The covered left, right and bottom, on the way to the real ones */
   let centering: Glide | null = null;
+  /** The asteroid at true scale, and the one in the next frame */
+  let trueScale: string | null = null;
+  let nextTrueScale: string | null = null;
+  /** From 0, compressed, to 1, true. `null` in the compressed view */
+  let scaling: Glide | null = null;
+  /** To return to from true scale */
+  let compressedZoom = START_CAMERA.zoom;
   let lastTime: number | null = null;
 
   const listeners = new Set<() => void>();
@@ -55,9 +66,11 @@ export const createCameraMotion = () => {
     isFacing = toAsteroid;
     turning = { from: [camera.yaw, camera.pitch], to: [yaw, pitch], start };
   };
-  const zoomTo = ({ zoom }: Camera) => {
-    zooming = { from: [camera.zoom], to: [zoom], start: startTime() };
+  const zoomTo = ({ zoom }: Pick<Camera, "zoom">, start = startTime()) => {
+    zooming = { from: [camera.zoom], to: [zoom], start };
   };
+  const getZoomRange = () =>
+    nextTrueScale ? TRUE_SCALE_ZOOM : COMPRESSED_ZOOM;
   const setRotating = (value: boolean) => {
     isRotating = value;
     changed();
@@ -80,15 +93,17 @@ export const createCameraMotion = () => {
       setRotating(false);
     },
     zoomBy: (factor: number) => {
+      // Until it's back from true scale, it can be closer than it may zoom
+      if (scaling && !nextTrueScale) return;
       zooming = null;
-      camera = zoom(camera, factor);
+      camera = zoom(camera, factor, getZoomRange());
       changed();
     },
     press: (move: ViewMove) => {
       // From where the last press is going, so a fast series adds up
       const [yaw, pitch] = turning?.to ?? [camera.yaw, camera.pitch];
       const [zoom] = zooming?.to ?? [camera.zoom];
-      const target = moveCamera({ yaw, pitch, zoom }, move);
+      const target = moveCamera({ yaw, pitch, zoom }, move, getZoomRange());
 
       const isZoom = move === "zoom-in" || move === "zoom-out";
       const isReset = move === "reset";
@@ -106,6 +121,13 @@ export const createCameraMotion = () => {
       else if (isFacing) turning = null;
     },
 
+    /** Shows one asteroid at true scale. `null` returns to the compressed view */
+    setTrueScale: (designation: string | null) => {
+      nextTrueScale = designation;
+      if (designation) setRotating(false);
+      else changed();
+    },
+
     /** Moves on to the time of the next frame */
     advance: ({ scene, minute, layout }: Moment) => {
       const { controls, covered } = layout;
@@ -118,12 +140,30 @@ export const createCameraMotion = () => {
         const from = centering ? glideAt(centering, now).values : target;
         centering = { from, to: target, start };
       }
+      const isReturning = scaling?.to[0] === 0;
+      if (nextTrueScale && (nextTrueScale !== trueScale || isReturning)) {
+        if (!scaling) compressedZoom = camera.zoom;
+        // Everything is in frame at first
+        zoomTo(START_CAMERA, start);
+        const from =
+          scaling && nextTrueScale === trueScale
+            ? glideAt(scaling, now).values
+            : [0];
+        scaling = { from, to: [1], start };
+      } else if (!nextTrueScale && scaling && !isReturning) {
+        zoomTo({ zoom: compressedZoom }, start);
+        scaling = { from: glideAt(scaling, now).values, to: [0], start };
+      }
+      // On the way back, the last one is still shown
+      trueScale = nextTrueScale ?? trueScale;
+
       if (toFace) {
         const facing = faceAsteroid(
           scene,
           toFace,
           minute,
-          camera,
+          // At true scale, zooming in brings the asteroid to the middle
+          nextTrueScale ? { ...camera, zoom: START_CAMERA.zoom } : camera,
           layout
         );
         toFace = null;
@@ -150,15 +190,29 @@ export const createCameraMotion = () => {
         if (isDone) zooming = null;
       }
 
+      const scaled = scaling && glideAt(scaling, now);
+      if (scaled?.isDone && scaled.values[0] === 0) {
+        scaling = null;
+        trueScale = null;
+      }
+
+      const view: TrueScaleView | null =
+        scaled && trueScale !== null
+          ? { designation: trueScale, share: scaled.values[0] }
+          : null;
+
       const centered = glideAt(centering, now);
       const [left, right, bottom] = centered.values;
       return {
         camera,
         covered: { left, right, bottom },
+        /** `null` in the compressed view. `share` is 1 once it has arrived */
+        trueScale: view,
         isMoving:
           canRotate ||
           turning !== null ||
           zooming !== null ||
+          scaled?.isDone === false ||
           !centered.isDone,
       };
     },

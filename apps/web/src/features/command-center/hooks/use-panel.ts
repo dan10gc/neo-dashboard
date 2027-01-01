@@ -14,15 +14,22 @@ type PanelContent =
 export type PanelName = PanelContent["name"];
 
 /** A panel, and the step in the browser's history that it belongs to */
-export type OpenPanel = PanelContent & { step: string };
+export type OpenPanel = PanelContent & {
+  /** True scale has the same one as the asteroid that it's for */
+  step: string;
+  /** Only an asteroid can be. Its path can still be missing */
+  isTrueScale?: boolean;
+};
 
 /** What a step in the history keeps. An asteroid is in the address instead */
 interface StepState {
   panel?: HeaderPanelName;
   /** How many steps this page has added. 0 for a link that was followed here */
   depth: number;
-  /** Whether the list is one step back */
-  isOverList?: boolean;
+  /** How many steps back the list is, when it's open below this */
+  stepsToList?: number;
+  /** For an asteroid at true scale, the step below with the compressed view */
+  trueScaleOf?: string;
 }
 
 const readPanel = (search: string, state: StepState): PanelContent | null => {
@@ -46,7 +53,8 @@ const withAsteroid = (search: string, designation?: string) => {
 /**
  * Which panel is open. It's kept in the browser's history, so opening one adds a
  * step and Back closes it. An asteroid picked from the list adds another step, so
- * Back returns to the list. Only an asteroid is also in the address.
+ * Back returns to the list. True scale adds one too, so Back returns to the
+ * compressed view. Only an asteroid is also in the address.
  *
  * @param hasWeek - Without a week, a link's asteroid can't be shown yet
  */
@@ -54,7 +62,7 @@ export const usePanel = (hasWeek: boolean) => {
   const { key, search, ...location } = useLocation();
   const navigate = useNavigate();
   const step = (location.state as StepState | null) ?? { depth: 0 };
-  const { depth, isOverList } = step;
+  const { depth, stepsToList, trueScaleOf } = step;
   const current = readPanel(search, step);
 
   const show = (
@@ -72,13 +80,70 @@ export const usePanel = (hasWeek: boolean) => {
     show({ designation }, { depth: 1, replace: false });
 
   const isLeaving = useRef(false);
+  const goBack = (steps: number) => {
+    // Going back takes a moment. A second Escape must not go back twice
+    if (isLeaving.current) return;
+    isLeaving.current = true;
+    void navigate(-steps);
+  };
+
   /** An asteroid from the scene, while the steps before it are being removed */
   const [opening, setOpening] = useState<string | null>(null);
   const [isClosing, setIsClosing] = useState(false);
+  /** What to show once true scale has gone from the history */
+  const afterTrueScale = useRef<
+    { designation: string } | { panel: HeaderPanelName } | null
+  >(null);
+  const leaveTrueScale = (next: NonNullable<typeof afterTrueScale.current>) => {
+    if (isLeaving.current) return;
+    afterTrueScale.current = next;
+    goBack(1);
+  };
+
+  const close = () => {
+    if (!current) return;
+    if (depth === 0) return showNothing();
+    setIsClosing(true);
+    afterTrueScale.current = null;
+    goBack(depth);
+  };
+
+  const toggle = (name: HeaderPanelName) => {
+    if (current?.name === name) return close();
+    if (name === "passes" && stepsToList) return goBack(stepsToList);
+    if (trueScaleOf) return leaveTrueScale({ panel: name });
+    // One panel replaces another, so Back closes either. Over an asteroid from
+    // the list, it returns to the list, as it would have from the asteroid. A
+    // link's step stays, or Back would leave the site
+    show(
+      { panel: name },
+      {
+        depth: depth || 1,
+        stepsToList:
+          stepsToList ||
+          (depth === 0 && current?.name === "passes" ? 1 : undefined),
+        replace: depth > 0,
+      }
+    );
+  };
+
   useEffect(() => {
     isLeaving.current = false;
+    const next = afterTrueScale.current;
+    afterTrueScale.current = null;
+    if (next && "panel" in next) {
+      // After Forward, the step below can have it already
+      if (current?.name !== next.panel) toggle(next.panel);
+      return;
+    }
+    if (next) {
+      // After Forward, the step below can have another asteroid, or none
+      if (!isOpenAlready(current, next.designation)) {
+        show(next, { depth, stepsToList, replace: true });
+      }
+      return;
+    }
     if (opening) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- The browser's history changed, and only its step tells us so
       if (depth > 0) setOpening(null);
       // A link's step has an asteroid too
       else if (current) showNothing();
@@ -90,53 +155,47 @@ export const usePanel = (hasWeek: boolean) => {
     // hidden until it's gone, or it would open for a moment and take the focus.
     // One that hasn't been shown yet still opens with the week
     if (current && depth === 0 && hasWeek) showNothing();
+    // Another step back was still on its way when it was closed
+    else if (current && depth > 0) goBack(depth);
     else setIsClosing(false);
     // Only when the step has changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const goBack = (steps: number) => {
-    // Going back takes a moment. A second Escape must not go back twice
-    if (isLeaving.current) return;
-    isLeaving.current = true;
-    void navigate(-steps);
-  };
-
-  const close = () => {
-    if (!current) return;
-    if (depth === 0) return showNothing();
-    setIsClosing(true);
-    goBack(depth);
-  };
-
-  const toggle = (name: HeaderPanelName) => {
-    if (current?.name === name) return close();
-    if (name === "passes" && isOverList) return goBack(1);
-    // One panel replaces another, so Back closes either. Over an asteroid from
-    // the list, it returns to the list, as it would have from the asteroid. A
-    // link's step stays, or Back would leave the site
-    show(
-      { panel: name },
-      {
-        depth: depth || 1,
-        isOverList: isOverList || (depth === 0 && current?.name === "passes"),
-        replace: depth > 0,
-      }
-    );
-  };
-
   /** Opens an asteroid from the list, or from the one before or after it */
-  const openAsteroid = (designation: string) =>
-    current?.name === "asteroid"
-      ? show({ designation }, { depth, isOverList, replace: true })
-      : show(
-          { designation },
-          {
-            depth: depth + 1,
-            isOverList: current?.name === "passes",
-            replace: false,
-          }
-        );
+  const openAsteroid = (designation: string) => {
+    if (trueScaleOf) {
+      // Always in the compressed view, and without a second step for it
+      leaveTrueScale({ designation });
+    } else if (current?.name === "asteroid") {
+      show({ designation }, { depth, stepsToList, replace: true });
+    } else {
+      show(
+        { designation },
+        {
+          depth: depth + 1,
+          stepsToList: current?.name === "passes" ? 1 : undefined,
+          replace: false,
+        }
+      );
+    }
+  };
+
+  /** Shows the open asteroid at true scale */
+  const openTrueScale = () => {
+    if (current?.name !== "asteroid" || trueScaleOf || isLeaving.current) return;
+    const state: StepState = {
+      depth: depth + 1,
+      stepsToList: stepsToList && stepsToList + 1,
+      trueScaleOf: key,
+    };
+    void navigate({ search }, { state });
+  };
+  const closeTrueScale = () => {
+    if (trueScaleOf && current?.name === "asteroid") {
+      leaveTrueScale({ designation: current.param });
+    }
+  };
 
   /**
    * Opens an asteroid from the scene, with nothing behind it, so Back always
@@ -152,8 +211,8 @@ export const usePanel = (hasWeek: boolean) => {
 
   /** Shows the list in place of an asteroid that isn't in the week */
   const replaceWithPasses = () =>
-    isOverList
-      ? goBack(1)
+    stepsToList
+      ? goBack(stepsToList)
       : show({ panel: "passes" }, { depth, replace: true });
 
   // Shown at once, so the panel doesn't close and open again
@@ -161,7 +220,13 @@ export const usePanel = (hasWeek: boolean) => {
     ? { name: "asteroid", param: toAsteroidParam(opening) }
     : current;
   const panel: OpenPanel | null =
-    content && !isClosing ? { ...content, step: key } : null;
+    content && !isClosing
+      ? {
+          ...content,
+          step: trueScaleOf ?? key,
+          isTrueScale: trueScaleOf !== undefined && !opening,
+        }
+      : null;
   return {
     panel,
     /** Whether an asteroid is open on the step that the visitor arrived on */
@@ -170,6 +235,8 @@ export const usePanel = (hasWeek: boolean) => {
     close,
     openAsteroid,
     openFromScene,
+    openTrueScale,
+    closeTrueScale,
     replaceWithPasses,
   };
 };
