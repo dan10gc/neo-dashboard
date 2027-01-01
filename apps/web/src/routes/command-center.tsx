@@ -57,6 +57,11 @@ export function CommandCenterRoute() {
   // On phones it opens as a bar each time
   const [isMinimized, setIsMinimized] = useState(true);
   if (!isTrueScale && !isMinimized) setIsMinimized(true);
+  const hasLostPath =
+    panel?.isTrueScale === true && week !== undefined && !isTrueScale;
+  useEffect(() => {
+    if (hasLostPath) closeTrueScale();
+  });
   const isBar = isTrueScale && !isWide && isMinimized;
   const covered = useCovered(isBar ? null : openPanel, isWide);
 
@@ -159,9 +164,8 @@ export function CommandCenterRoute() {
           onClose={close}
           onOpenAsteroid={openAsteroid}
           onGoToClosest={goToClosest}
-          onTrueScaleChange={(next) =>
-            next ? openTrueScale() : closeTrueScale()
-          }
+          onOpenTrueScale={openTrueScale}
+          onCloseTrueScale={closeTrueScale}
           onMinimizedChange={setIsMinimized}
           onReplaceWithPasses={replaceWithPasses}
           onReturnFocus={(closed) => {

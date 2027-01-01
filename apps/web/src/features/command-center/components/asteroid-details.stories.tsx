@@ -31,7 +31,8 @@ const meta = {
     timeline: timelineAt("2026-12-26T17:40:00Z"),
     onGoToClosest: fn(),
     isTrueScale: false,
-    onTrueScaleChange: fn(),
+    onOpenTrueScale: fn(),
+    onCloseTrueScale: fn(),
   },
   decorators: [
     (Story) => (
@@ -63,7 +64,7 @@ export const ClosestThisWeek: Story = {
     );
     await expect(args.onGoToClosest).toHaveBeenCalledOnce();
     await userEvent.click(canvas.getByRole("button", { name: "See true scale" }));
-    await expect(args.onTrueScaleChange).toHaveBeenCalledWith(true);
+    await expect(args.onOpenTrueScale).toHaveBeenCalledOnce();
   },
 };
 
@@ -74,7 +75,7 @@ export const TrueScale: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Back to compressed view" })
     );
-    await expect(args.onTrueScaleChange).toHaveBeenCalledWith(false);
+    await expect(args.onCloseTrueScale).toHaveBeenCalledOnce();
   },
 };
 

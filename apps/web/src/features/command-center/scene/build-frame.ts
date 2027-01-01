@@ -141,6 +141,10 @@ interface RingLook {
   labelOnPhones?: string;
 }
 const MOON_RING: RingLook = { lunarDistances: 1, label: "Moon's distance" };
+/** By itself, it has room for its label on phones too */
+const TRUE_SCALE_RINGS: RingLook[] = [
+  { ...MOON_RING, labelOnPhones: MOON_RING.label },
+];
 const RINGS: RingLook[] = [
   MOON_RING,
   { lunarDistances: 5, label: "5×" },
@@ -161,12 +165,16 @@ const EDGE = 1 / Math.sqrt(1 - 1 / VIEW_DISTANCE ** 2);
 const MARGIN = 20;
 /** Larger than life: at this scale Earth would be under a tenth of this */
 const EARTH_RADIUS = 0.062;
-/** In pixels, at every zoom. Small, as the Moon can be very close to Earth */
+/** In pixels, until it's zoomed in. Small, as the Moon can be very close to Earth */
 const TRUE_SCALE_EARTH_PX = 6;
 /** The smallest ring with a label. Under this it would look like Earth's */
 const LABELLED_RING_PX = 30;
 const MOON_PX = 4;
 const TRUE_SCALE_MOON_PX = 2.5;
+/** At least this much larger than life, or the scale note would be wrong */
+const MIN_ENLARGED = 2;
+const EARTH_KM = 6371;
+const MOON_KM = 1737;
 
 const MINUTE_MS = 60_000;
 /** In minutes */
@@ -290,9 +298,14 @@ export const buildFrame = (
       position[1] - focus[1],
       position[2] - focus[2],
     ]);
-    const scale = VIEW_DISTANCE / (VIEW_DISTANCE - depth);
-    const pixels = radius * camera.zoom * scale;
-    return { x: center.x + x * pixels, y: center.y - y * pixels, depth, scale };
+    const perspective = VIEW_DISTANCE / (VIEW_DISTANCE - depth);
+    const pixels = radius * camera.zoom * perspective;
+    return {
+      x: center.x + x * pixels,
+      y: center.y - y * pixels,
+      depth,
+      scale: perspective,
+    };
   };
   const projectAll = (positions: ScenePosition[]): ScreenPoint[] =>
     positions.map((position) => {
@@ -309,9 +322,14 @@ export const buildFrame = (
   ]);
   const sunLabel = { text: "Sun", x: sun.x, y: sun.y + SUN_LABEL_OFFSET };
   const earth = project([0, 0, 0]);
+  const enlarge = (radiusKm: number, minPixels: number) =>
+    Math.max(
+      minPixels,
+      scale(radiusKm / KM_PER_LD) * radius * camera.zoom * MIN_ENLARGED
+    );
   const earthRadius = mix(
     EARTH_RADIUS * radius * camera.zoom,
-    TRUE_SCALE_EARTH_PX,
+    enlarge(EARTH_KM, TRUE_SCALE_EARTH_PX),
     trueShare
   );
   const earthLabel =
@@ -365,7 +383,7 @@ export const buildFrame = (
     .map((marker) => squareAround(marker, BRACKET_REACH * marker.scale));
   const getRings = (avoid: Box[]) =>
     buildRings({
-      rings: isCompressed ? RINGS : [MOON_RING],
+      rings: isCompressed ? RINGS : TRUE_SCALE_RINGS,
       isLabelled: isMoonRingLabelled,
       scale,
       camera,
@@ -429,7 +447,11 @@ export const buildFrame = (
     },
     moon: {
       ...project(toScenePosition(positionAt(content.moon, minute), scale)),
-      radius: mix(MOON_PX, TRUE_SCALE_MOON_PX, trueShare),
+      radius: mix(
+        MOON_PX,
+        enlarge(MOON_KM, TRUE_SCALE_MOON_PX),
+        trueShare
+      ),
     },
     sun: { ...sun, label: sunLabel },
     markers: markers.map((marker) => ({
@@ -541,8 +563,7 @@ const buildRings = ({
   };
 
   return rings.map(({ lunarDistances, label, labelOnPhones }) => {
-    // One ring has room for its label everywhere
-    const text = isNarrow && rings.length > 1 ? labelOnPhones : label;
+    const text = isNarrow ? labelOnPhones : label;
     return {
       lunarDistances,
       points: Array.from({ length: RING_POINTS + 1 }, (_, i) =>

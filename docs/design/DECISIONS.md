@@ -264,7 +264,7 @@ Where this section and anything above disagree, this section wins. The full layo
 - The closest asteroid has white corner brackets, and the selected one a white circle, a thicker path and a label. Their labels are white, and those of other PHAs amber.
 - Uncertain paths and their markers are fainter. Passes over 40 LD are smaller and dimmer, and have a path only when selected. This never applies to PHAs or the closest.
 - A selected asteroid is turned to the near side, a little beside Earth so its distance can be seen. The scene doesn't zoom by itself, except to and from true scale. It centers itself beside any open drawer, and above an asteroid's sheet.
-- **True scale** shows one asteroid with Earth, the Moon and the Moon's ring. Everything fits beside an open panel at first, and zooming in brings the asteroid to the middle. The path straightens on the way in and bends on the way back. Earth and the Moon keep a small size at every zoom. Earth has a label, and the Moon's ring has one once it's clear of Earth. An uncertain path also has its note in the scene.
+- **True scale** shows one asteroid with Earth, the Moon and the Moon's ring. Everything fits beside an open panel at first, and zooming in brings the asteroid to the middle. The path straightens on the way in and bends on the way back. Earth and the Moon start small, and grow with the zoom once they would be under twice their real size. Earth has a label, and the Moon's ring has one once it's clear of Earth. An uncertain path also has its note in the scene.
 - "See true scale" is the first button in the details, and becomes "Back to compressed view". On phones the sheet shrinks to a bar in the alert bar's place, with "Details" and "Compressed view". From there the details open at half height, and "Minimize" or a pull down shrinks them again.
 - The Sun marker is at the edge of the scene. It shows a direction, not a distance.
 - The rotation button has a rotation icon, outlined while the scene turns. Play and Pause icons belong to the timeline.
@@ -277,7 +277,7 @@ Where this section and anything above disagree, this section wins. The full layo
 - Each pass has a mark at its closest time: a faint teal-grey tick, a taller amber one for PHAs, a white outline for the closest, and a white circle for the selected one. The closest and the selected keep their own color inside, as in ADR-0002. A small triangle marks Now. They are behind the handle and can't be tapped.
 - The button has an icon and a word, and keeps its width between "Play", "Pause" and "Replay".
 - An asteroid's details have the distance at the time shown, on its own line under speed and size, labelled with that time. It changes as often as the clock.
-- "Go to closest approach" is beside "Share". It stops Play, moves the time there at once and turns the scene to the asteroid. On phones, a full-height sheet shrinks to half, so the scene is in view. An asteroid with no path has none of these.
+- "Go to closest approach" is beside "Share". It stops Play, moves the time there at once and turns the scene to the asteroid. On phones, a full-height sheet shrinks to half, so the scene is in view. An asteroid with no path has neither this button nor "See true scale".
 
 **Alert card (section 5)**
 - The visual design is unchanged. Its size follows its own width, not the window's, because it is 348px wide on desktop.

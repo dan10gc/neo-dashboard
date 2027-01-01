@@ -49,7 +49,8 @@ interface CommandCenterPanelProps {
   onClose: () => void;
   onOpenAsteroid: (designation: string) => void;
   onGoToClosest: (pass: Pass) => void;
-  onTrueScaleChange: (isTrueScale: boolean) => void;
+  onOpenTrueScale: () => void;
+  onCloseTrueScale: () => void;
   onMinimizedChange: (isMinimized: boolean) => void;
   /** From the message that an asteroid isn't in the week */
   onReplaceWithPasses: () => void;
@@ -69,7 +70,8 @@ export function CommandCenterPanel({
   onClose,
   onOpenAsteroid,
   onGoToClosest,
-  onTrueScaleChange,
+  onOpenTrueScale,
+  onCloseTrueScale,
   onMinimizedChange,
   onReplaceWithPasses,
   onReturnFocus,
@@ -171,7 +173,8 @@ export function CommandCenterPanel({
               onGoToClosest(pass);
             }}
             isTrueScale={showsTrueScale}
-            onTrueScaleChange={onTrueScaleChange}
+            onOpenTrueScale={onOpenTrueScale}
+            onCloseTrueScale={onCloseTrueScale}
           />
         )}
         {missingDesignation && (
@@ -192,7 +195,7 @@ export function CommandCenterPanel({
           ref={barRef}
           name={pass.fullName}
           onOpenDetails={() => onMinimizedChange(false)}
-          onClose={() => onTrueScaleChange(false)}
+          onClose={onCloseTrueScale}
         />
       )}
       {panelElement}

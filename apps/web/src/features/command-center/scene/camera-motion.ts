@@ -13,6 +13,7 @@ import {
 } from "./camera";
 import { faceAsteroid } from "./face-asteroid";
 import { type Glide, glideAt } from "./glide";
+import type { TrueScaleView } from "./pick-scene";
 
 /** Once around in 3 minutes */
 const RADIANS_PER_MS = 0.000035;
@@ -92,6 +93,8 @@ export const createCameraMotion = () => {
       setRotating(false);
     },
     zoomBy: (factor: number) => {
+      // Until it's back from true scale, it can be closer than it may zoom
+      if (scaling && !nextTrueScale) return;
       zooming = null;
       camera = zoom(camera, factor, getZoomRange());
       changed();
@@ -193,16 +196,18 @@ export const createCameraMotion = () => {
         trueScale = null;
       }
 
+      const view: TrueScaleView | null =
+        scaled && trueScale !== null
+          ? { designation: trueScale, share: scaled.values[0] }
+          : null;
+
       const centered = glideAt(centering, now);
       const [left, right, bottom] = centered.values;
       return {
         camera,
         covered: { left, right, bottom },
         /** `null` in the compressed view. `share` is 1 once it has arrived */
-        trueScale:
-          scaled && trueScale !== null
-            ? { designation: trueScale, share: scaled.values[0] }
-            : null,
+        trueScale: view,
         isMoving:
           canRotate ||
           turning !== null ||

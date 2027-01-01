@@ -196,6 +196,67 @@ describe("True scale", () => {
       await findPanel("All passes");
     });
 
+    it("returns to the same asteroid after Forward", async () => {
+      // Closing has emptied the step below
+      const first = renderApp("/?asteroid=2026-YP");
+      await findDetails("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      await press("Close");
+      await expectNoPanel();
+      await first.goForward();
+      await expectTrueScale();
+      await press(BACK);
+      await expectCompressed();
+      await findDetails("2026 YP");
+      expect(first.address()).toBe("/?asteroid=2026-YP");
+      first.unmount();
+
+      // The step below has the next asteroid
+      const { goForward } = renderApp("/?asteroid=2026-YP");
+      await findDetails("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      await press("Next asteroid");
+      await findDetails("2026 YD");
+      await goForward();
+      await findDetails("2026 YP");
+      await expectTrueScale();
+      await press(BACK);
+      await expectCompressed();
+      await findDetails("2026 YP");
+    });
+
+    it("gives way to About, which Back closes", async () => {
+      const { goBack } = renderApp();
+      await openAsteroid("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      await press("About");
+      await findPanel("About");
+      await expectCompressed();
+      // As from the details in the compressed view
+      await goBack();
+      await findPanel("All passes");
+      await goBack();
+      await expectNoPanel();
+    });
+
+    it("closes when Close comes right after another step back", async () => {
+      const { address } = renderApp();
+      const panel = await openAsteroid("2026 YP");
+      await press(SEE);
+      await expectTrueScale();
+      act(() => {
+        button(panel, BACK).click();
+        button(panel, "Close").click();
+      });
+      await expectNoPanel();
+      await waitFor(() => expect(address()).toBe("/"));
+      await expectCompressed();
+      await expectNoPanel();
+    });
+
     it("leaves no step behind when a link's asteroid is closed", async () => {
       const { address } = renderApp("/?asteroid=2026-YP");
       await findDetails("2026 YP");
@@ -348,7 +409,8 @@ describe("True scale", () => {
     });
 
     it("ends when new data has no path for it", async () => {
-      renderApp("/?asteroid=2026-YP");
+      const { goBack } = renderApp();
+      await openAsteroid("2026 YP");
       await open();
       worker.use(closeApproaches(weekWithoutPaths("2026 YP")));
       // The page looks for new data again when someone returns to it
@@ -359,6 +421,10 @@ describe("True scale", () => {
 
       await waitFor(() => expect(queryBar()).toBeNull());
       await waitFor(() => expect(names()).toHaveLength(33));
+      await findDetails("2026 YP");
+      // Nothing is left of it in the history
+      await goBack();
+      await findPanel("All passes");
     });
 
     it("fits the narrowest phones", async () => {

@@ -140,15 +140,20 @@ describe("true scale", () => {
     expect(distances.at(-1)!.earth).toBeGreaterThan(SIZE.width);
   });
 
-  it("keeps the sizes of Earth and the Moon at every zoom", () => {
-    const far = frameOf(scene);
-    const near = frameOf(scene, { ...ABOVE, zoom: 20 });
+  it("always draws Earth and the Moon larger than life", () => {
+    const near = traceTrueScale(content, "2026 YP")!;
+    for (const zoom of [1, 5, 10, 40]) {
+      const camera = { ...ABOVE, zoom };
+      const { earth, moon, rings } = frameOf(near, camera);
+      const { x, y } = rings[0].points[0];
+      // Measured against the ring, which is 384,400 km from Earth
+      const ring = Math.hypot(x - earth.x, y - earth.y);
 
-    expect(near.earth.radius).toBe(far.earth.radius);
-    expect(near.moon.radius).toBe(far.moon.radius);
-    expect(far.earth.radius).toBeLessThan(
-      frameOf(traceScene(week)).earth.radius
-    );
+      expect(earth.radius / ring).toBeGreaterThan((6371 / LD) * 1.5);
+      expect(moon.radius / ring).toBeGreaterThan((1737 / LD) * 1.5);
+    }
+    // Small enough at first to tell the Moon from Earth
+    expect(frameOf(near).earth.radius).toBe(6);
   });
 
   it("changes from the compressed scale without a jump", () => {

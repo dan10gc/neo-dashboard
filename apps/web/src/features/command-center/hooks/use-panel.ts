@@ -80,39 +80,6 @@ export const usePanel = (hasWeek: boolean) => {
     show({ designation }, { depth: 1, replace: false });
 
   const isLeaving = useRef(false);
-  /** An asteroid from the scene, while the steps before it are being removed */
-  const [opening, setOpening] = useState<string | null>(null);
-  const [isClosing, setIsClosing] = useState(false);
-  /** An asteroid to show in place of the one below true scale */
-  const replacement = useRef<string | null>(null);
-  useEffect(() => {
-    isLeaving.current = false;
-    if (replacement.current) {
-      const designation = replacement.current;
-      replacement.current = null;
-      if (current?.name === "asteroid") {
-        show({ designation }, { depth, stepsToList, replace: true });
-      }
-      return;
-    }
-    if (opening) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- The browser's history changed, and only its step tells us so
-      if (depth > 0) setOpening(null);
-      // A link's step has an asteroid too
-      else if (current) showNothing();
-      else pushFromScene(opening);
-      return;
-    }
-    if (!isClosing) return;
-    // The first step can have a panel too, when it came from a link. It stays
-    // hidden until it's gone, or it would open for a moment and take the focus.
-    // One that hasn't been shown yet still opens with the week
-    if (current && depth === 0 && hasWeek) showNothing();
-    else setIsClosing(false);
-    // Only when the step has changed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
   const goBack = (steps: number) => {
     // Going back takes a moment. A second Escape must not go back twice
     if (isLeaving.current) return;
@@ -120,16 +87,31 @@ export const usePanel = (hasWeek: boolean) => {
     void navigate(-steps);
   };
 
+  /** An asteroid from the scene, while the steps before it are being removed */
+  const [opening, setOpening] = useState<string | null>(null);
+  const [isClosing, setIsClosing] = useState(false);
+  /** What to show once true scale has gone from the history */
+  const afterTrueScale = useRef<
+    { designation: string } | { panel: HeaderPanelName } | null
+  >(null);
+  const leaveTrueScale = (next: NonNullable<typeof afterTrueScale.current>) => {
+    if (isLeaving.current) return;
+    afterTrueScale.current = next;
+    goBack(1);
+  };
+
   const close = () => {
     if (!current) return;
     if (depth === 0) return showNothing();
     setIsClosing(true);
+    afterTrueScale.current = null;
     goBack(depth);
   };
 
   const toggle = (name: HeaderPanelName) => {
     if (current?.name === name) return close();
     if (name === "passes" && stepsToList) return goBack(stepsToList);
+    if (trueScaleOf) return leaveTrueScale({ panel: name });
     // One panel replaces another, so Back closes either. Over an asteroid from
     // the list, it returns to the list, as it would have from the asteroid. A
     // link's step stays, or Back would leave the site
@@ -145,12 +127,42 @@ export const usePanel = (hasWeek: boolean) => {
     );
   };
 
+  useEffect(() => {
+    isLeaving.current = false;
+    const next = afterTrueScale.current;
+    afterTrueScale.current = null;
+    if (next && "panel" in next) return toggle(next.panel);
+    if (next) {
+      // After Forward, the step below can have another asteroid, or none
+      if (!isOpenAlready(current, next.designation)) {
+        show(next, { depth, stepsToList, replace: true });
+      }
+      return;
+    }
+    if (opening) {
+      if (depth > 0) setOpening(null);
+      // A link's step has an asteroid too
+      else if (current) showNothing();
+      else pushFromScene(opening);
+      return;
+    }
+    if (!isClosing) return;
+    // The first step can have a panel too, when it came from a link. It stays
+    // hidden until it's gone, or it would open for a moment and take the focus.
+    // One that hasn't been shown yet still opens with the week
+    if (current && depth === 0 && hasWeek) showNothing();
+    // Another step back was still on its way when it was closed
+    else if (current && depth > 0) goBack(depth);
+    else setIsClosing(false);
+    // Only when the step has changed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
   /** Opens an asteroid from the list, or from the one before or after it */
   const openAsteroid = (designation: string) => {
     if (trueScaleOf) {
       // Always in the compressed view, and without a second step for it
-      replacement.current = designation;
-      goBack(1);
+      leaveTrueScale({ designation });
     } else if (current?.name === "asteroid") {
       show({ designation }, { depth, stepsToList, replace: true });
     } else {
@@ -176,7 +188,9 @@ export const usePanel = (hasWeek: boolean) => {
     void navigate({ search }, { state });
   };
   const closeTrueScale = () => {
-    if (trueScaleOf) goBack(1);
+    if (trueScaleOf && current?.name === "asteroid") {
+      leaveTrueScale({ designation: current.param });
+    }
   };
 
   /**

@@ -42,7 +42,8 @@ interface AsteroidDetailsProps {
   /** Moves the time shown to the pass, and turns the scene to the asteroid */
   onGoToClosest: () => void;
   isTrueScale: boolean;
-  onTrueScaleChange: (isTrueScale: boolean) => void;
+  onOpenTrueScale: () => void;
+  onCloseTrueScale: () => void;
 }
 
 /** Every fact about one asteroid's pass, as text */
@@ -53,7 +54,8 @@ export function AsteroidDetails({
   timeline,
   onGoToClosest,
   isTrueScale,
-  onTrueScaleChange,
+  onOpenTrueScale,
+  onCloseTrueScale,
 }: AsteroidDetailsProps) {
   const { unitSystem } = useUnitSystem();
   const path = useMemo(() => describePath(week, pass), [week, pass]);
@@ -99,7 +101,7 @@ export function AsteroidDetails({
             <Button
               variant="outline"
               className="h-11"
-              onClick={() => onTrueScaleChange(!isTrueScale)}
+              onClick={isTrueScale ? onCloseTrueScale : onOpenTrueScale}
             >
               <Ruler aria-hidden />
               {isTrueScale ? "Back to compressed view" : "See true scale"}

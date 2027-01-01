@@ -15,10 +15,10 @@ import {
   type Size,
   type TracedScene,
   buildFrame,
-  traceTrueScale,
 } from "./build-frame";
 import type { CameraMotion } from "./camera-motion";
 import { LABEL_FONT, drawFrame } from "./draw-frame";
+import { createScenePicker } from "./pick-scene";
 
 /** More is slower, and hard to see */
 const MAX_PIXEL_RATIO = 2;
@@ -106,38 +106,11 @@ export const useSceneCanvas = (
   const shown = useRef({ scene, selected, coveredInWindow });
   const request = useRef<number | null>(null);
   const lastFrame = useRef<Frame | null>(null);
-  /** The last one that has arrived at true scale. It's slow to trace */
-  const arrived = useRef<{ designation: string; scene: TracedScene } | null>(
-    null
-  );
+  const [pickScene] = useState(createScenePicker);
 
   // React's error boundaries don't see errors outside a render
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   if (failure) throw failure.error;
-
-  /** The compressed scene, or one asteroid on the way to true scale or there */
-  const pickScene = useCallback(
-    (trueScale: { designation: string; share: number } | null) => {
-      const { scene } = shown.current;
-      if (!trueScale) return scene;
-      const { designation, share } = trueScale;
-      const last = arrived.current;
-      if (
-        share === 1 &&
-        last?.designation === designation &&
-        last.scene.content === scene.content
-      ) {
-        return last.scene;
-      }
-      const traced = traceTrueScale(scene.content, designation, share);
-      if (traced && share === 1) {
-        arrived.current = { designation, scene: traced };
-      }
-      // New data can take its path away
-      return traced ?? scene;
-    },
-    []
-  );
 
   const drawNow = useCallback(() => {
     const canvas = canvasRef.current;
@@ -163,7 +136,7 @@ export const useSceneCanvas = (
           covered: addPanel(canvas, controls, shown.current.coveredInWindow),
         },
       });
-      const frame = buildFrame(pickScene(trueScale), minute, camera, size, {
+      const frame = buildFrame(pickScene(scene, trueScale), minute, camera, size, {
         // On the way back from true scale, the details can have closed already
         selected: trueScale?.designation ?? selected,
         controls,
