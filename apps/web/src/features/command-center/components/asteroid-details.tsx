@@ -1,10 +1,13 @@
 import type { CloseApproaches, Pass } from "@neo-monitor/api-contract";
-import { type ReactNode, useMemo } from "react";
+import { Crosshair } from "lucide-react";
+import { type ReactNode, useMemo, useSyncExternalStore } from "react";
 
+import { Button } from "@/components/ui/button";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { DATE_WITH_WEEKDAY, formatUtcDate, formatUtcMinute } from "@/lib/dates";
 import {
   type DayDistance,
+  describeDistanceAt,
   describeDistanceUncertainty,
   describePath,
   describeTimeUncertainty,
@@ -21,6 +24,10 @@ import {
   formatSpeed,
 } from "@/lib/units";
 
+import type { ShownClock } from "../timeline/create-timeline";
+import { describeTime } from "../timeline/describe-time";
+import { getTrackingWindow } from "../timeline/tracking-window";
+
 import { ClosestBadge, KindBadge } from "./pass-badges";
 import { ShareButton } from "./share-button";
 import { WeekCurve } from "./week-curve";
@@ -30,6 +37,10 @@ interface AsteroidDetailsProps {
   pass: Pass;
   /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
   earlierDates?: string;
+  /** Keep the same object. The distance follows its time */
+  timeline: ShownClock;
+  /** Moves the time shown to the pass, and turns the scene to the asteroid */
+  onGoToClosest: () => void;
 }
 
 /** Every fact about one asteroid's pass, as text */
@@ -37,6 +48,8 @@ export function AsteroidDetails({
   week,
   pass,
   earlierDates,
+  timeline,
+  onGoToClosest,
 }: AsteroidDetailsProps) {
   const { unitSystem } = useUnitSystem();
   const path = useMemo(() => describePath(week, pass), [week, pass]);
@@ -76,13 +89,22 @@ export function AsteroidDetails({
         </Fact>
       </dl>
 
-      <ShareButton key={pass.designation} pass={pass} />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {path && (
+          <Button variant="outline" className="h-11" onClick={onGoToClosest}>
+            <Crosshair aria-hidden />
+            Go to closest approach
+          </Button>
+        )}
+        <ShareButton key={pass.designation} pass={pass} />
+      </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
         <Fact label="Speed">
           {formatSpeed(pass.speedKmPerSecond, unitSystem)}
         </Fact>
         <SizeFact size={pass.size} unitSystem={unitSystem} />
+        <DistanceFact week={week} pass={pass} timeline={timeline} />
       </dl>
 
       {path ? (
@@ -134,15 +156,39 @@ export function AsteroidDetails({
   );
 }
 
+/** By itself, so only this renders each time the clock changes */
+function DistanceFact({
+  week,
+  pass,
+  timeline,
+}: Pick<AsteroidDetailsProps, "week" | "pass" | "timeline">) {
+  const { time } = useSyncExternalStore(timeline.subscribe, timeline.getView);
+  const distance = describeDistanceAt(week, pass, time);
+  if (!distance) return null;
+
+  const { end } = getTrackingWindow(week);
+  return (
+    <Fact
+      label={`Distance at ${describeTime(time, end)}`}
+      notes={[formatAu(distance.distanceAu)]}
+      // On one line, so nothing below it moves during Play
+      className="col-span-2"
+    >
+      {formatLd(distance.lunarDistances)}
+    </Fact>
+  );
+}
+
 interface FactProps {
   label: string;
   notes?: string[];
+  className?: string;
   children: ReactNode;
 }
 
-function Fact({ label, notes = [], children }: FactProps) {
+function Fact({ label, notes = [], className, children }: FactProps) {
   return (
-    <div>
+    <div className={className}>
       <dt className="eyebrow">{label}</dt>{" "}
       <dd className="mt-1 font-mono text-foreground">
         {children}{" "}

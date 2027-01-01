@@ -252,8 +252,9 @@ describe("Command center scene", () => {
             x: x + distance * Math.cos(angle),
             y: y + distance * Math.sin(angle),
           };
+          // Over the 24px of a tap, as a click moves to a whole pixel
           const near = lastFrame().markers.filter(
-            (m) => Math.hypot(m.x - place.x, m.y - place.y) < 25
+            (m) => Math.hypot(m.x - place.x, m.y - place.y) < 27
           );
           if (near.length === 1) return place;
         }
@@ -515,6 +516,8 @@ describe("Command center scene", () => {
       renderApp();
       const scene = await findPausedScene();
       await tapAt(scene, placeOf("2026 VX3"));
+      // Dragged before the turn starts, it would only turn afterwards
+      await waitFor(() => expect(selected()).toEqual(["2026 VX3"]));
       const at = { pointerId: 9, button: 0, clientY: 300 };
       fireEvent.pointerDown(scene, { ...at, clientX: 500 });
       fireEvent.pointerMove(scene, { ...at, clientX: 520 });

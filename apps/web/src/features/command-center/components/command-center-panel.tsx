@@ -1,4 +1,4 @@
-import type { CloseApproaches } from "@neo-monitor/api-contract";
+import type { CloseApproaches, Pass } from "@neo-monitor/api-contract";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { lazy, useRef, useState } from "react";
 
@@ -6,6 +6,7 @@ import { LazySection } from "@/components/lazy-section";
 
 import { canShow, findOpenAsteroid } from "../find-open-asteroid";
 import type { OpenPanel, PanelName } from "../hooks/use-panel";
+import type { ShownClock } from "../timeline/create-timeline";
 
 import type { ListPlace } from "./all-passes";
 import { Panel, PanelBarButton } from "./panel";
@@ -38,8 +39,11 @@ interface CommandCenterPanelProps {
   /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
   earlierDates?: string;
   isWide: boolean;
+  /** Keep the same object. The details read the time shown from it */
+  timeline: ShownClock;
   onClose: () => void;
   onOpenAsteroid: (designation: string) => void;
+  onGoToClosest: (pass: Pass) => void;
   /** From the message that an asteroid isn't in the week */
   onReplaceWithPasses: () => void;
   onReturnFocus: (closed: PanelName) => void;
@@ -52,8 +56,10 @@ export function CommandCenterPanel({
   dataAge,
   earlierDates,
   isWide,
+  timeline,
   onClose,
   onOpenAsteroid,
+  onGoToClosest,
   onReplaceWithPasses,
   onReturnFocus,
 }: CommandCenterPanelProps) {
@@ -66,6 +72,7 @@ export function CommandCenterPanel({
   if (open && open.step !== shown.step) setShown(open);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [shrinkRequest, setShrinkRequest] = useState(0);
   const [leftList, setLeftList] = useState<ListPlace & { step: string }>();
 
   const { pass, missingDesignation } = findOpenAsteroid(shown, week);
@@ -96,6 +103,7 @@ export function CommandCenterPanel({
       title={PANELS[shown.name].title}
       subject={pass?.fullName ?? missingDesignation}
       opensAtHalfHeight={shown.name === "asteroid"}
+      shrinkRequest={shrinkRequest}
       actions={
         pass && (
           <>
@@ -127,7 +135,17 @@ export function CommandCenterPanel({
           />
         )}
         {week && pass && (
-          <AsteroidDetails week={week} pass={pass} earlierDates={earlierDates} />
+          <AsteroidDetails
+            week={week}
+            pass={pass}
+            earlierDates={earlierDates}
+            timeline={timeline}
+            onGoToClosest={() => {
+              // So the scene is in view
+              setShrinkRequest((request) => request + 1);
+              onGoToClosest(pass);
+            }}
+          />
         )}
         {missingDesignation && (
           <AsteroidNotInWeek

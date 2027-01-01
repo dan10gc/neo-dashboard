@@ -14,7 +14,10 @@ const copy = async (text: string) => {
   }
 };
 
-/** Opens the device's share menu, or copies the link where there is none */
+/**
+ * Opens the device's share menu, or copies the link where there is none. Its
+ * message wraps by itself in a row, so the button never moves.
+ */
 export function ShareButton({
   pass,
 }: {
@@ -39,7 +42,7 @@ export function ShareButton({
   };
 
   return (
-    <div className="flex items-center gap-3">
+    <>
       <Button variant="outline" className="h-11" onClick={() => void share()}>
         <Share2 aria-hidden />
         Share
@@ -48,6 +51,6 @@ export function ShareButton({
       <span role="status" className="text-sm text-muted-foreground">
         {message}
       </span>
-    </div>
+    </>
   );
 }

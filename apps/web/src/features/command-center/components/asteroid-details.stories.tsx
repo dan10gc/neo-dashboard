@@ -1,10 +1,21 @@
 import type { Pass } from "@neo-monitor/api-contract";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
 
 import { UnitSystemContext } from "@/hooks/useUnitSystem";
 import { savedPass, savedWeek } from "@/test/fixtures/saved-week";
 
+import { createTimeline } from "../timeline/create-timeline";
+import { getTrackingWindow } from "../timeline/tracking-window";
+
 import { AsteroidDetails } from "./asteroid-details";
+
+/** A timeline at a time of the saved week */
+const timelineAt = (time: string) => {
+  const timeline = createTimeline();
+  timeline.update(getTrackingWindow(savedWeek), Date.parse(time));
+  return timeline;
+};
 
 /** The week's closest pass, with changes that the saved week doesn't have */
 const closestWith = (changes: Partial<Pass>): Pass => ({
@@ -15,7 +26,11 @@ const closestWith = (changes: Partial<Pass>): Pass => ({
 const meta = {
   component: AsteroidDetails,
   tags: ["autodocs"],
-  args: { week: savedWeek },
+  args: {
+    week: savedWeek,
+    timeline: timelineAt("2026-12-26T17:40:00Z"),
+    onGoToClosest: fn(),
+  },
   decorators: [
     (Story) => (
       <div className="max-w-110 bg-card px-6 pb-8">
@@ -40,6 +55,28 @@ export const ClosestThisWeek: Story = {
   args: {
     pass: savedPass("2026 YP"),
   },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Go to closest approach" })
+    );
+    await expect(args.onGoToClosest).toHaveBeenCalledOnce();
+  },
+};
+
+/** The distance at the time shown is then the miss distance */
+export const AtClosestApproach: Story = {
+  args: {
+    pass: savedPass("2026 YP"),
+    timeline: timelineAt(savedPass("2026 YP").closestAt),
+  },
+};
+
+/** The last moment of the week is 24:00, as on the timeline */
+export const AtTheEndOfTheWeek: Story = {
+  args: {
+    pass: savedPass("2026 YP"),
+    timeline: timelineAt("2027-01-02T00:00:00Z"),
+  },
 };
 
 export const PotentiallyHazardous: Story = { args: { pass: savedPass("5693") } };
@@ -60,6 +97,7 @@ export const UncertainPathWithoutValue: Story = {
   },
 };
 
+/** Without a path there is no distance at the time shown, and no button to go there */
 export const NoPath: Story = {
   args: { pass: closestWith({ path: null, brightestMagnitude: null }) },
 };

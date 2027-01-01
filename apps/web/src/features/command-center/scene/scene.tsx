@@ -30,6 +30,8 @@ export interface SceneProps {
   shownTime: ShownTime;
   /** The designation of the open asteroid. The scene turns to it */
   selected: string | null;
+  /** A new number turns the scene to the open asteroid again */
+  turnRequest?: number;
   /** From the window's edges. Keep the same object until it changes */
   covered?: Covered;
   onSelect: (designation: string) => void;
@@ -45,6 +47,7 @@ export function Scene({
   content,
   shownTime,
   selected,
+  turnRequest = 0,
   covered = NOT_COVERED,
   onSelect,
 }: SceneProps) {
@@ -77,7 +80,7 @@ export function Scene({
     { canvasRef, sideRef, bottomRef },
     traced,
     motion,
-    { shownTime, selected, coveredInWindow: covered }
+    { shownTime, selected, turnRequest, coveredInWindow: covered }
   );
   useSceneGestures(canvasRef, motion, {
     onTap: (point) => {

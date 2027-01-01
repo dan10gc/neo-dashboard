@@ -290,6 +290,147 @@ describe("Command center timeline", () => {
     ]);
   });
 
+  describe("the open asteroid", () => {
+    const CLOSEST = "Go to closest approach";
+    const distance = (panel: HTMLElement) =>
+      within(panel).getByText(/^Distance at/).parentElement!.textContent;
+    /** It can be on either side of Earth, whichever is the shorter turn */
+    const besideEarth = (designation: string) => {
+      const { earth, markers } = lastFrame();
+      const { x, y } = markers.find((m) => m.designation === designation)!;
+      return { across: Math.abs(x - earth.x), down: y - earth.y };
+    };
+    /** Waits until the camera has stopped */
+    const findStillScene = async () => {
+      let drawn = -1;
+      await waitFor(
+        async () => {
+          const before = drawn;
+          drawn = vi.mocked(drawFrame).mock.calls.length;
+          await wait(150);
+          expect(before).toBe(drawn);
+        },
+        { timeout: 5000 }
+      );
+    };
+
+    it("has its distance at the time shown, which changes with the clock", async () => {
+      renderApp();
+      const panel = await openAsteroid("2026 XO9");
+      expect(distance(panel)).toContain("Distance at Dec 26, 17:40 UTC");
+
+      await dragTo(24);
+      const before = distance(panel);
+      expect(before).toMatch(/^Distance at Dec 27, 00:00 UTC \d+\.\d LD 0\.\d{4} AU/);
+
+      const labels = new Set<string>();
+      const observer = new MutationObserver(() => labels.add(distance(panel)));
+      observer.observe(panel, {
+        characterData: true,
+        childList: true,
+        subtree: true,
+      });
+      await press("Play");
+      await waitFor(() => expect(clockHours()).toBeGreaterThanOrEqual(30));
+      await press("Pause");
+      observer.disconnect();
+
+      expect(labels.size).toBeGreaterThan(3);
+      expect([...labels].filter((text) => !/, \d\d:00 UTC/.test(text))).toEqual([]);
+      expect(distance(panel)).toContain(`Distance at ${clock()}`);
+      expect(distance(panel)).not.toBe(before);
+      expect(within(panel).getByText(/^Distance at/).closest("[aria-live]")).toBeNull();
+    });
+
+    it("goes to its closest approach, which stops Play and is announced once", async () => {
+      renderApp();
+      await findPausedScene();
+      const panel = await openAsteroid("2026 YP");
+      const announced = recordAnnouncements();
+      await press("Play");
+      await press(CLOSEST);
+
+      expect(clock()).toBe("Dec 27, 10:04 UTC");
+      expect(button("Play")).toBeVisible();
+      expect(distance(panel)).toMatch(
+        /^Distance at Dec 27, 10:04 UTC 1\.4 LD 0\.0036 AU/
+      );
+      await wait(300);
+      expect(clock()).toBe("Dec 27, 10:04 UTC");
+      expect(announced).toEqual(["Dec 27, 10:04 UTC"]);
+      expect(button(CLOSEST)).toHaveFocus();
+
+      // Again after moving away
+      await dragTo(100);
+      await press(CLOSEST);
+      expect(announced).toEqual(["Dec 27, 10:04 UTC", "Dec 27, 10:04 UTC"]);
+    });
+
+    it("is turned to again at its closest approach", async () => {
+      renderApp();
+      await findPausedScene();
+      await openAsteroid("2026 YP");
+      await press(CLOSEST);
+      await findStillScene();
+      const { across, down } = besideEarth("2026 YP");
+
+      for (let i = 0; i < 4; i++) await press("Turn left");
+      await press("Start rotation");
+      await wait(600);
+      expect(besideEarth("2026 YP").across).not.toBeCloseTo(across, 0);
+
+      await press(CLOSEST);
+      expect(button("Start rotation")).toBeVisible();
+      await findStillScene();
+      expect(besideEarth("2026 YP").across).toBeCloseTo(across, 0);
+      expect(besideEarth("2026 YP").down).toBeCloseTo(down, 0);
+    });
+
+    it("goes there from a full-height sheet, which shrinks to half", async () => {
+      await page.viewport(...MOBILE);
+      renderApp();
+      await findPausedScene();
+      const panel = await openAsteroid("2026 YP");
+      // Before the sheet hides the rest of the page from screen readers
+      const region = screen
+        .getByTestId("timeline-clock")
+        .closest("[role=group]")!
+        .querySelector("[role=status]")!;
+      await press("Expand");
+      const height = () => box(panel).height;
+      await waitFor(() => expect(height()).toBeCloseTo(MOBILE[1] - 24, 0));
+
+      await press(CLOSEST);
+
+      await waitFor(() => expect(height()).toBeCloseTo(MOBILE[1] / 2, 0));
+      expect(distance(panel)).toContain("Distance at Dec 27, 10:04 UTC 1.4 LD");
+      expect(region).toHaveTextContent("Dec 27, 10:04 UTC");
+      // The sheet hides what's outside it, except for this
+      expect(region.closest("[aria-hidden=true]")).toBeNull();
+      expect(
+        screen.getByTestId("timeline-clock").closest("[aria-hidden=true]")
+      ).not.toBeNull();
+
+      await press("Expand");
+      await waitFor(() => expect(height()).toBeCloseTo(MOBILE[1] - 24, 0));
+    });
+
+    it.each([MOBILE, [320, 640] as const])(
+      "fits its buttons on phones, at %s px wide",
+      async (...viewport) => {
+        await page.viewport(...viewport);
+        renderApp();
+        const panel = await openAsteroid("2026 YP");
+        for (const name of [CLOSEST, "Share"]) {
+          expect(box(button(name)).right).toBeLessThanOrEqual(viewport[0] - 16);
+          expect(box(button(name)).height).toBeGreaterThanOrEqual(44);
+        }
+        expect(panel.scrollWidth).toBe(viewport[0]);
+        expect(findLowContrastText()).toEqual([]);
+      }
+    );
+  });
+
   describe("when a new week arrives", () => {
     const nextWeek = {
       ...savedWeek,

@@ -274,6 +274,8 @@ Where this section and anything above disagree, this section wins. The full layo
 - The clock says "Now" only while it follows the real clock. Under 1100px, "Now" is on its own line, without the dot. The end of the week is the last day's 24:00.
 - Each pass has a mark at its closest time: a faint teal-grey tick, a taller amber one for PHAs, a white outline for the closest, and a white circle for the selected one. The closest and the selected keep their own color inside, as in ADR-0002. A small triangle marks Now. They are behind the handle and can't be tapped.
 - The button has an icon and a word, and keeps its width between "Play", "Pause" and "Replay".
+- An asteroid's details have the distance at the time shown, on its own line under speed and size, labelled with that time. It changes as often as the clock.
+- "Go to closest approach" is beside "Share". It stops Play, moves the time there at once and turns the scene to the asteroid. On phones, a full-height sheet shrinks to half, so the scene is in view. An asteroid with no path has neither.
 
 **Alert card (section 5)**
 - The visual design is unchanged. Its size follows its own width, not the window's, because it is 348px wide on desktop.

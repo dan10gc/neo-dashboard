@@ -61,12 +61,47 @@ export const describePath = (week: Week, pass: Pass): PathDescription | null => 
   };
 };
 
+/** How far an object is from Earth at one moment */
+export interface DistanceAt {
+  distanceAu: number;
+  lunarDistances: number;
+}
+
+/**
+ * The distance at a Unix timestamp in ms, or `null` when the path isn't available.
+ * At the closest time it's exactly the miss distance.
+ */
+export const describeDistanceAt = (
+  week: Week,
+  pass: Pass,
+  time: number
+): DistanceAt | null => {
+  if (!pass.path) return null;
+  const minute = toMinute(week, time);
+  const distanceAu = distanceAuAt(week, pass, pass.path.points, minute);
+  return { distanceAu, lunarDistances: distanceAu / LUNAR_DISTANCE_AU };
+};
+
 /** The number of UTC days in the tracking window */
 export const countDays = ({ start, end }: Pick<Week, "start" | "end">) =>
   (Date.parse(end) - Date.parse(start)) / (MINUTES_PER_DAY * MINUTE_MS) + 1;
 
+const toMinute = (week: Week, time: number) =>
+  (time - Date.parse(week.start)) / MINUTE_MS;
+
 const closestMinute = (week: Week, pass: Pass) =>
-  (Date.parse(pass.closestAt) - Date.parse(week.start)) / MINUTE_MS;
+  toMinute(week, Date.parse(pass.closestAt));
+
+/** The miss distance comes from another JPL source, and differs slightly from the path */
+const distanceAuAt = (
+  week: Week,
+  pass: Pass,
+  points: PathPoint[],
+  minute: number
+) =>
+  minute === closestMinute(week, pass)
+    ? pass.missDistanceAu.best
+    : Math.hypot(...positionAt(points, minute)) / KM_PER_AU;
 
 const traceDistance = (
   week: Week,
@@ -81,9 +116,7 @@ const traceDistance = (
   return minutes.map((minute) => ({
     minute,
     lunarDistances:
-      minute === closest
-        ? pass.missDistanceAu.best / LUNAR_DISTANCE_AU
-        : Math.hypot(...positionAt(points, minute)) / KM_PER_LD,
+      distanceAuAt(week, pass, points, minute) / LUNAR_DISTANCE_AU,
     isClosest: minute === closest,
   }));
 };
