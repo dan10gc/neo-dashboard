@@ -1,6 +1,6 @@
 # The command center fills one screen
 
-The page at `/` fills the window and doesn't scroll. It has a slim header, the 3D scene, the alert and a one-line footer. On desktop (1100px and wider) the full alert card sits on the left. Below that, the alert is one line above the footer, and it opens the full card in a sheet. Everything else opens on request: a drawer on the right on desktop, and a sheet on phones. Only the drawer and the sheet scroll, inside themselves.
+The page at `/` fills the window and doesn't scroll. It has a slim header, the 3D scene, the alert, the timeline and a one-line footer. On desktop (1100px and wider) the full alert card sits on the left. Below that, the alert is one line above the timeline, and it opens the full card in a sheet. Everything else opens on request: a drawer on the right on desktop, and a sheet on phones. Only the drawer and the sheet scroll, inside themselves.
 
 A scrolling page doesn't work with the scene, because a swipe on a phone could mean scroll or turn. The sheet opens at half height for an asteroid's details, so the asteroid stays in view.
 

@@ -7,6 +7,8 @@ import {
 } from "@/hooks/useMediaQuery";
 import type { SceneContent } from "@/lib/transformers";
 
+import type { ShownTime } from "../timeline/create-timeline";
+
 import {
   type Covered,
   NOT_COVERED,
@@ -24,8 +26,8 @@ import { WhichOne } from "./which-one";
 export interface SceneProps {
   /** Keep the same object until the week changes: a new one traces every path */
   content: SceneContent;
-  /** The time to show, since the start of the tracking window */
-  minute: number;
+  /** Keep the same object. The scene reads the time from it on every frame */
+  shownTime: ShownTime;
   /** The designation of the open asteroid. The scene turns to it */
   selected: string | null;
   /** From the window's edges. Keep the same object until it changes */
@@ -41,7 +43,7 @@ interface Question {
 /** Earth and the week's asteroids in 3D, on a canvas */
 export function Scene({
   content,
-  minute,
+  shownTime,
   selected,
   covered = NOT_COVERED,
   onSelect,
@@ -75,7 +77,7 @@ export function Scene({
     { canvasRef, sideRef, bottomRef },
     traced,
     motion,
-    { minute, selected, coveredInWindow: covered }
+    { shownTime, selected, coveredInWindow: covered }
   );
   useSceneGestures(canvasRef, motion, {
     onTap: (point) => {

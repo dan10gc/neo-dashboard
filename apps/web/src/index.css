@@ -112,6 +112,37 @@
   }
 }
 
+/* The timeline's handle is 16px wide, and the slider reaches 8px past its track on
+   both sides, so the handle's middle is at the time it shows */
+@layer components {
+  .timeline-slider {
+    appearance: none;
+    cursor: pointer;
+    border-radius: 6px;
+    background: linear-gradient(var(--input), var(--input)) center /
+      calc(100% - 1rem) 2px no-repeat;
+  }
+  .timeline-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 28px;
+    border: 2px solid var(--card);
+    border-radius: 6px;
+    background: var(--link);
+  }
+  .timeline-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 16px;
+    height: 28px;
+    border: 2px solid var(--card);
+    border-radius: 6px;
+    background: var(--link);
+  }
+  .timeline-slider:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+}
+
 /* Loader Screen Animations */
 @keyframes fadeSlideIn {
   from {

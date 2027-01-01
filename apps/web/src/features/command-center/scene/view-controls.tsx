@@ -4,8 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   type LucideIcon,
-  Pause,
-  Play,
+  Rotate3d,
   RotateCcw,
   ZoomIn,
   ZoomOut,
@@ -17,6 +16,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 import type { ViewMove } from "./camera";
 
@@ -56,7 +56,9 @@ export const ViewControls = ({
   const rotation = (
     <IconButton
       label={isRotating ? "Pause rotation" : "Start rotation"}
-      icon={isRotating ? Pause : Play}
+      // Not Play and Pause, which are the timeline's
+      icon={Rotate3d}
+      isOn={isRotating}
       onClick={() => onRotatingChange(!isRotating)}
     />
   );
@@ -100,10 +102,13 @@ export const ViewControls = ({
 const IconButton = ({
   label,
   icon: Icon,
+  isOn = false,
   onClick,
 }: {
   label: string;
   icon: LucideIcon;
+  /** Looks pressed. The label says so too */
+  isOn?: boolean;
   onClick: () => void;
 }) => (
   <Button
@@ -112,7 +117,10 @@ const IconButton = ({
     aria-label={label}
     title={label}
     onClick={onClick}
-    className="size-11 wide:size-9"
+    className={cn(
+      "size-11 wide:size-9",
+      isOn && "border-link text-link dark:border-link dark:bg-link/15"
+    )}
   >
     <Icon aria-hidden />
   </Button>

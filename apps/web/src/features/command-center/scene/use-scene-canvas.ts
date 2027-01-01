@@ -6,6 +6,8 @@ import {
   useState,
 } from "react";
 
+import type { ShownTime } from "../timeline/create-timeline";
+
 import {
   type Covered,
   type Edges,
@@ -19,6 +21,7 @@ import { LABEL_FONT, drawFrame } from "./draw-frame";
 
 /** More is slower, and hard to see */
 const MAX_PIXEL_RATIO = 2;
+const MINUTE_MS = 60_000;
 
 const draw = (canvas: HTMLCanvasElement, size: Size, frame: Frame) => {
   const ctx = canvas.getContext("2d");
@@ -71,7 +74,8 @@ interface SceneElements {
 }
 
 interface SceneCanvasOptions {
-  minute: number;
+  /** Keep the same object */
+  shownTime: ShownTime;
   selected: string | null;
   /** What a panel covers, from the window's edges. Keep the same object */
   coveredInWindow: Covered;
@@ -87,9 +91,9 @@ export const useSceneCanvas = (
   { canvasRef, sideRef, bottomRef }: SceneElements,
   scene: TracedScene,
   motion: CameraMotion,
-  { minute, selected, coveredInWindow }: SceneCanvasOptions
+  { shownTime, selected, coveredInWindow }: SceneCanvasOptions
 ) => {
-  const shown = useRef({ scene, minute, selected, coveredInWindow });
+  const shown = useRef({ scene, selected, coveredInWindow });
   const request = useRef<number | null>(null);
   const lastFrame = useRef<Frame | null>(null);
 
@@ -103,7 +107,9 @@ export const useSceneCanvas = (
     const size = { width: canvas.clientWidth, height: canvas.clientHeight };
     if (size.width === 0 || size.height === 0) return false;
 
-    const { scene, minute, selected } = shown.current;
+    const { scene, selected } = shown.current;
+    const minute =
+      (shownTime.getTime() - Date.parse(scene.content.start)) / MINUTE_MS;
     try {
       const controls = measureControls(
         size,
@@ -131,7 +137,7 @@ export const useSceneCanvas = (
       setFailure({ error });
       return false;
     }
-  }, [canvasRef, sideRef, bottomRef, motion]);
+  }, [canvasRef, sideRef, bottomRef, motion, shownTime]);
 
   /** Draws once before the next paint, however many changes there are */
   const requestDraw = useCallback(() => {
@@ -144,11 +150,12 @@ export const useSceneCanvas = (
   }, [drawNow]);
 
   useEffect(() => {
-    shown.current = { scene, minute, selected, coveredInWindow };
+    shown.current = { scene, selected, coveredInWindow };
     requestDraw();
-  }, [scene, minute, selected, coveredInWindow, requestDraw]);
+  }, [scene, selected, coveredInWindow, requestDraw]);
 
   useEffect(() => motion.subscribe(requestDraw), [motion, requestDraw]);
+  useEffect(() => shownTime.subscribe(requestDraw), [shownTime, requestDraw]);
 
   // Only when it's selected: later the visitor may have turned away from it
   useEffect(() => motion.face(selected), [motion, selected]);

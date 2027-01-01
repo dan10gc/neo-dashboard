@@ -38,6 +38,14 @@ The Moon's average distance from Earth, about 384,400 km or 0.00257 AU. Used as 
 The 7 UTC calendar days NEO Monitor covers, starting with today's UTC date. "This week" in the interface means the tracking window, not a calendar week. During an outage the page can show an earlier window, always with its real dates.
 _Avoid_: Date range
 
+**Time shown**:
+The moment the scene and the timeline show. It is either **Now** or a moment someone moved to, always inside the **tracking window**.
+_Avoid_: Current time, selected time
+
+**Now**:
+The **time shown** while it follows the real clock, as it does when the page opens. A moment someone moved to is never "Now", even when it matches the real time.
+_Avoid_: Live, today
+
 **Delayed**:
 Data last checked successfully with JPL 3 or more hours ago. It describes the data's age, not whether the passes shown are correct.
 _Avoid_: Live, offline, stale (in the interface)

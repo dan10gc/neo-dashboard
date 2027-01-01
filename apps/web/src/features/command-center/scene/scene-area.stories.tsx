@@ -12,8 +12,15 @@ const meta = {
   component: SceneArea,
   tags: ["autodocs"],
   parameters: { layout: "fullscreen" },
-  // 17:40 UTC on the first day
-  args: { content, minute: 1060, selected: null, onSelect: fn() },
+  args: {
+    content,
+    shownTime: {
+      getTime: () => Date.parse("2026-12-26T17:40:00Z"),
+      subscribe: () => () => {},
+    },
+    selected: null,
+    onSelect: fn(),
+  },
   decorators: [
     (Story) => (
       <div className="relative h-[700px] max-w-full overflow-clip bg-background">

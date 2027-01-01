@@ -16,15 +16,18 @@ import { AlertCard } from "./alert-card";
 export function AlertBar({
   assessment,
   earlierDates,
+  onOpen,
 }: {
   assessment: CloseApproachAssessment;
   /** The week's dates, such as "Dec 26 – Jan 1", when it isn't this week's */
   earlierDates?: string;
+  /** When the sheet with the full card opens */
+  onOpen?: () => void;
 }) {
   const { level, closestPha } = assessment;
 
   return (
-    <Sheet>
+    <Sheet onOpenChange={(isOpen) => isOpen && onOpen?.()}>
       <SheetTrigger
         style={levelStyle(level.score)}
         className="flex min-h-12 w-full shrink-0 items-center gap-3 border-t border-(--level)/35 bg-[color-mix(in_srgb,var(--level)_9%,var(--card))] px-4 py-2 text-left text-sm text-muted-foreground"
