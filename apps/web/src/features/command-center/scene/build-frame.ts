@@ -267,6 +267,152 @@ export const getOpenPart = (size: Size, covered: Edges): Box => ({
   bottom: Math.max(0, size.height - covered.bottom),
 });
 
+/** How the scene is seen: from which angle, how large, and beside what covers it */
+interface View {
+  camera: Camera;
+  size: Size;
+  open: Box;
+  focus: ScenePosition;
+  /** The scene's radius in pixels, zoomed in. Before perspective */
+  pixels: number;
+  rotate: (position: ScenePosition) => ScenePosition;
+  project: (position: ScenePosition) => Body;
+  projectAll: (positions: ScenePosition[]) => ScreenPoint[];
+}
+
+const createView = (
+  scene: TracedScene,
+  minute: number,
+  camera: Camera,
+  { size, controls, covered }: Layout
+): View => {
+  const rotate = createRotation(camera);
+  // At true scale the whole path fits beside a panel too
+  const radius = mix(
+    getRadius(size, controls),
+    getRadius(size, covered),
+    scene.trueShare
+  );
+  const pixels = radius * camera.zoom;
+  const open = getOpenPart(size, covered);
+  const center = { x: (open.left + open.right) / 2, y: open.bottom / 2 };
+  const focus = findFocus(scene, minute, camera.zoom);
+
+  const project = (position: ScenePosition): Body => {
+    const [x, y, depth] = rotate([
+      position[0] - focus[0],
+      position[1] - focus[1],
+      position[2] - focus[2],
+    ]);
+    const perspective = VIEW_DISTANCE / (VIEW_DISTANCE - depth);
+    const reach = pixels * perspective;
+    return {
+      x: center.x + x * reach,
+      y: center.y - y * reach,
+      depth,
+      scale: perspective,
+    };
+  };
+  const projectAll = (positions: ScenePosition[]) =>
+    positions.map((position) => {
+      const { x, y } = project(position);
+      return { x, y };
+    });
+  return { camera, size, open, focus, pixels, rotate, project, projectAll };
+};
+
+/** The radius in pixels of Earth or the Moon at true scale, larger than life */
+const enlarge = (
+  radiusKm: number,
+  minPixels: number,
+  scale: Scale,
+  { pixels }: View
+) =>
+  Math.max(minPixels, scale(radiusKm / KM_PER_LD) * pixels * MIN_ENLARGED);
+
+const buildEarth = (
+  { content, scale, trueShare }: TracedScene,
+  view: View,
+  minute: number,
+  sunDirection: ScenePosition
+): Frame["earth"] => {
+  const { x, y, depth } = view.project([0, 0, 0]);
+  const radius = mix(
+    EARTH_RADIUS * view.pixels,
+    enlarge(EARTH_KM, TRUE_SCALE_EARTH_PX, scale, view),
+    trueShare
+  );
+  const label =
+    trueShare === 1
+      ? { text: "Earth", x, y: y + radius + LABEL_SIZE + 4 }
+      : null;
+
+  const time = Date.parse(content.start) + minute * MINUTE_MS;
+  const dots = LAND.flatMap((place) => {
+    const direction = toEarthDirection(place, time);
+    const [right, up, depth] = view.rotate(direction);
+    if (depth <= 0) return [];
+    return [
+      {
+        x: x + right * radius,
+        y: y - up * radius,
+        depth,
+        light: Math.max(0, dot(direction, sunDirection)),
+      },
+    ];
+  });
+  return { x, y, depth, radius, label, dots };
+};
+
+const buildMoon = (
+  { content, scale, trueShare }: TracedScene,
+  view: View,
+  minute: number
+): Frame["moon"] => ({
+  ...view.project(toScenePosition(positionAt(content.moon, minute), scale)),
+  radius: mix(
+    MOON_PX,
+    enlarge(MOON_KM, TRUE_SCALE_MOON_PX, scale, view),
+    trueShare
+  ),
+});
+
+const toLook = ({
+  designation,
+  kind,
+  isUncertain,
+  isSelected,
+}: AsteroidLook): AsteroidLook => ({
+  designation,
+  kind,
+  isUncertain,
+  isSelected,
+});
+
+const buildMarker = (
+  asteroid: TracedScene["asteroids"][number] & AsteroidLook,
+  { scale, trueShare }: TracedScene,
+  { project }: View,
+  minute: number,
+  earthDepth: number
+): Omit<Marker, "label"> => {
+  const { isSelected, isClosest, isFarOut } = asteroid;
+  const position = toScenePosition(positionAt(asteroid.points, minute), scale);
+  const body = project(position);
+  const { x, y } = project([position[0], 0, position[2]]);
+  return {
+    ...toLook(asteroid),
+    ...body,
+    isClosest,
+    isFarOut,
+    // Its path has nothing to be read against at true scale
+    foot: isFarOut || trueShare > 0 ? null : { x, y },
+    // Earth is drawn larger than life, so it would hide very close passes
+    order:
+      isClosest || isSelected ? Math.max(earthDepth, body.depth) : body.depth,
+  };
+};
+
 /** Works out where everything is on the screen, at a time and from an angle */
 export const buildFrame = (
   scene: TracedScene,
@@ -279,41 +425,10 @@ export const buildFrame = (
     covered = controls,
   }: FrameOptions = {}
 ): Frame => {
-  const { content, scale, trueShare, moonPath, asteroids } = scene;
-  const isCompressed = trueShare === 0;
-  const rotate = createRotation(camera);
-  // At true scale the whole path fits beside a panel too
-  const radius = mix(
-    getRadius(size, controls),
-    getRadius(size, covered),
-    trueShare
-  );
-  const open = getOpenPart(size, covered);
-  const center = { x: (open.left + open.right) / 2, y: open.bottom / 2 };
+  const view = createView(scene, minute, camera, { size, controls, covered });
+  const { project, projectAll, focus } = view;
 
-  const focus = findFocus(scene, minute, camera.zoom);
-  const project = (position: ScenePosition): Body => {
-    const [x, y, depth] = rotate([
-      position[0] - focus[0],
-      position[1] - focus[1],
-      position[2] - focus[2],
-    ]);
-    const perspective = VIEW_DISTANCE / (VIEW_DISTANCE - depth);
-    const pixels = radius * camera.zoom * perspective;
-    return {
-      x: center.x + x * pixels,
-      y: center.y - y * pixels,
-      depth,
-      scale: perspective,
-    };
-  };
-  const projectAll = (positions: ScenePosition[]): ScreenPoint[] =>
-    positions.map((position) => {
-      const { x, y } = project(position);
-      return { x, y };
-    });
-
-  const sunDirection = toSceneAxes(sunDirectionAt(content.sun, minute));
+  const sunDirection = toSceneAxes(sunDirectionAt(scene.content.sun, minute));
   // At the edge of the scene. Only its direction is real, not its distance
   const sun = project([
     focus[0] + sunDirection[0],
@@ -321,77 +436,23 @@ export const buildFrame = (
     focus[2] + sunDirection[2],
   ]);
   const sunLabel = { text: "Sun", x: sun.x, y: sun.y + SUN_LABEL_OFFSET };
-  const earth = project([0, 0, 0]);
-  const enlarge = (radiusKm: number, minPixels: number) =>
-    Math.max(
-      minPixels,
-      scale(radiusKm / KM_PER_LD) * radius * camera.zoom * MIN_ENLARGED
-    );
-  const earthRadius = mix(
-    EARTH_RADIUS * radius * camera.zoom,
-    enlarge(EARTH_KM, TRUE_SCALE_EARTH_PX),
-    trueShare
-  );
-  const earthLabel =
-    trueShare === 1
-      ? {
-          text: "Earth",
-          x: earth.x,
-          y: earth.y + earthRadius + LABEL_SIZE + 4,
-        }
-      : null;
-  const isMoonRingLabelled =
-    isCompressed || scale(1) * radius * camera.zoom >= LABELLED_RING_PX;
-  const time = Date.parse(content.start) + minute * MINUTE_MS;
+  const earth = buildEarth(scene, view, minute, sunDirection);
+  const earthLabelBox = earth.label ? [boxOf(earth.label)] : [];
 
-  const shown = asteroids.map((asteroid) => {
+  const shown = scene.asteroids.map((asteroid) => {
     const isSelected = asteroid.designation === selected;
     const isFarOut = asteroid.isFarOut && !isSelected;
     return { ...asteroid, isSelected, isFarOut };
   });
-  const toLook = ({ designation, kind, isUncertain, isSelected }: AsteroidLook) => ({
-    designation,
-    kind,
-    isUncertain,
-    isSelected,
-  });
-  const markers = shown.map((asteroid) => {
-    const { isSelected, isClosest, isFarOut } = asteroid;
-    const position = toScenePosition(
-      positionAt(asteroid.points, minute),
-      scale
-    );
-    const body = project(position);
-    const { x, y } = project([position[0], 0, position[2]]);
-    return {
-      ...toLook(asteroid),
-      ...body,
-      isClosest,
-      isFarOut,
-      // Its path has nothing to be read against at true scale
-      foot: isFarOut || !isCompressed ? null : { x, y },
-      // Earth is drawn larger than life, so it would hide very close passes
-      order:
-        isClosest || isSelected
-          ? Math.max(earth.depth, body.depth)
-          : body.depth,
-    };
-  });
+  const markers = shown.map((asteroid) =>
+    buildMarker(asteroid, scene, view, minute, earth.depth)
+  );
 
   const marks = markers
     .filter(({ isClosest, isSelected }) => isClosest || isSelected)
     .map((marker) => squareAround(marker, BRACKET_REACH * marker.scale));
   const getRings = (avoid: Box[]) =>
-    buildRings({
-      rings: isCompressed ? RINGS : TRUE_SCALE_RINGS,
-      isLabelled: isMoonRingLabelled,
-      scale,
-      camera,
-      size,
-      open,
-      project,
-      avoid: earthLabel ? [...avoid, boxOf(earthLabel)] : avoid,
-    });
+    buildRings(scene, view, [...avoid, ...earthLabelBox]);
   const labels = labelMarkers(
     markers,
     new Map(
@@ -400,13 +461,13 @@ export const buildFrame = (
         label ?? (isSelected ? name : null),
       ])
     ),
-    [...marks, squareAround(earth, earthRadius)],
+    [...marks, squareAround(earth, earth.radius)],
     [
       ...getRings(marks).flatMap(({ label }) => (label ? [boxOf(label)] : [])),
       boxOf(sunLabel),
-      ...(earthLabel ? [boxOf(earthLabel)] : []),
+      ...earthLabelBox,
     ],
-    open
+    view.open
   );
   const labelBoxes = [...labels.values()].flatMap((label) =>
     label ? [boxOf(label)] : []
@@ -417,7 +478,7 @@ export const buildFrame = (
     zoom: camera.zoom,
     // Again, as a ring's label makes room for an asteroid's
     rings: getRings([...marks, ...labelBoxes]),
-    moonPath: projectAll(moonPath),
+    moonPath: projectAll(scene.moonPath),
     paths: shown
       .filter(({ isFarOut }) => !isFarOut)
       .sort((a, b) => Number(a.isSelected) - Number(b.isSelected))
@@ -425,34 +486,8 @@ export const buildFrame = (
         ...toLook(asteroid),
         points: projectAll(asteroid.path),
       })),
-    earth: {
-      x: earth.x,
-      y: earth.y,
-      depth: earth.depth,
-      radius: earthRadius,
-      label: earthLabel,
-      dots: LAND.flatMap((place) => {
-        const direction = toEarthDirection(place, time);
-        const [x, y, depth] = rotate(direction);
-        if (depth <= 0) return [];
-        return [
-          {
-            x: earth.x + x * earthRadius,
-            y: earth.y - y * earthRadius,
-            depth,
-            light: Math.max(0, dot(direction, sunDirection)),
-          },
-        ];
-      }),
-    },
-    moon: {
-      ...project(toScenePosition(positionAt(content.moon, minute), scale)),
-      radius: mix(
-        MOON_PX,
-        enlarge(MOON_KM, TRUE_SCALE_MOON_PX),
-        trueShare
-      ),
-    },
+    earth,
+    moon: buildMoon(scene, view, minute),
     sun: { ...sun, label: sunLabel },
     markers: markers.map((marker) => ({
       ...marker,
@@ -505,27 +540,15 @@ const createRotation = ({ yaw, pitch }: Camera) => {
   };
 };
 
-interface RingOptions {
-  rings: RingLook[];
-  isLabelled: boolean;
-  scale: Scale;
-  camera: Camera;
-  size: Size;
-  open: Box;
-  project: (position: ScenePosition) => Body;
-  avoid: Box[];
-}
-
-const buildRings = ({
-  rings,
-  isLabelled,
-  scale,
-  camera,
-  size,
-  open,
-  project,
-  avoid,
-}: RingOptions): Ring[] => {
+/** @param avoid - What their labels can't cover */
+const buildRings = (
+  { scale, trueShare }: TracedScene,
+  { camera, size, open, pixels, project }: View,
+  avoid: Box[]
+): Ring[] => {
+  const isCompressed = trueShare === 0;
+  const rings = isCompressed ? RINGS : TRUE_SCALE_RINGS;
+  const isLabelled = isCompressed || scale(1) * pixels >= LABELLED_RING_PX;
   const isNarrow = size.width < LABELS_MIN_WIDTH;
   const placed = [...avoid];
 
