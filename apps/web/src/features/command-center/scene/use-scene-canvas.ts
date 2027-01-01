@@ -8,28 +8,17 @@ import {
 
 import {
   type Covered,
+  type Edges,
   type Frame,
-  type Marker,
-  type ScreenPoint,
   type Size,
   type TracedScene,
   buildFrame,
 } from "./build-frame";
-import { type Camera, START_CAMERA, turn, zoom } from "./camera";
+import type { CameraMotion } from "./camera-motion";
 import { LABEL_FONT, drawFrame } from "./draw-frame";
-import { faceAsteroid } from "./face-asteroid";
-import { findMarkersNear } from "./find-markers-near";
-import { type Glide, glideAt } from "./glide";
 
 /** More is slower, and hard to see */
 const MAX_PIXEL_RATIO = 2;
-const ZOOM_PER_PIXEL = 0.0012;
-/** Browsers send a trackpad pinch as a scroll with Ctrl, in smaller steps */
-const PINCH_ZOOM_PER_PIXEL = 0.01;
-const PIXELS_PER_LINE = 16;
-/** A finger moves a little during a tap. Further than this is a drag */
-const MAX_TAP_MOVE = 6;
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 const draw = (canvas: HTMLCanvasElement, size: Size, frame: Frame) => {
   const ctx = canvas.getContext("2d");
@@ -45,53 +34,64 @@ const draw = (canvas: HTMLCanvasElement, size: Size, frame: Frame) => {
   drawFrame(ctx, frame);
 };
 
-/** From what a panel covers of the window to what it covers of the scene */
-const toSceneEdges = (canvas: HTMLCanvasElement, inWindow: Covered): Covered => {
+/** What the controls at the left and the bottom take of the scene */
+const measureControls = (
+  size: Size,
+  side: HTMLElement | null,
+  bottom: HTMLElement | null
+): Edges => ({
+  left: side ? side.offsetLeft + side.offsetWidth : 0,
+  right: 0,
+  bottom: bottom ? size.height - bottom.offsetTop : 0,
+});
+
+/** What the controls and a panel take, from what the panel covers of the window */
+const addPanel = (
+  canvas: HTMLCanvasElement,
+  controls: Edges,
+  inWindow: Covered
+): Edges => {
   const { right, bottom } = canvas.getBoundingClientRect();
   return {
+    left: controls.left,
     right: Math.max(0, inWindow.right - (window.innerWidth - right)),
-    bottom: Math.max(0, inWindow.bottom - (window.innerHeight - bottom)),
+    // A sheet covers the controls too
+    bottom: Math.max(
+      controls.bottom,
+      inWindow.bottom - (window.innerHeight - bottom)
+    ),
   };
 };
+
+interface SceneElements {
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  /** The controls that the scene stays clear of, with the canvas's own parent */
+  sideRef: RefObject<HTMLElement | null>;
+  bottomRef: RefObject<HTMLElement | null>;
+}
 
 interface SceneCanvasOptions {
   minute: number;
   selected: string | null;
-  /** From the window's edges, not the scene's. Keep the same object */
-  covered: Covered;
-  /** With the asteroids that the tap could mean, the nearest first */
-  onTap: (markers: Marker[], point: ScreenPoint) => void;
-  /** Called when someone presses or scrolls the scene */
-  onInteract: () => void;
+  /** What a panel covers, from the window's edges. Keep the same object */
+  coveredInWindow: Covered;
 }
 
 /**
- * Draws the scene, and turns and zooms it by dragging, pinching and scrolling.
- * It also turns to an asteroid when it's selected, and moves out from under a
- * panel. The camera isn't React state, so moving it only draws and never renders.
+ * Draws the scene whenever something in it changes, and for as long as the
+ * camera moves.
+ *
+ * @returns The frame on the screen
  */
 export const useSceneCanvas = (
-  canvasRef: RefObject<HTMLCanvasElement | null>,
+  { canvasRef, sideRef, bottomRef }: SceneElements,
   scene: TracedScene,
-  {
-    minute,
-    selected,
-    covered,
-    onTap,
-    onInteract,
-  }: SceneCanvasOptions
+  motion: CameraMotion,
+  { minute, selected, coveredInWindow }: SceneCanvasOptions
 ) => {
-  const camera = useRef(START_CAMERA);
-  const shown = useRef({ scene, minute, selected, covered });
+  const shown = useRef({ scene, minute, selected, coveredInWindow });
   const request = useRef<number | null>(null);
   const lastFrame = useRef<Frame | null>(null);
-
-  /** The asteroid to turn to in the next frame */
-  const toFace = useRef<string | null>(null);
-  /** The yaw and pitch on the way to an asteroid */
-  const turning = useRef<Glide | null>(null);
-  /** The right and bottom that are covered, on the way to the real ones */
-  const centering = useRef<Glide>({ from: [0, 0], to: [0, 0], start: -Infinity });
 
   // React's error boundaries don't see errors outside a render
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
@@ -104,92 +104,63 @@ export const useSceneCanvas = (
     if (size.width === 0 || size.height === 0) return false;
 
     const { scene, minute, selected } = shown.current;
-    const covered = toSceneEdges(canvas, shown.current.covered);
-    const now = performance.now();
-    // The first frame has nothing to move from
-    const isInstant =
-      !lastFrame.current || window.matchMedia(REDUCED_MOTION_QUERY).matches;
-    const start = isInstant ? -Infinity : now;
     try {
-      const target = [covered.right, covered.bottom];
-      if (centering.current.to.some((value, i) => value !== target[i])) {
-        const from = glideAt(centering.current, now).values;
-        centering.current = { from, to: target, start };
-      }
-      if (toFace.current) {
-        const from = camera.current;
-        const to = faceAsteroid(
-          scene,
-          toFace.current,
-          minute,
-          from,
+      const controls = measureControls(
+        size,
+        sideRef.current,
+        bottomRef.current
+      );
+      const { camera, covered, isMoving } = motion.advance({
+        scene,
+        minute,
+        layout: {
           size,
-          covered
-        );
-        toFace.current = null;
-        turning.current = to && {
-          from: [from.yaw, from.pitch],
-          to: [to.yaw, to.pitch],
-          start,
-        };
-      }
-
-      const cover = glideAt(centering.current, now);
-      const [right, bottom] = cover.values;
-      const turned = turning.current && glideAt(turning.current, now);
-      if (turned) {
-        const [yaw, pitch] = turned.values;
-        camera.current = { ...camera.current, yaw, pitch };
-        if (turned.isDone) turning.current = null;
-      }
-
-      const frame = buildFrame(scene, minute, camera.current, size, {
+          controls,
+          covered: addPanel(canvas, controls, shown.current.coveredInWindow),
+        },
+      });
+      const frame = buildFrame(scene, minute, camera, size, {
         selected,
-        covered: { right, bottom },
+        controls,
+        covered,
       });
       draw(canvas, size, frame);
       lastFrame.current = frame;
-      return !cover.isDone || turning.current !== null;
+      return isMoving;
     } catch (error) {
       setFailure({ error });
       return false;
     }
-  }, [canvasRef]);
+  }, [canvasRef, sideRef, bottomRef, motion]);
 
   /** Draws once before the next paint, however many changes there are */
   const requestDraw = useCallback(() => {
     const step = () => {
       request.current = null;
       const isMoving = drawNow();
-      if (isMoving) request.current = requestAnimationFrame(step);
+      if (isMoving) request.current ??= requestAnimationFrame(step);
     };
     request.current ??= requestAnimationFrame(step);
   }, [drawNow]);
 
   useEffect(() => {
-    shown.current = { scene, minute, selected, covered };
+    shown.current = { scene, minute, selected, coveredInWindow };
     requestDraw();
-  }, [scene, minute, selected, covered, requestDraw]);
+  }, [scene, minute, selected, coveredInWindow, requestDraw]);
+
+  useEffect(() => motion.subscribe(requestDraw), [motion, requestDraw]);
 
   // Only when it's selected: later the visitor may have turned away from it
-  useEffect(() => {
-    toFace.current = selected;
-    if (!selected) turning.current = null;
-  }, [selected]);
-
-  // In a ref, so a render during a drag doesn't start the listeners again
-  const handlers = useRef({ onTap, onInteract });
-  useEffect(() => {
-    handlers.current = { onTap, onInteract };
-  });
+  useEffect(() => motion.face(selected), [motion, selected]);
 
   useEffect(() => {
-    const canvas = canvasRef.current!;
     // At once, as changing the size clears the canvas
     const observer = new ResizeObserver(() => {
       if (drawNow()) requestDraw();
     });
-    observer.observe(canvas);
+    for (const ref of [canvasRef, sideRef, bottomRef]) {
+      if (ref.current) observer.observe(ref.current);
+    }
     // The labels' font can arrive after the first draw
     void document.fonts.load(LABEL_FONT).then(requestDraw, () => {});
 
@@ -198,102 +169,7 @@ export const useSceneCanvas = (
       if (request.current !== null) cancelAnimationFrame(request.current);
       request.current = null;
     };
-  }, [canvasRef, drawNow, requestDraw]);
+  }, [canvasRef, sideRef, bottomRef, drawNow, requestDraw]);
 
-  useEffect(() => {
-    const canvas = canvasRef.current!;
-    const pointers = new Map<number, { x: number; y: number }>();
-    const listeners = new AbortController();
-    const { signal } = listeners;
-    /** Where the first pointer went down, until it moves or a second one joins */
-    let tapStart: ScreenPoint | null = null;
-
-    const move = (next: Camera) => {
-      camera.current = next;
-      requestDraw();
-    };
-    const spread = () => {
-      const [a, b] = [...pointers.values()];
-      return Math.hypot(a.x - b.x, a.y - b.y);
-    };
-
-    canvas.addEventListener(
-      "pointerdown",
-      (event) => {
-        if (event.button !== 0) return;
-        handlers.current.onInteract();
-        tapStart =
-          pointers.size === 0 ? { x: event.clientX, y: event.clientY } : null;
-        // So a drag goes on outside the scene
-        canvas.setPointerCapture(event.pointerId);
-        pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      },
-      { signal }
-    );
-    canvas.addEventListener(
-      "pointermove",
-      (event) => {
-        const last = pointers.get(event.pointerId);
-        if (!last) return;
-        const next = { x: event.clientX, y: event.clientY };
-        const before = pointers.size === 2 ? spread() : 0;
-        pointers.set(event.pointerId, next);
-        if (
-          tapStart &&
-          Math.hypot(next.x - tapStart.x, next.y - tapStart.y) > MAX_TAP_MOVE
-        ) {
-          tapStart = null;
-        }
-
-        if (pointers.size === 1) {
-          toFace.current = null;
-          turning.current = null;
-          move(turn(camera.current, next.x - last.x, next.y - last.y));
-        } else if (before > 0) {
-          move(zoom(camera.current, spread() / before));
-        }
-      },
-      { signal }
-    );
-    for (const type of ["pointerup", "pointercancel"] as const) {
-      canvas.addEventListener(
-        type,
-        (event) => pointers.delete(event.pointerId),
-        { signal }
-      );
-    }
-    // Not "pointerup": the browser's click comes after it, and would close
-    // "Which one?" again
-    canvas.addEventListener(
-      "click",
-      (event) => {
-        if (!tapStart || !lastFrame.current) return;
-        tapStart = null;
-        const { left, top } = canvas.getBoundingClientRect();
-        const point = { x: event.clientX - left, y: event.clientY - top };
-        handlers.current.onTap(
-          findMarkersNear(lastFrame.current, point),
-          point
-        );
-      },
-      { signal }
-    );
-    canvas.addEventListener(
-      "wheel",
-      (event) => {
-        event.preventDefault();
-        handlers.current.onInteract();
-        const pixels =
-          event.deltaMode === WheelEvent.DOM_DELTA_PIXEL
-            ? event.deltaY
-            : event.deltaY * PIXELS_PER_LINE;
-        const speed = event.ctrlKey ? PINCH_ZOOM_PER_PIXEL : ZOOM_PER_PIXEL;
-        move(zoom(camera.current, Math.exp(-pixels * speed)));
-      },
-      // React's own listener is passive, so it can't keep the page still
-      { signal, passive: false }
-    );
-
-    return () => listeners.abort();
-  }, [canvasRef, requestDraw]);
+  return lastFrame;
 };

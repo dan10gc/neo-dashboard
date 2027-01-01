@@ -97,10 +97,25 @@ export interface Covered {
 
 export const NOT_COVERED: Covered = { right: 0, bottom: 0 };
 
-interface FrameOptions {
+/** How far the controls or a panel reach into the scene from its edges */
+export interface Edges extends Covered {
+  left: number;
+}
+
+export const NO_EDGES: Edges = { left: 0, ...NOT_COVERED };
+
+/** The scene's size, and what is over it */
+export interface Layout {
+  size: Size;
+  /** What the controls take. The whole scene fits beside them */
+  controls: Edges;
+  /** What the controls and a panel take. Earth is in the middle of the rest */
+  covered: Edges;
+}
+
+interface FrameOptions extends Partial<Omit<Layout, "size">> {
   /** A designation */
   selected?: string | null;
-  covered?: Covered;
 }
 
 /** The scene's content, with its paths ready to draw at any time and angle */
@@ -144,13 +159,17 @@ export const traceScene = (content: SceneContent): TracedScene => ({
 });
 
 /** The scene's radius in pixels, before zooming. A panel doesn't change it */
-export const getRadius = ({ width, height }: Size) =>
-  Math.max(0, Math.min(width, height) / 2 - MARGIN) / EDGE;
+export const getRadius = (size: Size, controls: Edges) => {
+  const { left, right, bottom } = getOpenPart(size, controls);
+  return Math.max(0, Math.min(right - left, bottom) / 2 - MARGIN) / EDGE;
+};
 
-/** The part of the scene that no panel covers, from its top left */
-export const getOpenSize = (size: Size, covered: Covered): Size => ({
-  width: Math.max(0, size.width - covered.right),
-  height: Math.max(0, size.height - covered.bottom),
+/** The part of the scene that nothing covers */
+export const getOpenPart = (size: Size, covered: Edges): Box => ({
+  left: covered.left,
+  right: Math.max(covered.left, size.width - covered.right),
+  top: 0,
+  bottom: Math.max(0, size.height - covered.bottom),
 });
 
 /** Works out where everything is on the screen, at a time and from an angle */
@@ -159,12 +178,16 @@ export const buildFrame = (
   minute: number,
   camera: Camera,
   size: Size,
-  { selected = null, covered = NOT_COVERED }: FrameOptions = {}
+  {
+    selected = null,
+    controls = NO_EDGES,
+    covered = controls,
+  }: FrameOptions = {}
 ): Frame => {
   const rotate = createRotation(camera);
-  const radius = getRadius(size);
-  const open = getOpenSize(size, covered);
-  const center = { x: open.width / 2, y: open.height / 2 };
+  const radius = getRadius(size, controls);
+  const open = getOpenPart(size, covered);
+  const center = { x: (open.left + open.right) / 2, y: open.bottom / 2 };
 
   const project = (position: ScenePosition): Body => {
     const [x, y, depth] = rotate(position);
@@ -281,7 +304,7 @@ const labelMarkers = (
   texts: Map<string, string | null>,
   important: Box[],
   obstacles: Box[],
-  open: Size
+  open: Box
 ) => {
   // The most important first, as they get the best places
   const sorted = [...markers].sort(
@@ -322,7 +345,7 @@ const createRotation = ({ yaw, pitch }: Camera) => {
 const buildRings = (
   camera: Camera,
   size: Size,
-  open: Size,
+  open: Box,
   project: (position: ScenePosition) => Body,
   avoid: Box[]
 ): Ring[] => {

@@ -39,10 +39,12 @@ const queryScene = () =>
 /** What the scene was last given to draw */
 const lastFrame = () => vi.mocked(drawFrame).mock.lastCall![1];
 
-/** Waits for the scene to load and draw */
-const findDrawnScene = async () => {
+/** Waits for the scene to load and draw, and stops its rotation */
+const findPausedScene = async () => {
   const scene = await findScene();
   await waitFor(() => expect(drawFrame).toHaveBeenCalled());
+  const pause = screen.queryByRole("button", { name: "Pause rotation" });
+  if (pause) await userEvent.click(pause);
   return scene;
 };
 
@@ -65,7 +67,7 @@ describe("Command center scene", () => {
   ])("draws every asteroid of the week on $layout", async ({ viewport }) => {
     await page.viewport(...viewport);
     renderApp();
-    const scene = await findDrawnScene();
+    const scene = await findPausedScene();
 
     const { markers, paths, size, rings } = lastFrame();
     expect(markers.map(({ designation }) => designation)).toEqual(
@@ -93,7 +95,7 @@ describe("Command center scene", () => {
 
   it("isn't blank", async () => {
     renderApp();
-    const scene = (await findDrawnScene()) as HTMLCanvasElement;
+    const scene = (await findPausedScene()) as HTMLCanvasElement;
 
     const { data } = scene
       .getContext("2d")!
@@ -104,7 +106,7 @@ describe("Command center scene", () => {
 
   it("is one image with a summary, and has no tab stop", async () => {
     renderApp();
-    const scene = await findDrawnScene();
+    const scene = await findPausedScene();
 
     expect(scene).toHaveAccessibleName(
       "34 asteroids passing Earth, Dec 26 to Jan 1. Closest: 2026 YP, 1.4 LD on Dec 27. Open All passes for the full list."
@@ -115,7 +117,7 @@ describe("Command center scene", () => {
   it("moves with the time while the page is open", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     renderApp();
-    await findDrawnScene();
+    await findPausedScene();
     const before = lastFrame().moon;
 
     act(() => {
@@ -129,7 +131,7 @@ describe("Command center scene", () => {
   it("draws again when its size changes", async () => {
     await page.viewport(...MOBILE);
     renderApp();
-    await findDrawnScene();
+    await findPausedScene();
 
     await act(() => page.viewport(500, 700));
 
@@ -153,7 +155,7 @@ describe("Command center scene", () => {
 
     it("turns by dragging, and stops when the pointer is up", async () => {
       renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       const before = xOf("5693");
 
       fireEvent.pointerDown(scene, pointer(1, 200, 200));
@@ -171,7 +173,7 @@ describe("Command center scene", () => {
 
     it("zooms by pinching, without turning", async () => {
       renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       const ringBefore = lastFrame().rings[0].points[0];
       const { x: centerX } = lastFrame().earth;
 
@@ -187,7 +189,7 @@ describe("Command center scene", () => {
 
     it("doesn't jump after a third finger", async () => {
       renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
 
       fireEvent.pointerDown(scene, pointer(1, 150, 200));
       fireEvent.pointerDown(scene, pointer(2, 250, 200));
@@ -202,7 +204,7 @@ describe("Command center scene", () => {
 
     it("zooms by scrolling, and keeps the scroll from the page", async () => {
       renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
 
       const wasNotPrevented = fireEvent.wheel(scene, { deltaY: -200 });
       expect(wasNotPrevented).toBe(false);
@@ -214,7 +216,7 @@ describe("Command center scene", () => {
 
     it("keeps touches from scrolling the page", async () => {
       renderApp();
-      expect(await findDrawnScene()).toHaveStyle({ touchAction: "none" });
+      expect(await findPausedScene()).toHaveStyle({ touchAction: "none" });
     });
   });
 
@@ -267,7 +269,7 @@ describe("Command center scene", () => {
       async ({ viewport }) => {
         await page.viewport(...viewport);
         const { goBack, address } = renderApp();
-        const scene = await findDrawnScene();
+        const scene = await findPausedScene();
 
         await tapAt(scene, placeOf("2026 XO9"));
 
@@ -286,7 +288,7 @@ describe("Command center scene", () => {
     it("does nothing for a tap on empty space, or a drag", async () => {
       vi.spyOn(Element.prototype, "setPointerCapture").mockReturnValue();
       renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       const { left, top } = scene.getBoundingClientRect();
       const { x, y } = placeOf("5693");
       const at = { pointerId: 1, button: 0, clientX: left + x, clientY: top + y };
@@ -315,7 +317,7 @@ describe("Command center scene", () => {
     it("asks which one when a tap could mean several", async () => {
       showTwoTogether();
       const { address } = renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       await tapAt(scene, markerOf("2026 XO9"));
 
       const question = await screen.findByRole("dialog", {
@@ -339,7 +341,7 @@ describe("Command center scene", () => {
     it("closes the question with Escape or a tap elsewhere", async () => {
       showTwoTogether();
       renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       const ask = async () => {
         await tapAt(scene, markerOf("2026 XO9"));
         await screen.findByRole("dialog", { name: "Which one?" });
@@ -357,7 +359,7 @@ describe("Command center scene", () => {
     it("marks an asteroid opened from the list, a link or the arrows", async () => {
       await page.viewport(...DESKTOP);
       const { unmount } = renderApp();
-      await findDrawnScene();
+      await findPausedScene();
       const panel = await openAsteroid("2026 XO9");
       await waitFor(() => expect(selected()).toEqual(["2026 XO9"]));
       await userEvent.click(button(panel, "Next asteroid"));
@@ -366,7 +368,7 @@ describe("Command center scene", () => {
       unmount();
 
       renderApp("/?asteroid=2001-yo2");
-      await findDrawnScene();
+      await findPausedScene();
       await waitFor(() => expect(selected()).toEqual(["2001 YO2"]));
       expect(
         lastFrame().paths.some((path) => path.designation === "2001 YO2")
@@ -376,7 +378,7 @@ describe("Command center scene", () => {
     it("replaces the list with an asteroid tapped beside it", async () => {
       await page.viewport(...DESKTOP);
       const { goBack } = renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       await openPasses();
       await still();
       await tapAt(scene, placeOf("2026 YP"));
@@ -404,7 +406,7 @@ describe("Command center scene", () => {
     ])("closes with Back when it took the place of $before", async (panel) => {
       await page.viewport(...DESKTOP);
       const { goBack, address } = renderApp(panel.path);
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       if (panel.path !== "/") await findDetails("2026 YP");
       await panel.open?.();
       await still();
@@ -421,7 +423,7 @@ describe("Command center scene", () => {
     it("keeps the way back when the open asteroid is tapped again", async () => {
       await page.viewport(...DESKTOP);
       const { goBack } = renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       await openAsteroid("2026 XO9");
       await still();
       await tapAt(scene, placeOf("2026 XO9"));
@@ -438,7 +440,7 @@ describe("Command center scene", () => {
       async ({ viewport }) => {
         await page.viewport(...viewport);
         renderApp();
-        const scene = await findDrawnScene();
+        const scene = await findPausedScene();
         const before = lastFrame();
 
         const panel = await openAsteroid("2026 VX3");
@@ -452,7 +454,11 @@ describe("Command center scene", () => {
           expect(left + x).toBeLessThan(covered.left - 20);
           // Earth is in the middle of the space that's left
           const { x: earthX } = lastFrame().earth;
-          expect(left + earthX).toBeCloseTo((left + covered.left) / 2, 0);
+          const controls = box(screen.getByRole("group", { name: "View" }));
+          expect(left + earthX).toBeCloseTo(
+            (controls.right + covered.left) / 2,
+            0
+          );
         } else {
           expect(top + y).toBeLessThan(covered.top - 20);
           const { y: earthY } = lastFrame().earth;
@@ -477,7 +483,7 @@ describe("Command center scene", () => {
       await page.viewport(...DESKTOP);
       const depths = async () => {
         const { unmount } = renderApp();
-        await findDrawnScene();
+        await findPausedScene();
         await openPasses();
         await still();
         vi.mocked(drawFrame).mockClear();
@@ -507,7 +513,7 @@ describe("Command center scene", () => {
       vi.spyOn(Element.prototype, "setPointerCapture").mockReturnValue();
       await page.viewport(...DESKTOP);
       renderApp();
-      const scene = await findDrawnScene();
+      const scene = await findPausedScene();
       await tapAt(scene, placeOf("2026 VX3"));
       const at = { pointerId: 9, button: 0, clientY: 300 };
       fireEvent.pointerDown(scene, { ...at, clientX: 500 });
@@ -523,7 +529,7 @@ describe("Command center scene", () => {
   it("always says that distances are compressed, and explains it", async () => {
     await page.viewport(...MOBILE);
     renderApp();
-    await findDrawnScene();
+    await findPausedScene();
 
     await userEvent.click(screen.getByRole("button", { name: NOTE }));
 
@@ -538,7 +544,7 @@ describe("Command center scene", () => {
   it("counts the asteroids without a path, and names the closest", async () => {
     worker.use(closeApproaches(weekWithoutPaths("5693")));
     const { unmount } = renderApp();
-    await findDrawnScene();
+    await findPausedScene();
     expect(screen.getByText("1 asteroid not drawn")).toBeVisible();
     expect(lastFrame().markers).toHaveLength(33);
     unmount();
