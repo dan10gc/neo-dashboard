@@ -1,6 +1,6 @@
 import { REDUCED_MOTION_QUERY } from "@/hooks/useMediaQuery";
 
-import type { Layout, TracedScene } from "./build-frame";
+import type { Edges, Layout, TracedScene } from "./build-frame";
 import {
   COMPRESSED_ZOOM,
   type Camera,
@@ -13,7 +13,7 @@ import {
 } from "./camera";
 import { faceAsteroid } from "./face-asteroid";
 import { type Glide, glideAt } from "./glide";
-import type { TrueScaleView } from "./pick-scene";
+import { createScaleChange } from "./scale-change";
 
 /** Once around in 3 minutes */
 const RADIANS_PER_MS = 0.000035;
@@ -46,14 +46,8 @@ export const createCameraMotion = () => {
   let zooming: Glide | null = null;
   /** The covered left, right and bottom, on the way to the real ones */
   let centering: Glide | null = null;
-  /** The asteroid at true scale, and the one in the next frame */
-  let trueScale: string | null = null;
-  let nextTrueScale: string | null = null;
-  /** From 0, compressed, to 1, true. `null` in the compressed view */
-  let scaling: Glide | null = null;
-  /** To return to from true scale */
-  let compressedZoom = START_CAMERA.zoom;
   let lastTime: number | null = null;
+  const scaleChange = createScaleChange();
 
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach((listener) => listener());
@@ -70,10 +64,60 @@ export const createCameraMotion = () => {
     zooming = { from: [camera.zoom], to: [zoom], start };
   };
   const getZoomRange = () =>
-    nextTrueScale ? TRUE_SCALE_ZOOM : COMPRESSED_ZOOM;
+    scaleChange.isTrueScale() ? TRUE_SCALE_ZOOM : COMPRESSED_ZOOM;
   const setRotating = (value: boolean) => {
     isRotating = value;
     changed();
+  };
+
+  // The steps of `advance`
+
+  const moveCenter = (
+    { left, right, bottom }: Edges,
+    now: number,
+    start: number
+  ) => {
+    const to = [left, right, bottom];
+    if (!centering || centering.to.some((value, i) => value !== to[i])) {
+      const from = centering ? glideAt(centering, now).values : to;
+      centering = { from, to, start };
+    }
+    return glideAt(centering, now);
+  };
+
+  const beginFacing = (
+    designation: string,
+    { scene, minute, layout }: Moment,
+    start: number
+  ) => {
+    // At true scale, zooming in brings the asteroid to the middle
+    const from = scaleChange.isTrueScale()
+      ? { ...camera, zoom: START_CAMERA.zoom }
+      : camera;
+    const facing = faceAsteroid(scene, designation, minute, from, layout);
+    toFace = null;
+    turning = null;
+    if (facing) turnTo(facing, { start, toAsteroid: true });
+  };
+
+  const turnOrRotate = (now: number, canRotate: boolean) => {
+    if (turning) {
+      const { values, isDone } = glideAt(turning, now);
+      const [yaw, pitch] = values;
+      camera = { ...camera, yaw, pitch };
+      if (isDone) turning = null;
+    } else if (canRotate && lastTime !== null) {
+      const step = Math.min(now - lastTime, MAX_STEP_MS);
+      camera = { ...camera, yaw: camera.yaw + step * RADIANS_PER_MS };
+    }
+    lastTime = canRotate ? now : null;
+  };
+
+  const moveZoom = (now: number) => {
+    if (!zooming) return;
+    const { values, isDone } = glideAt(zooming, now);
+    camera = { ...camera, zoom: values[0] };
+    if (isDone) zooming = null;
   };
 
   return {
@@ -94,7 +138,7 @@ export const createCameraMotion = () => {
     },
     zoomBy: (factor: number) => {
       // Until it's back from true scale, it can be closer than it may zoom
-      if (scaling && !nextTrueScale) return;
+      if (scaleChange.isReturning()) return;
       zooming = null;
       camera = zoom(camera, factor, getZoomRange());
       changed();
@@ -123,96 +167,40 @@ export const createCameraMotion = () => {
 
     /** Shows one asteroid at true scale. `null` returns to the compressed view */
     setTrueScale: (designation: string | null) => {
-      nextTrueScale = designation;
+      scaleChange.set(designation);
       if (designation) setRotating(false);
       else changed();
     },
 
     /** Moves on to the time of the next frame */
-    advance: ({ scene, minute, layout }: Moment) => {
-      const { controls, covered } = layout;
+    advance: (moment: Moment) => {
+      const { controls, covered } = moment.layout;
       const now = performance.now();
       // The first frame has nothing to move from
-      const start = !centering ? -Infinity : startTime();
+      const start = centering ? startTime() : -Infinity;
 
-      const target = [covered.left, covered.right, covered.bottom];
-      if (!centering || centering.to.some((value, i) => value !== target[i])) {
-        const from = centering ? glideAt(centering, now).values : target;
-        centering = { from, to: target, start };
-      }
-      const isReturning = scaling?.to[0] === 0;
-      if (nextTrueScale && (nextTrueScale !== trueScale || isReturning)) {
-        if (!scaling) compressedZoom = camera.zoom;
-        // Everything is in frame at first
-        zoomTo(START_CAMERA, start);
-        const from =
-          scaling && nextTrueScale === trueScale
-            ? glideAt(scaling, now).values
-            : [0];
-        scaling = { from, to: [1], start };
-      } else if (!nextTrueScale && scaling && !isReturning) {
-        zoomTo({ zoom: compressedZoom }, start);
-        scaling = { from: glideAt(scaling, now).values, to: [0], start };
-      }
-      // On the way back, the last one is still shown
-      trueScale = nextTrueScale ?? trueScale;
-
-      if (toFace) {
-        const facing = faceAsteroid(
-          scene,
-          toFace,
-          minute,
-          // At true scale, zooming in brings the asteroid to the middle
-          nextTrueScale ? { ...camera, zoom: START_CAMERA.zoom } : camera,
-          layout
-        );
-        toFace = null;
-        turning = null;
-        if (facing) turnTo(facing, { start, toAsteroid: true });
-      }
+      const centered = moveCenter(covered, now, start);
+      const newZoom = scaleChange.begin(camera.zoom, now, start);
+      if (newZoom !== null) zoomTo({ zoom: newZoom }, start);
+      if (toFace) beginFacing(toFace, moment, start);
 
       // A sheet over the pause button holds the rotation until it closes
       const canRotate = isRotating && covered.bottom <= controls.bottom;
-      if (turning) {
-        const { values, isDone } = glideAt(turning, now);
-        const [yaw, pitch] = values;
-        camera = { ...camera, yaw, pitch };
-        if (isDone) turning = null;
-      } else if (canRotate && lastTime !== null) {
-        const step = Math.min(now - lastTime, MAX_STEP_MS);
-        camera = { ...camera, yaw: camera.yaw + step * RADIANS_PER_MS };
-      }
-      lastTime = canRotate ? now : null;
+      turnOrRotate(now, canRotate);
+      moveZoom(now);
+      const scaled = scaleChange.at(now);
 
-      if (zooming) {
-        const { values, isDone } = glideAt(zooming, now);
-        camera = { ...camera, zoom: values[0] };
-        if (isDone) zooming = null;
-      }
-
-      const scaled = scaling && glideAt(scaling, now);
-      if (scaled?.isDone && scaled.values[0] === 0) {
-        scaling = null;
-        trueScale = null;
-      }
-
-      const view: TrueScaleView | null =
-        scaled && trueScale !== null
-          ? { designation: trueScale, share: scaled.values[0] }
-          : null;
-
-      const centered = glideAt(centering, now);
       const [left, right, bottom] = centered.values;
       return {
         camera,
         covered: { left, right, bottom },
         /** `null` in the compressed view. `share` is 1 once it has arrived */
-        trueScale: view,
+        trueScale: scaled.view,
         isMoving:
           canRotate ||
           turning !== null ||
           zooming !== null ||
-          scaled?.isDone === false ||
+          scaled.isMoving ||
           !centered.isDone,
       };
     },
