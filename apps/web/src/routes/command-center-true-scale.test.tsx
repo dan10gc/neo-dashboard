@@ -39,14 +39,20 @@ const findBar = (name: string) =>
   screen.findByRole("group", { name: `${name} at true scale` });
 const queryBar = () => screen.queryByRole("group", { name: /at true scale$/ });
 
-/** Waits until the scene has stopped moving */
+/**
+ * Waits until the scene has stopped moving. While it moves, it draws in every
+ * animation frame. Counts those and not time, as a busy machine can pause them
+ */
 const still = async () => {
-  let calls = -1;
+  const nextFrame = () =>
+    new Promise((resolve) => requestAnimationFrame(resolve));
+  const countDraws = () => vi.mocked(drawFrame).mock.calls.length;
   await waitFor(
-    () => {
-      const before = calls;
-      calls = vi.mocked(drawFrame).mock.calls.length;
-      expect(calls).toBe(before);
+    async () => {
+      const before = countDraws();
+      await nextFrame();
+      await nextFrame();
+      expect(countDraws()).toBe(before);
     },
     { interval: 100, timeout: 4000 }
   );
@@ -334,6 +340,43 @@ describe("True scale", () => {
       await setReducedMotion(true);
       // Before and after: a draw can come between them
       expect(await scales()).toBeLessThanOrEqual(2);
+    });
+
+    it("turns around halfway, in both directions", async () => {
+      renderApp("/?asteroid=2026-XO9");
+      await findDetails("2026 XO9");
+      await press("Zoom in");
+      await still();
+      const compressedZoom = lastFrame().zoom;
+      // Faster than `press`, so the scene hasn't arrived yet
+      const pressAtOnce = (name: string) =>
+        act(() => screen.getByRole("button", { name }).click());
+      const frames = () =>
+        vi.mocked(drawFrame).mock.calls.map(([, frame]) => frame);
+
+      vi.mocked(drawFrame).mockClear();
+      pressAtOnce(SEE);
+      await waitFor(() => expect(rings()).toEqual([1]));
+      pressAtOnce(BACK);
+      await expectCompressed();
+      // Earth only has its name once true scale has arrived
+      expect(frames().every(({ earth }) => earth.label === null)).toBe(true);
+      expect(lastFrame().zoom).toBeCloseTo(compressedZoom);
+
+      await press(SEE);
+      await expectTrueScale();
+      vi.mocked(drawFrame).mockClear();
+      pressAtOnce(BACK);
+      await waitFor(() => expect(lastFrame().earth.label).toBeNull());
+      pressAtOnce(SEE);
+      await expectTrueScale();
+      expect(frames().every((frame) => frame.rings.length === 1)).toBe(true);
+      expect(lastFrame().zoom).toBe(1);
+
+      // To the zoom from before the first time, not from halfway
+      await press(BACK);
+      await expectCompressed();
+      expect(lastFrame().zoom).toBeCloseTo(compressedZoom);
     });
 
     it("stops the rotation when it opens", async () => {

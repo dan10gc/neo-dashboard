@@ -18,6 +18,7 @@ import {
 } from "@/features/command-center/find-open-asteroid";
 import { useCovered } from "@/features/command-center/hooks/use-covered";
 import { usePanel } from "@/features/command-center/hooks/use-panel";
+import { useTrueScale } from "@/features/command-center/hooks/use-true-scale";
 import { useWeek } from "@/features/command-center/hooks/use-week";
 import { SceneArea } from "@/features/command-center/scene/scene-area";
 import { Timeline, TimelinePlaceholder } from "@/features/command-center/timeline/timeline";
@@ -52,17 +53,13 @@ export function CommandCenterRoute() {
   const openPass = findOpenAsteroid(panel, week).pass;
   const selected = openPass?.designation ?? null;
 
-  // New data can take the path away
-  const isTrueScale = panel?.isTrueScale === true && openPass?.path != null;
-  // On phones it opens as a bar each time
-  const [isMinimized, setIsMinimized] = useState(true);
-  if (!isTrueScale && !isMinimized) setIsMinimized(true);
-  const hasLostPath =
-    panel?.isTrueScale === true && week !== undefined && !isTrueScale;
-  useEffect(() => {
-    if (hasLostPath) closeTrueScale();
+  const { isTrueScale, isBar, setIsMinimized } = useTrueScale({
+    panel,
+    pass: openPass,
+    hasWeek: week !== undefined,
+    isWide,
+    onLostPath: closeTrueScale,
   });
-  const isBar = isTrueScale && !isWide && isMinimized;
   const covered = useCovered(isBar ? null : openPanel, isWide);
 
   // A sheet covers the timeline. A drawer and the bar don't
