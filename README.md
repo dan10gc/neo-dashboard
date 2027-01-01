@@ -103,6 +103,9 @@ npm run build
 # Run tests across all apps
 npm run test
 
+# Lint, check types and run tests, in every workspace
+npm run check
+
 # Run linting
 npm run lint
 
