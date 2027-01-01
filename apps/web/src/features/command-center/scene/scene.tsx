@@ -158,6 +158,8 @@ export function Scene({
       {/* Drags between the texts still turn the scene */}
       <div
         ref={bottomRef}
+        // Beside a drawer, which would cover the end of the texts
+        style={isWide ? { right: `calc(${covered.right}px + 0.5rem)` } : undefined}
         className="pointer-events-none absolute inset-x-2 bottom-1 flex items-end justify-between gap-2"
       >
         <div className="flex min-w-0 flex-col items-start">

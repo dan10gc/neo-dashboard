@@ -275,7 +275,17 @@ describe("True scale", () => {
 
       expect(lastFrame().paths[0].isUncertain).toBe(true);
       expect(lastFrame().markers[0].isUncertain).toBe(true);
-      expect(screen.getByText(/^Uncertain path\. JPL's best/)).toBeVisible();
+      const note = screen.getByText(/^Uncertain path\. JPL's best/);
+      expect(note).toBeVisible();
+      // All of it is beside the drawer, also in the narrowest desktop window
+      await page.viewport(1100, 700);
+      const drawer = screen.getByRole("dialog");
+      await waitFor(() =>
+        expect(box(note).right).toBeLessThanOrEqual(box(drawer).left)
+      );
+      expect(box(screen.getByText(TRUE_NOTE)).right).toBeLessThanOrEqual(
+        box(drawer).left
+      );
     });
 
     it("isn't offered without a path", async () => {
