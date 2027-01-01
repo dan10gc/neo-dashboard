@@ -39,10 +39,12 @@ const queryScene = () =>
 /** What the scene was last given to draw */
 const lastFrame = () => vi.mocked(drawFrame).mock.lastCall![1];
 
-/** Waits for the scene to load and draw */
+/** Waits for the scene to load and draw, and stops its rotation */
 const findDrawnScene = async () => {
   const scene = await findScene();
   await waitFor(() => expect(drawFrame).toHaveBeenCalled());
+  const pause = screen.queryByRole("button", { name: "Pause rotation" });
+  if (pause) await userEvent.click(pause);
   return scene;
 };
 
@@ -452,7 +454,11 @@ describe("Command center scene", () => {
           expect(left + x).toBeLessThan(covered.left - 20);
           // Earth is in the middle of the space that's left
           const { x: earthX } = lastFrame().earth;
-          expect(left + earthX).toBeCloseTo((left + covered.left) / 2, 0);
+          const controls = box(screen.getByRole("group", { name: "View" }));
+          expect(left + earthX).toBeCloseTo(
+            (controls.right + covered.left) / 2,
+            0
+          );
         } else {
           expect(top + y).toBeLessThan(covered.top - 20);
           const { y: earthY } = lastFrame().earth;

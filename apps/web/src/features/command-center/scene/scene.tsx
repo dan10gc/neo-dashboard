@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import type { SceneContent } from "@/lib/transformers";
 
 import {
@@ -8,8 +9,12 @@ import {
   type ScreenPoint,
   traceScene,
 } from "./build-frame";
+import { createCameraMotion } from "./camera-motion";
+import { findMarkersNear } from "./find-markers-near";
 import { ScaleNote } from "./scale-note";
 import { useSceneCanvas } from "./use-scene-canvas";
+import { useSceneGestures } from "./use-scene-gestures";
+import { ViewControls } from "./view-controls";
 import { WhichOne } from "./which-one";
 
 export interface SceneProps {
@@ -38,24 +43,50 @@ export function Scene({
   onSelect,
 }: SceneProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sideRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const isWide = useMediaQuery(WIDE_QUERY);
   const traced = useMemo(() => traceScene(content), [content]);
 
   // Kept while it closes, so its content stays until it has gone
   const [question, setQuestion] = useState<Question | null>(null);
   const [isAsking, setIsAsking] = useState(false);
 
-  useSceneCanvas(canvasRef, traced, {
-    minute,
-    selected,
-    covered,
-    onTap: (markers, point) => {
-      if (markers.length === 1) onSelect(markers[0].designation);
+  const [motion] = useState(createCameraMotion);
+  const isRotating = useSyncExternalStore(motion.subscribe, motion.isRotating);
+
+  const select = (designation: string) => {
+    // Here too, as it may be the open one already
+    motion.setRotating(false);
+    onSelect(designation);
+  };
+
+  const lastFrame = useSceneCanvas(
+    { canvasRef, sideRef, bottomRef },
+    traced,
+    motion,
+    { minute, selected, covered }
+  );
+  useSceneGestures(canvasRef, motion, {
+    onTap: (point) => {
+      if (!lastFrame.current) return;
+      const markers = findMarkersNear(lastFrame.current, point);
+      if (markers.length === 1) select(markers[0].designation);
       if (markers.length < 2) return;
       setQuestion({ designations: markers.map((m) => m.designation), point });
       setIsAsking(true);
     },
     onInteract: () => setIsAsking(false),
   });
+
+  const controls = (
+    <ViewControls
+      isWide={isWide}
+      isRotating={isRotating}
+      onRotatingChange={motion.setRotating}
+      onMove={motion.press}
+    />
+  );
 
   return (
     <>
@@ -78,19 +109,30 @@ export function Scene({
           )}
           onPick={(designation) => {
             setIsAsking(false);
-            onSelect(designation);
+            select(designation);
           }}
           onClose={() => setIsAsking(false)}
         />
       )}
-      {/* Drags between the texts still turn the scene */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-1 flex flex-col items-start">
-        {content.notDrawn && (
-          <p className="px-2 text-xs text-foreground">{content.notDrawn}</p>
-        )}
-        <div className="pointer-events-auto max-w-full">
-          <ScaleNote />
+      {isWide && (
+        <div ref={sideRef} className="absolute top-6 left-0">
+          {controls}
         </div>
+      )}
+      {/* Drags between the texts still turn the scene */}
+      <div
+        ref={bottomRef}
+        className="pointer-events-none absolute inset-x-2 bottom-1 flex items-end justify-between gap-2"
+      >
+        <div className="flex min-w-0 flex-col items-start">
+          {content.notDrawn && (
+            <p className="px-2 text-xs text-foreground">{content.notDrawn}</p>
+          )}
+          <div className="pointer-events-auto max-w-full">
+            <ScaleNote />
+          </div>
+        </div>
+        {!isWide && <div className="pointer-events-auto">{controls}</div>}
       </div>
     </>
   );

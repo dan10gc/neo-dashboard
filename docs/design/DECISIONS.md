@@ -265,6 +265,8 @@ Where this section and anything above disagree, this section wins. The full layo
 - Uncertain paths and their markers are fainter. Passes over 40 LD are smaller and dimmer, and have a path only when selected. This never applies to PHAs or the closest.
 - A selected asteroid is turned to the near side, a little beside Earth so its distance can be seen. The scene doesn't zoom by itself. It centers itself beside any open drawer, and above an asteroid's sheet.
 - The Sun marker is at the edge of the scene. It shows a direction, not a distance.
+- The view buttons are in a column at the scene's left edge on desktop, where no drawer covers them. On phones they open from "View", at the bottom right beside the pause button. The scene fits in the space that the controls and the scale note leave.
+- Turn and tilt buttons move the near side of the scene the way they point, as a drag does. The scene turns once around in 3 minutes.
 
 **Alert card (section 5)**
 - The visual design is unchanged. Its size follows its own width, not the window's, because it is 348px wide on desktop.

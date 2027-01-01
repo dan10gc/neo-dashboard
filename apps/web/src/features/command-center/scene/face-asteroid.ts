@@ -1,11 +1,11 @@
 import { positionAt } from "@neo-monitor/orbit-math";
 
 import {
-  type Covered,
+  type Edges,
   type Size,
   type TracedScene,
   VIEW_DISTANCE,
-  getOpenSize,
+  getOpenPart,
   getRadius,
 } from "./build-frame";
 import { type Camera, clampPitch } from "./camera";
@@ -32,7 +32,8 @@ export const faceAsteroid = (
   minute: number,
   camera: Camera,
   size: Size,
-  covered: Covered
+  controls: Edges,
+  covered: Edges
 ): Camera | null => {
   const asteroid = asteroids.find((a) => a.designation === designation);
   if (!asteroid) return null;
@@ -42,10 +43,10 @@ export const faceAsteroid = (
   const height = Math.asin(y / distance);
 
   // Zoomed in, it's further ahead, or it would be outside the scene
-  const open = getOpenSize(size, covered);
-  const reach = Math.max(0, Math.min(open.width, open.height) / 2 - ROOM);
+  const open = getOpenPart(size, covered);
+  const reach = Math.max(0, Math.min(open.right - open.left, open.bottom) / 2 - ROOM);
   const largestScale = VIEW_DISTANCE / (VIEW_DISTANCE - distance);
-  const pixels = distance * largestScale * getRadius(size) * camera.zoom;
+  const pixels = distance * largestScale * getRadius(size, controls) * camera.zoom;
   const angle = Math.min(SIDE_ANGLE, Math.asin(Math.min(1, reach / pixels)));
 
   const pitch = clampPitch(clamp(camera.pitch, height - angle, height + angle));

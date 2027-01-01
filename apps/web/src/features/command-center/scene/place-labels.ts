@@ -1,4 +1,4 @@
-import type { ScreenPoint, Size } from "./build-frame";
+import type { ScreenPoint } from "./build-frame";
 import { clamp } from "./clamp";
 
 /** The labels' font size, and the width of its letters */
@@ -43,9 +43,12 @@ export const squareAround = ({ x, y }: ScreenPoint, reach: number): Box => ({
   bottom: y + reach,
 });
 
-/** Whether all of a box is in the part of the scene that no panel covers */
-export const isInside = ({ left, right, top, bottom }: Box, open: Size) =>
-  left >= 0 && right <= open.width && top >= 0 && bottom <= open.height;
+/** Whether all of a box is in the part of the scene that nothing covers */
+export const isInside = ({ left, right, top, bottom }: Box, open: Box) =>
+  left >= open.left &&
+  right <= open.right &&
+  top >= open.top &&
+  bottom <= open.bottom;
 
 interface LabelledMarker extends ScreenPoint {
   /** `null` for no label */
@@ -59,13 +62,13 @@ interface LabelledMarker extends ScreenPoint {
  * A marker that is out of view has no label.
  *
  * @param important - Earth, and the brackets and circle around markers
- * @param open - The part of the scene that no panel covers
+ * @param open - The part of the scene that nothing covers
  */
 export const placeLabels = (
   markers: LabelledMarker[],
   important: Box[],
   obstacles: Box[],
-  open: Size
+  open: Box
 ): (Label | null)[] => {
   const placed: Box[] = [];
 
@@ -75,7 +78,7 @@ export const placeLabels = (
     const halfWidth = halfWidthOf(text);
     const inset = halfWidth + EDGE_ROOM;
     const keepInside = (center: number) =>
-      clamp(center, inset, open.width - inset);
+      clamp(center, open.left + inset, open.right - inset);
     const room = MARKER_ROOM * scale;
     const [below, beside, above] = [
       y + room + LABEL_SIZE,

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { REDUCED_MOTION_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
+
 import { UnitSwitch } from "./unit-switch";
 
 interface AboutProps {
@@ -9,6 +11,8 @@ interface AboutProps {
 
 /** The units, where the data comes from, and which asteroids it covers */
 export function About({ dataAge }: AboutProps) {
+  const isMotionReduced = useMediaQuery(REDUCED_MOTION_QUERY);
+
   return (
     <>
       <Section title="Units">
@@ -41,6 +45,14 @@ export function About({ dataAge }: AboutProps) {
           JPL's list is incomplete beyond that distance.
         </p>
       </Section>
+      {isMotionReduced && (
+        <Section title="Motion">
+          <p>
+            Your device asks for reduced motion, so the view doesn't turn by
+            itself.
+          </p>
+        </Section>
+      )}
     </>
   );
 }
