@@ -83,22 +83,55 @@ describe("Short windows", () => {
       expect(box(await findScene()).height).toBeGreaterThan(180);
     });
 
-    it("starts with every asteroid in view, clear of the controls", async () => {
-      await page.viewport(...SIDEWAYS);
-      await renderApp();
-      const scene = await findScene();
-      const { top } = box(scene);
-      const controlsTop = box(page.getByRole("button", { name: "View" })).top;
+    // The second is about what the browser's own bars leave
+    it.each([
+      { viewport: SIDEWAYS, smallest: 130 },
+      { viewport: [844, 340], smallest: 80 },
+      { viewport: [667, 375], smallest: 115 },
+    ] as const)(
+      "draws every asteroid between the scale note and the buttons, at $viewport",
+      async ({ viewport: [width, height], smallest }) => {
+        await page.viewport(width, height);
+        await renderApp();
+        const scene = box(await findScene());
+        const scaleNote = page.getByRole("button", {
+          name: /^Distances compressed/,
+        });
+        // Its width in Inter. Tests use the computer's own font, which can be
+        // too wide for the scene to fit beside the note
+        scaleNote.element().style.width = "400px";
 
-      const { markers } = vi.mocked(drawFrame).mock.lastCall![1];
-      expect(markers).toHaveLength(34);
-      for (const { x, y } of markers) {
-        expect(x).toBeGreaterThan(8);
-        expect(x).toBeLessThan(SIDEWAYS[0] - 8);
-        expect(y).toBeGreaterThan(8);
-        expect(y).toBeLessThan(controlsTop - top);
+        const lastFrame = () => vi.mocked(drawFrame).mock.lastCall![1];
+        const sceneWidth = () => {
+          const xs = lastFrame().rings.at(-1)!.points.map(({ x }) => x);
+          return Math.max(...xs) - Math.min(...xs);
+        };
+        await expect.poll(sceneWidth).toBeGreaterThan(smallest);
+
+        const note = box(scaleNote);
+        const view = box(page.getByRole("button", { name: "View" }));
+        const markers = () =>
+          lastFrame().markers.map(({ x, y }) => ({
+            x: scene.left + x,
+            y: scene.top + y,
+          }));
+        // The scene moves there from where it was before the note's new width
+        await expect
+          .poll(() =>
+            markers().filter(
+              ({ x, y }) =>
+                (x < note.right && y > note.top) ||
+                (x > view.left && y > view.top)
+            )
+          )
+          .toEqual([]);
+        expect(markers()).toHaveLength(34);
+        for (const { y } of markers()) {
+          expect(y).toBeGreaterThan(scene.top + 8);
+          expect(y).toBeLessThan(scene.bottom - 8);
+        }
       }
-    });
+    );
 
     it("fits the longest alert on the line", async () => {
       worker.use(

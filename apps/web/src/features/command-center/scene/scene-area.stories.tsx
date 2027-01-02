@@ -103,6 +103,20 @@ export const Phone: Story = {
   ],
 };
 
+/** On a phone held sideways it goes between the scale note and the buttons */
+export const Sideways: Story = {
+  globals: { viewport: { value: "sideways" } },
+  parameters: { docs: { story: { inline: false, height: "390px" } } },
+  decorators: [
+    (Story) => (
+      <div className="relative h-[187px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: Default.play,
+};
+
 /** The closest asteroid of the week has no path */
 export const ClosestNotDrawn: Story = {
   args: {

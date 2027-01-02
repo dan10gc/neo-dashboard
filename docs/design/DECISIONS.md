@@ -269,7 +269,7 @@ Where this section and anything above disagree, this section wins. The full layo
 - "See true scale" is the first button in the details, and becomes "Back to compressed view". On phones the sheet shrinks to a bar in the alert bar's place, with "Details" and "Compressed view". From there the details open at half height (full height on a phone held sideways), and "Minimize" or a pull down shrinks them again.
 - The Sun marker is at the edge of the scene. It shows a direction, not a distance.
 - The rotation button has a rotation icon, outlined while the scene turns. Play and Pause icons belong to the timeline.
-- The view buttons are in a column at the scene's left edge on desktop, where no drawer covers them. On phones they open from "View", at the bottom right beside the rotation button. The scene fits in the space that the controls and the scale note leave.
+- The view buttons are in a column at the scene's left edge on desktop, where no drawer covers them. On phones they open from "View", at the bottom right beside the rotation button. The scene fits in the space that the controls and the scale note leave. On a phone held sideways that is between the note and the buttons, so it can use the full height, a little right of the middle.
 - Turn and tilt buttons move the near side of the scene the way they point, as a drag does. The scene turns once around in 3 minutes.
 
 **Timeline**
