@@ -63,14 +63,16 @@ interface LabelledMarker extends ScreenPoint {
  *
  * @param important - Earth, and the brackets and circle around markers
  * @param open - The part of the scene that nothing covers
+ * @param corners - In that part, but taken, so they count as other labels
  */
 export const placeLabels = (
   markers: LabelledMarker[],
   important: Box[],
   obstacles: Box[],
-  open: Box
+  open: Box,
+  corners: Box[] = []
 ): (Label | null)[] => {
-  const placed: Box[] = [];
+  const placed = [...corners];
 
   return markers.map(({ text, x, y, scale }) => {
     if (text === null || !isInside(squareAround({ x, y }, 0), open)) return null;

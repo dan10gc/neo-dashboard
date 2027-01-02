@@ -18,7 +18,9 @@ import {
 } from "./build-frame";
 import type { CameraMotion } from "./camera-motion";
 import { LABEL_FONT, drawFrame } from "./draw-frame";
+import { fitBetween } from "./fit-between";
 import { createScenePicker } from "./pick-scene";
+import type { Box } from "./place-labels";
 
 /** More is slower, and hard to see */
 const MAX_PIXEL_RATIO = 2;
@@ -49,6 +51,30 @@ const measureControls = (
   bottom: bottom ? size.height - bottom.offsetTop : 0,
 });
 
+const boxIn = (canvas: HTMLElement, element: HTMLElement): Box => {
+  const scene = canvas.getBoundingClientRect();
+  const { left, right, top, bottom } = element.getBoundingClientRect();
+  return {
+    left: left - scene.left,
+    right: right - scene.left,
+    top: top - scene.top,
+    bottom: bottom - scene.top,
+  };
+};
+
+/** On a phone held sideways the scene goes between the note and the buttons */
+const measureBetween = (
+  canvas: HTMLElement,
+  size: Size,
+  note: HTMLElement | null,
+  buttons: HTMLElement | null
+) => {
+  if (!note || !buttons) return null;
+  const corners = [boxIn(canvas, note), boxIn(canvas, buttons)];
+  const controls = fitBetween(size, corners[0], corners[1]);
+  return controls && { controls, corners };
+};
+
 /** What the controls and a panel take, from what the panel covers of the window */
 const addPanel = (
   canvas: HTMLCanvasElement,
@@ -58,7 +84,7 @@ const addPanel = (
   const { right, bottom } = canvas.getBoundingClientRect();
   return {
     left: controls.left,
-    right: Math.max(0, inWindow.right - (window.innerWidth - right)),
+    right: Math.max(controls.right, inWindow.right - (window.innerWidth - right)),
     // A sheet covers the controls too
     bottom: Math.max(
       controls.bottom,
@@ -72,6 +98,9 @@ interface SceneElements {
   /** The controls that the scene stays clear of, with the canvas's own parent */
   sideRef: RefObject<HTMLElement | null>;
   bottomRef: RefObject<HTMLElement | null>;
+  /** At the left and the right of the bottom */
+  noteRef: RefObject<HTMLElement | null>;
+  buttonsRef: RefObject<HTMLElement | null>;
 }
 
 interface SceneCanvasOptions {
@@ -81,6 +110,8 @@ interface SceneCanvasOptions {
   turnRequest: number;
   /** Whether to show only the selected asteroid, at true scale */
   isTrueScale: boolean;
+  /** On a phone held sideways, where the scene has little height */
+  isSideways: boolean;
   /** What a panel covers, from the window's edges. Keep the same object */
   coveredInWindow: Covered;
 }
@@ -92,7 +123,7 @@ interface SceneCanvasOptions {
  * @returns The frame on the screen
  */
 export const useSceneCanvas = (
-  { canvasRef, sideRef, bottomRef }: SceneElements,
+  { canvasRef, sideRef, bottomRef, noteRef, buttonsRef }: SceneElements,
   scene: TracedScene,
   motion: CameraMotion,
   {
@@ -100,10 +131,11 @@ export const useSceneCanvas = (
     selected,
     turnRequest,
     isTrueScale,
+    isSideways,
     coveredInWindow,
   }: SceneCanvasOptions
 ) => {
-  const shown = useRef({ scene, selected, coveredInWindow });
+  const shown = useRef({ scene, selected, isSideways, coveredInWindow });
   const request = useRef<number | null>(null);
   const lastFrame = useRef<Frame | null>(null);
   const [pickScene] = useState(createScenePicker);
@@ -122,11 +154,12 @@ export const useSceneCanvas = (
     const minute =
       (shownTime.getTime() - Date.parse(scene.content.start)) / MINUTE_MS;
     try {
-      const controls = measureControls(
-        size,
-        sideRef.current,
-        bottomRef.current
-      );
+      const between = shown.current.isSideways
+        ? measureBetween(canvas, size, noteRef.current, buttonsRef.current)
+        : null;
+      const controls =
+        between?.controls ??
+        measureControls(size, sideRef.current, bottomRef.current);
       const { camera, covered, trueScale, isMoving } = motion.advance({
         scene,
         minute,
@@ -141,6 +174,7 @@ export const useSceneCanvas = (
         selected: trueScale?.designation ?? selected,
         controls,
         covered,
+        corners: between?.corners,
       });
       draw(canvas, size, frame);
       lastFrame.current = frame;
@@ -149,7 +183,16 @@ export const useSceneCanvas = (
       setFailure({ error });
       return false;
     }
-  }, [canvasRef, sideRef, bottomRef, motion, shownTime, pickScene]);
+  }, [
+    canvasRef,
+    sideRef,
+    bottomRef,
+    noteRef,
+    buttonsRef,
+    motion,
+    shownTime,
+    pickScene,
+  ]);
 
   /** Draws once before the next paint, however many changes there are */
   const requestDraw = useCallback(() => {
@@ -162,9 +205,9 @@ export const useSceneCanvas = (
   }, [drawNow]);
 
   useEffect(() => {
-    shown.current = { scene, selected, coveredInWindow };
+    shown.current = { scene, selected, isSideways, coveredInWindow };
     requestDraw();
-  }, [scene, selected, coveredInWindow, requestDraw]);
+  }, [scene, selected, isSideways, coveredInWindow, requestDraw]);
 
   useEffect(() => motion.subscribe(requestDraw), [motion, requestDraw]);
   useEffect(() => shownTime.subscribe(requestDraw), [shownTime, requestDraw]);
@@ -182,7 +225,7 @@ export const useSceneCanvas = (
     const observer = new ResizeObserver(() => {
       if (drawNow()) requestDraw();
     });
-    for (const ref of [canvasRef, sideRef, bottomRef]) {
+    for (const ref of [canvasRef, sideRef, bottomRef, noteRef]) {
       if (ref.current) observer.observe(ref.current);
     }
     // The labels' font can arrive after the first draw
@@ -193,7 +236,7 @@ export const useSceneCanvas = (
       if (request.current !== null) cancelAnimationFrame(request.current);
       request.current = null;
     };
-  }, [canvasRef, sideRef, bottomRef, drawNow, requestDraw]);
+  }, [canvasRef, sideRef, bottomRef, noteRef, drawNow, requestDraw]);
 
   return lastFrame;
 };

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 
 import {
   REDUCED_MOTION_QUERY,
+  SIDEWAYS_QUERY,
   WIDE_QUERY,
   useMediaQuery,
 } from "@/hooks/useMediaQuery";
@@ -60,7 +61,10 @@ export function Scene({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sideRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
+  const buttonsRef = useRef<HTMLDivElement>(null);
   const isWide = useMediaQuery(WIDE_QUERY);
+  const isSideways = useMediaQuery(SIDEWAYS_QUERY);
   const traced = useMemo(() => traceScene(content), [content]);
 
   // Kept while it closes, so its content stays until it has gone
@@ -83,7 +87,7 @@ export function Scene({
   };
 
   const lastFrame = useSceneCanvas(
-    { canvasRef, sideRef, bottomRef },
+    { canvasRef, sideRef, bottomRef, noteRef, buttonsRef },
     traced,
     motion,
     {
@@ -91,6 +95,7 @@ export function Scene({
       selected,
       turnRequest,
       isTrueScale,
+      isSideways,
       coveredInWindow: covered,
     }
   );
@@ -162,13 +167,17 @@ export function Scene({
         style={isWide ? { right: `calc(${covered.right}px + 0.5rem)` } : undefined}
         className="pointer-events-none absolute inset-x-2 bottom-1 flex items-end justify-between gap-2"
       >
-        <div className="flex min-w-0 flex-col items-start">
+        <div ref={noteRef} className="flex min-w-0 flex-col items-start">
           {note && <p className="px-2 text-xs text-foreground">{note}</p>}
           <div className="pointer-events-auto max-w-full">
             <ScaleNote isTrueScale={atTrueScale !== undefined} />
           </div>
         </div>
-        {!isWide && <div className="pointer-events-auto">{controls}</div>}
+        {!isWide && (
+          <div ref={buttonsRef} className="pointer-events-auto">
+            {controls}
+          </div>
+        )}
       </div>
     </>
   );

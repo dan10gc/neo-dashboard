@@ -123,6 +123,8 @@ export interface Layout {
 interface FrameOptions extends Partial<Omit<Layout, "size">> {
   /** A designation */
   selected?: string | null;
+  /** The note and the buttons, when the scene goes between them. Labels avoid them */
+  corners?: Box[];
 }
 
 /** The scene's content, with its paths ready to draw at any time and angle */
@@ -154,15 +156,16 @@ const RINGS: RingLook[] = [
 const RING_POINTS = 96;
 /** Narrower scenes have room for one label */
 const LABELS_MIN_WIDTH = 600;
-/** Under the Sun's marker */
+/** Under the Sun's marker, or above it where there is no room */
 const SUN_LABEL_OFFSET = 22;
+const SUN_LABEL_ABOVE = 14;
 
 /** How far the viewer is from Earth. The edge of the scene is 1 away */
 export const VIEW_DISTANCE = 3.4;
 /** What is nearer looks larger, so the edge of the scene goes past its radius */
 const EDGE = 1 / Math.sqrt(1 - 1 / VIEW_DISTANCE ** 2);
 /** Room for the markers and labels at the edge */
-const MARGIN = 20;
+export const MARGIN = 20;
 /** Larger than life: at this scale Earth would be under a tenth of this */
 const EARTH_RADIUS = 0.062;
 /** In pixels, until it's zoomed in. Small, as the Moon can be very close to Earth */
@@ -423,6 +426,7 @@ export const buildFrame = (
     selected = null,
     controls = NO_EDGES,
     covered = controls,
+    corners = [],
   }: FrameOptions = {}
 ): Frame => {
   const view = createView(scene, minute, camera, { size, controls, covered });
@@ -435,7 +439,7 @@ export const buildFrame = (
     focus[1] + sunDirection[1],
     focus[2] + sunDirection[2],
   ]);
-  const sunLabel = { text: "Sun", x: sun.x, y: sun.y + SUN_LABEL_OFFSET };
+  const sunLabel = labelSun(sun, size, corners);
   const earth = buildEarth(scene, view, minute, sunDirection);
   const earthLabelBox = earth.label ? [boxOf(earth.label)] : [];
 
@@ -452,7 +456,7 @@ export const buildFrame = (
     .filter(({ isClosest, isSelected }) => isClosest || isSelected)
     .map((marker) => squareAround(marker, BRACKET_REACH * marker.scale));
   const getRings = (avoid: Box[]) =>
-    buildRings(scene, view, [...avoid, ...earthLabelBox]);
+    buildRings(scene, view, [...avoid, ...earthLabelBox, ...corners]);
   const labels = labelMarkers(
     markers,
     new Map(
@@ -467,7 +471,8 @@ export const buildFrame = (
       boxOf(sunLabel),
       ...earthLabelBox,
     ],
-    view.open
+    view.open,
+    corners
   );
   const labelBoxes = [...labels.values()].flatMap((label) =>
     label ? [boxOf(label)] : []
@@ -496,13 +501,22 @@ export const buildFrame = (
   };
 };
 
+const labelSun = ({ x, y }: ScreenPoint, { height }: Size, corners: Box[]) => {
+  const below = { text: "Sun", x, y: y + SUN_LABEL_OFFSET };
+  const box = boxOf(below);
+  const isFree =
+    box.bottom <= height && !corners.some((c) => isOverlapping(box, c));
+  return isFree ? below : { ...below, y: y - SUN_LABEL_ABOVE };
+};
+
 /** The place of each asteroid's label, by designation */
 const labelMarkers = (
   markers: Omit<Marker, "label">[],
   texts: Map<string, string | null>,
   important: Box[],
   obstacles: Box[],
-  open: Box
+  open: Box,
+  corners: Box[]
 ) => {
   // The most important first, as they get the best places
   const sorted = [...markers].sort(
@@ -517,7 +531,8 @@ const labelMarkers = (
     })),
     important,
     obstacles,
-    open
+    open,
+    corners
   );
   return new Map(sorted.map(({ designation }, i) => [designation, places[i]]));
 };
