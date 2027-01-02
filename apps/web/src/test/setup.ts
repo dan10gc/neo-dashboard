@@ -8,6 +8,10 @@ import { worker } from "./mocks/browser";
 
 import "../index.css";
 
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
+}
+
 // Tests have their own page, so give it the app's theme class
 document.documentElement.className = new DOMParser().parseFromString(
   indexHtml,
@@ -20,6 +24,12 @@ expect.extend(matchers);
 // Loading and drawing a section for the first time can take longer than the
 // default second on a slow machine, such as CI
 configure({ asyncUtilTimeout: 10_000 });
+
+// Tests click and type in a real browser, which React can't see inside `act`. Testing
+// Library still turns this on for its own `render`, `act` and `fireEvent`
+beforeAll(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+});
 
 // Establish API mocking before all tests.
 beforeAll(async () => {
