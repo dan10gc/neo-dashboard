@@ -1,12 +1,13 @@
-import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import { CloseApproachInfo } from "./close-approach-info";
 
 describe("Alert levels page", () => {
-  beforeEach(() => {
-    render(
+  beforeEach(async () => {
+    await render(
       <MemoryRouter>
         <CloseApproachInfo />
       </MemoryRouter>
@@ -15,11 +16,12 @@ describe("Alert levels page", () => {
 
   // Open by default
   const levelsSection = () =>
-    screen.getByRole("region", { name: /Alert Levels/ });
+    page.getByRole("region", { name: /Alert Levels/ });
 
   it("lists the same five levels as the alert card, from 1 to 5", () => {
-    const levels = within(levelsSection())
-      .getAllByRole("listitem", { name: /^Level/ })
+    const levels = levelsSection()
+      .getByRole("listitem", { name: /^Level/ })
+      .elements()
       .map((level) => level.textContent);
 
     expect(levels).toEqual([
@@ -31,12 +33,16 @@ describe("Alert levels page", () => {
     ]);
   });
 
-  it("doesn't tie the levels to a NASA threshold or the Torino scale", () => {
-    expect(levelsSection()).not.toHaveTextContent(/threshold|torino/i);
+  it("doesn't tie the levels to a NASA threshold or the Torino scale", async () => {
+    await expect
+      .element(levelsSection())
+      .not.toHaveTextContent(/threshold|torino/i);
 
-    const introduction = screen.getByRole("heading", {
-      name: "This is NOT a Collision Warning System",
-    }).parentElement;
+    const introduction = page
+      .getByRole("heading", {
+        name: "This is NOT a Collision Warning System",
+      })
+      .element().parentElement;
     expect(introduction).toHaveTextContent("not a threat assessment");
     expect(introduction).not.toHaveTextContent(/torino/i);
   });

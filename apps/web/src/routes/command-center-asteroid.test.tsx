@@ -1,7 +1,6 @@
 import type { CloseApproaches, Pass } from "@neo-monitor/api-contract";
-import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 
 import { DESKTOP, MOBILE, renderApp } from "@/test/app";
 import {
@@ -10,10 +9,10 @@ import {
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
 import { savedWeek } from "@/test/fixtures/saved-week";
+import { box, find } from "@/test/locators";
 import { worker } from "@/test/mocks/browser";
 import { closeApproaches } from "@/test/mocks/close-approaches";
 import {
-  box,
   button,
   content,
   expectNoPanel,
@@ -50,62 +49,74 @@ describe("Asteroid details", () => {
 
   describe("the facts", () => {
     it("come in the spec's order", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
 
-      expect(content(panel)).toHaveTextContent(
-        new RegExp(
-          [
-            "2026 YP.*Other.*Closest this week",
-            "Miss distance.*1\\.4 LD.*0\\.0036 AU.*± less than 0\\.1 LD",
-            "Closest.*Dec 27.*10:04 UTC.*± 8 min",
-            "Go to closest approach.*Share",
-            "Speed.*\\d+\\.\\d km/s",
-            "Size.*3–7 m.*estimated from brightness",
-            "Distance at Dec 26, 17:40 UTC.*1\\.5 LD.*0\\.0037 AU",
-            "Distance for each day.*Sat, Dec 26.*1\\.4 LD.*Fri, Jan 1.*2\\.6 LD",
-            "Direction.*to the side of Earth, as seen from the Sun, above the plane",
-            "Path shape.*bends by about 12° over the week",
-            "Can I see it\\?.*Too faint for most backyard telescopes",
-            "Positions calculated by NASA's JPL",
-          ].join(".*")
-        )
-      );
-      expect(within(panel).getByTestId("week-curve")).toBeVisible();
-      expect(panel).not.toHaveTextContent("Uncertain path");
-      expect(panel).not.toHaveTextContent("potentially hazardous");
+      await expect
+        .element(content(panel))
+        .toHaveTextContent(
+          new RegExp(
+            [
+              "2026 YP.*Other.*Closest this week",
+              "Miss distance.*1\\.4 LD.*0\\.0036 AU.*± less than 0\\.1 LD",
+              "Closest.*Dec 27.*10:04 UTC.*± 8 min",
+              "Go to closest approach.*Share",
+              "Speed.*\\d+\\.\\d km/s",
+              "Size.*3–7 m.*estimated from brightness",
+              "Distance at Dec 26, 17:40 UTC.*1\\.5 LD.*0\\.0037 AU",
+              "Distance for each day.*Sat, Dec 26.*1\\.4 LD.*Fri, Jan 1.*2\\.6 LD",
+              "Direction.*to the side of Earth, as seen from the Sun, above the plane",
+              "Path shape.*bends by about 12° over the week",
+              "Can I see it\\?.*Too faint for most backyard telescopes",
+              "Positions calculated by NASA's JPL",
+            ].join(".*")
+          )
+        );
+      await expect.element(panel.getByTestId("week-curve")).toBeVisible();
+      await expect.element(panel).not.toHaveTextContent("Uncertain path");
+      await expect
+        .element(panel)
+        .not.toHaveTextContent("potentially hazardous");
     });
 
     it("explain what PHA means", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("5693 (1993 EA)");
 
-      expect(content(panel)).toHaveTextContent(
-        /PHA.*What PHA means.*size and orbit.*doesn't mean an impact is expected/
-      );
-      expect(panel).toHaveTextContent("An 8-inch or larger telescope");
-      expect(panel).not.toHaveTextContent("Closest this week");
+      await expect
+        .element(content(panel))
+        .toHaveTextContent(
+          /PHA.*What PHA means.*size and orbit.*doesn't mean an impact is expected/
+        );
+      await expect
+        .element(panel)
+        .toHaveTextContent("An 8-inch or larger telescope");
+      await expect.element(panel).not.toHaveTextContent("Closest this week");
     });
 
     it("follow the chosen units, except for distances", async () => {
       localStorage.setItem("unitSystem", "imperial");
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
 
-      expect(panel).toHaveTextContent(/Speed.*mi\/s.*Size.*11–25 ft/);
-      expect(panel).toHaveTextContent("1.4 LD");
+      await expect
+        .element(panel)
+        .toHaveTextContent(/Speed.*mi\/s.*Size.*11–25 ft/);
+      await expect.element(panel).toHaveTextContent("1.4 LD");
     });
 
     it("say when a path is uncertain", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2021 PF7");
 
-      expect(panel).toHaveTextContent("Probably 7.9–23.9 LD");
-      expect(panel).toHaveTextContent("± 18 h 19 min");
-      expect(panel).toHaveTextContent(
-        /Uncertain path.*JPL's best estimate\. The asteroid is probably within 9\.1 LD of this path\./
-      );
-      expect(panel).not.toHaveTextContent("up to");
+      await expect.element(panel).toHaveTextContent("Probably 7.9–23.9 LD");
+      await expect.element(panel).toHaveTextContent("± 18 h 19 min");
+      await expect
+        .element(panel)
+        .toHaveTextContent(
+          /Uncertain path.*JPL's best estimate\. The asteroid is probably within 9\.1 LD of this path\./
+        );
+      await expect.element(panel).not.toHaveTextContent("up to");
     });
 
     it("leave out what needs a path when there is none", async () => {
@@ -114,14 +125,16 @@ describe("Asteroid details", () => {
           weekWith("2026 YP", { path: null, brightestMagnitude: null, size: null })
         )
       );
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
 
-      expect(panel).toHaveTextContent("Path not available");
-      expect(within(panel).queryByTestId("week-curve")).toBeNull();
-      expect(panel).toHaveTextContent("1.4 LD");
-      expect(panel).toHaveTextContent("Size unknown");
-      expect(panel).toHaveTextContent("Brightness unknown");
+      await expect.element(panel).toHaveTextContent("Path not available");
+      await expect
+        .element(panel.getByTestId("week-curve"))
+        .not.toBeInTheDocument();
+      await expect.element(panel).toHaveTextContent("1.4 LD");
+      await expect.element(panel).toHaveTextContent("Size unknown");
+      await expect.element(panel).toHaveTextContent("Brightness unknown");
       for (const text of [
         "Distance for each day",
         "Direction",
@@ -131,7 +144,7 @@ describe("Asteroid details", () => {
         "Distance at",
         "Go to closest approach",
       ]) {
-        expect(panel).not.toHaveTextContent(text);
+        await expect.element(panel).not.toHaveTextContent(text);
       }
     });
   });
@@ -143,45 +156,45 @@ describe("Asteroid details", () => {
     beforeEach(() => page.viewport(...viewport));
 
     it("go through the passes in date order, and stop at both ends", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YR1");
       const previous = button(panel, "Previous asteroid");
       const next = button(panel, "Next asteroid");
-      expect(previous).toHaveAttribute("aria-disabled", "true");
+      await expect.element(previous).toHaveAttribute("aria-disabled", "true");
 
       await userEvent.click(next);
       await findDetails("2026 YE1");
       await userEvent.click(next);
       await findDetails("2015 XN");
-      expect(next).toHaveFocus();
+      await expect.element(next).toHaveFocus();
       await userEvent.click(previous);
       await findDetails("2026 YE1");
       await userEvent.click(previous);
       await findDetails("2026 YR1");
-      act(() => previous.focus());
+      previous.element().focus();
       await userEvent.keyboard("{Enter}");
 
-      expect(await findDetails("2026 YR1")).toBeVisible();
+      await expect.element(await findDetails("2026 YR1")).toBeVisible();
     });
 
     it("start at the top for each asteroid", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
-      content(panel).scrollTop = 200;
-      expect(content(panel).scrollTop).toBeGreaterThan(0);
+      content(panel).element().scrollTop = 200;
+      expect(content(panel).element().scrollTop).toBeGreaterThan(0);
 
       await userEvent.click(button(panel, "Next asteroid"));
 
       await findDetails("2026 YD");
-      expect(content(panel).scrollTop).toBe(0);
+      expect(content(panel).element().scrollTop).toBe(0);
     });
 
     it("return to the same place in the list with Back", async () => {
-      const { goBack } = renderApp();
+      const { goBack } = await renderApp();
       const list = await openPasses();
       const picked = row(list, "2026 XO9");
-      picked.scrollIntoView({ block: "center" });
-      const { scrollTop } = content(list);
+      picked.element().scrollIntoView({ block: "center" });
+      const { scrollTop } = content(list).element();
       expect(scrollTop).toBeGreaterThan(500);
       await userEvent.click(picked);
       const panel = await findDetails("2026 XO9");
@@ -191,19 +204,19 @@ describe("Asteroid details", () => {
       await goBack();
 
       const again = await findPanel("All passes");
-      await waitFor(() => expect(row(again, "2026 XO9")).toHaveFocus());
-      expect(content(again).scrollTop).toBeCloseTo(scrollTop, 0);
+      await expect.element(row(again, "2026 XO9")).toHaveFocus();
+      expect(content(again).element().scrollTop).toBeCloseTo(scrollTop, 0);
 
       await goBack();
       await expectNoPanel();
-      expect(content(await openPasses()).scrollTop).toBe(0);
+      expect(content(await openPasses()).element().scrollTop).toBe(0);
     });
 
     it("leave no step behind when closed", async () => {
-      const { goBack } = renderApp("/close-approach-info");
-      await screen.findByText("Understanding Close Approach Alerts");
+      const { goBack } = await renderApp("/close-approach-info");
+      await find(page.getByText("Understanding Close Approach Alerts"));
       await userEvent.click(
-        screen.getAllByRole("link", { name: "Back to this week" })[0]
+        page.getByRole("link", { name: "Back to this week" }).elements()[0]
       );
       const panel = await openAsteroid("2026 YP");
       await userEvent.click(button(panel, "Next asteroid"));
@@ -213,13 +226,13 @@ describe("Asteroid details", () => {
 
       await expectNoPanel();
       const opener = await findPassesButton();
-      await waitFor(() => expect(opener).toHaveFocus());
+      await expect.element(opener).toHaveFocus();
       await goBack();
-      await screen.findByText("Understanding Close Approach Alerts");
+      await find(page.getByText("Understanding Close Approach Alerts"));
     });
 
     it("have a text contrast of at least 4.5:1", async () => {
-      renderApp();
+      await renderApp();
       await openAsteroid("2021 PF7");
 
       expect(findLowContrastText()).toEqual([]);
@@ -227,12 +240,12 @@ describe("Asteroid details", () => {
   });
 
   it("return to the list from the header on desktop", async () => {
-    const { goBack } = renderApp();
+    const { goBack } = await renderApp();
     await openAsteroid("2026 YP");
 
     await userEvent.click(await findPassesButton());
 
-    expect(await findPanel("All passes")).toBeVisible();
+    await expect.element(await findPanel("All passes")).toBeVisible();
     await goBack();
     await expectNoPanel();
   });
@@ -242,18 +255,18 @@ describe("Asteroid details", () => {
     const half = height / 2;
     const full = height - 24;
     const backdrop = () =>
-      getComputedStyle(screen.getByTestId("sheet-backdrop")).backgroundColor;
+      getComputedStyle(page.getByTestId("sheet-backdrop").element())
+        .backgroundColor;
     // The alpha of either "rgba(0, 0, 0, 0)" or "oklab(0 0 0 / 0)"
     const TRANSPARENT = /[\s,]0\)$/;
     const DIMMED = /[\s,]0\.8\)$/;
-    const expectHeight = (panel: HTMLElement, expected: number) =>
-      waitFor(() => {
-        expect(box(panel).height).toBeCloseTo(expected, 0);
-        expect(box(panel).bottom).toBeCloseTo(height, 0);
-      });
-    const drag = (panel: HTMLElement, distance: number) =>
+    const expectHeight = async (panel: Locator, expected: number) => {
+      await expect.poll(() => box(panel).height).toBeCloseTo(expected, 0);
+      await expect.poll(() => box(panel).bottom).toBeCloseTo(height, 0);
+    };
+    const drag = (panel: Locator, distance: number) =>
       userEvent.dragAndDrop(
-        within(panel).getByTestId("sheet-bar"),
+        panel.getByTestId("sheet-bar"),
         document.documentElement,
         {
           sourcePosition: { x: 60, y: 20 },
@@ -264,31 +277,31 @@ describe("Asteroid details", () => {
     beforeEach(() => page.viewport(...MOBILE));
 
     it("open at half height, without dimming the page", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
 
       await expectHeight(panel, half);
-      await waitFor(() => expect(backdrop()).toMatch(TRANSPARENT));
+      await expect.poll(() => backdrop()).toMatch(TRANSPARENT);
     });
 
     it("grow and shrink with a button, and dim the page at full height", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
 
       await userEvent.click(button(panel, "Expand"));
       await expectHeight(panel, full);
-      await waitFor(() => expect(backdrop()).toMatch(DIMMED));
+      await expect.poll(() => backdrop()).toMatch(DIMMED);
 
       await userEvent.click(button(panel, "Next asteroid"));
       await expectHeight(await findDetails("2026 YD"), full);
 
       await userEvent.click(button(panel, "Shrink"));
       await expectHeight(panel, half);
-      await waitFor(() => expect(backdrop()).toMatch(TRANSPARENT));
+      await expect.poll(() => backdrop()).toMatch(TRANSPARENT);
     });
 
     it("pull up to full height, and down again to close", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
 
       await drag(panel, -300);
@@ -301,7 +314,7 @@ describe("Asteroid details", () => {
     });
 
     it("close from full height when pulled past half", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
       await userEvent.click(button(panel, "Expand"));
       await expectHeight(panel, full);
@@ -312,13 +325,15 @@ describe("Asteroid details", () => {
     });
 
     it("open at half height again after the list", async () => {
-      const { goBack } = renderApp();
+      const { goBack } = await renderApp();
       const panel = await openAsteroid("2026 YP");
       await userEvent.click(button(panel, "Expand"));
       await expectHeight(panel, full);
       await goBack();
       const list = await findPanel("All passes");
-      expect(within(list).queryByRole("button", { name: "Shrink" })).toBeNull();
+      await expect
+        .element(list.getByRole("button", { name: "Shrink" }))
+        .not.toBeInTheDocument();
       await expectHeight(list, full);
 
       await userEvent.click(row(list, "2026 YD"));
@@ -328,10 +343,10 @@ describe("Asteroid details", () => {
 
     it("fit the title bar on the narrowest phones", async () => {
       await page.viewport(320, 640);
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
 
-      expect(panel.scrollWidth).toBe(320);
+      expect(panel.element().scrollWidth).toBe(320);
       expect(box(button(panel, "Close")).right).toBeLessThanOrEqual(320);
       expect(box(button(panel, "Close")).width).toBe(44);
     });

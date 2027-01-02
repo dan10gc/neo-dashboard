@@ -1,4 +1,3 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -10,7 +9,9 @@ import {
   setReducedMotion,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
-import { box, expectNoPanel, findPanel, openAsteroid } from "@/test/panels";
+import { fire } from "@/test/events";
+import { box, find } from "@/test/locators";
+import { expectNoPanel, findPanel, openAsteroid } from "@/test/panels";
 
 vi.mock("@/features/command-center/scene/draw-frame", { spy: true });
 
@@ -35,24 +36,28 @@ const markerOf = (designation: string) =>
 const places = () => lastFrame().markers.map(({ x, y }) => [x, y]);
 
 const findDrawnScene = async () => {
-  const scene = await screen.findByRole("img", {
-    name: /asteroids? passing Earth/,
-  });
-  await waitFor(() => expect(drawFrame).toHaveBeenCalled());
+  const scene = await find(
+    page.getByRole("img", {
+      name: /asteroids? passing Earth/,
+    })
+  );
+  await expect.poll(() => drawFrame).toHaveBeenCalled();
   return scene;
 };
 const press = (name: string) =>
-  userEvent.click(screen.getByRole("button", { name }));
+  userEvent.click(page.getByRole("button", { name }));
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const expectRotating = async () => {
-  expect(screen.getByRole("button", { name: "Pause rotation" })).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Pause rotation" }))
+    .toBeVisible();
   const before = places();
-  await waitFor(() => expect(places()).not.toEqual(before));
+  await expect.poll(() => places()).not.toEqual(before);
 };
 /** Once any turn has ended */
 const expectStopped = async () => {
-  await screen.findByRole("button", { name: "Start rotation" });
+  await find(page.getByRole("button", { name: "Start rotation" }));
   await wait(700);
   const before = places();
   await wait(200);
@@ -77,7 +82,7 @@ describe("Command center scene controls", () => {
       "turns by itself until it's paused on $layout",
       async ({ viewport }) => {
         await page.viewport(...viewport);
-        renderApp();
+        await renderApp();
         await findDrawnScene();
         await expectRotating();
 
@@ -91,25 +96,25 @@ describe("Command center scene controls", () => {
 
     it("stops on a drag, but not on a tap or a zoom", async () => {
       vi.spyOn(Element.prototype, "setPointerCapture").mockReturnValue();
-      renderApp();
+      await renderApp();
       const scene = await findDrawnScene();
       const at = { pointerId: 1, button: 0, clientY: 200 };
 
-      fireEvent.wheel(scene, { deltaY: -50 });
-      fireEvent.pointerDown(scene, { ...at, clientX: 200 });
-      fireEvent.pointerMove(scene, { ...at, clientX: 203 });
-      fireEvent.pointerUp(scene, { ...at, clientX: 203 });
+      await fire(scene, "wheel", { deltaY: -50 });
+      await fire(scene, "pointerdown", { ...at, clientX: 200 });
+      await fire(scene, "pointermove", { ...at, clientX: 203 });
+      await fire(scene, "pointerup", { ...at, clientX: 203 });
       await expectRotating();
 
-      fireEvent.pointerDown(scene, { ...at, clientX: 200 });
-      fireEvent.pointerMove(scene, { ...at, clientX: 260 });
-      fireEvent.pointerUp(scene, { ...at, clientX: 260 });
+      await fire(scene, "pointerdown", { ...at, clientX: 200 });
+      await fire(scene, "pointermove", { ...at, clientX: 260 });
+      await fire(scene, "pointerup", { ...at, clientX: 260 });
       await expectStopped();
     });
 
     it("goes on after a pinch, whichever finger leaves first", async () => {
       vi.spyOn(Element.prototype, "setPointerCapture").mockReturnValue();
-      renderApp();
+      await renderApp();
       const scene = await findDrawnScene();
       const at = (pointerId: number, clientX: number) => ({
         pointerId,
@@ -118,28 +123,28 @@ describe("Command center scene controls", () => {
         button: 0,
       });
 
-      fireEvent.pointerDown(scene, at(1, 150));
-      fireEvent.pointerDown(scene, at(2, 250));
-      fireEvent.pointerMove(scene, at(2, 300));
-      fireEvent.pointerUp(scene, at(1, 150));
-      fireEvent.pointerMove(scene, at(2, 320));
-      fireEvent.pointerUp(scene, at(2, 320));
-      await waitFor(() => expect(lastFrame().zoom).toBeCloseTo(1.5));
+      await fire(scene, "pointerdown", at(1, 150));
+      await fire(scene, "pointerdown", at(2, 250));
+      await fire(scene, "pointermove", at(2, 300));
+      await fire(scene, "pointerup", at(1, 150));
+      await fire(scene, "pointermove", at(2, 320));
+      await fire(scene, "pointerup", at(2, 320));
+      await expect.poll(() => lastFrame().zoom).toBeCloseTo(1.5);
       await expectRotating();
     });
 
     it("waits while a sheet covers the pause button", async () => {
       await page.viewport(...MOBILE);
       // Not in the week, so no asteroid is selected
-      renderApp("/?asteroid=2020-AA");
+      await renderApp("/?asteroid=2020-AA");
       const panel = await findPanel("Asteroid 2020 AA");
-      await waitFor(() => expect(drawFrame).toHaveBeenCalled());
+      await expect.poll(() => drawFrame).toHaveBeenCalled();
       await wait(700);
       const before = places();
       await wait(200);
       expect(places()).toEqual(before);
 
-      await userEvent.click(within(panel).getByRole("button", { name: "Close" }));
+      await userEvent.click(panel.getByRole("button", { name: "Close" }));
       await expectNoPanel();
       await expectRotating();
     });
@@ -148,7 +153,7 @@ describe("Command center scene controls", () => {
       "stops on %s",
       async (name) => {
         await page.viewport(...DESKTOP);
-        renderApp();
+        await renderApp();
         await findDrawnScene();
         await press(name);
         await expectStopped();
@@ -159,7 +164,7 @@ describe("Command center scene controls", () => {
       "goes on after %s",
       async (name) => {
         await page.viewport(...DESKTOP);
-        renderApp();
+        await renderApp();
         await findDrawnScene();
         await press(name);
         await wait(700);
@@ -169,7 +174,7 @@ describe("Command center scene controls", () => {
 
     it("stops on selecting an asteroid, and stays stopped after it closes", async () => {
       await page.viewport(...DESKTOP);
-      const { goBack } = renderApp();
+      const { goBack } = await renderApp();
       await findDrawnScene();
       await openAsteroid("2026 XO9");
       await expectStopped();
@@ -181,7 +186,7 @@ describe("Command center scene controls", () => {
 
     it("stops when the open asteroid is tapped again", async () => {
       await page.viewport(...DESKTOP);
-      renderApp("/?asteroid=2026-XO9");
+      await renderApp("/?asteroid=2026-XO9");
       const scene = await findDrawnScene();
       await expectStopped();
       await press("Start rotation");
@@ -196,23 +201,29 @@ describe("Command center scene controls", () => {
   describe("view buttons", () => {
     it("are on the page on desktop, and behind View on phones", async () => {
       await page.viewport(...DESKTOP);
-      const { unmount } = renderApp();
+      const { unmount } = await renderApp();
       await findDrawnScene();
       for (const name of VIEW_BUTTONS) {
-        expect(screen.getByRole("button", { name })).toBeVisible();
+        await expect.element(page.getByRole("button", { name })).toBeVisible();
       }
-      expect(screen.queryByRole("button", { name: "View" })).toBeNull();
-      unmount();
+      await expect
+        .element(page.getByRole("button", { name: "View" }))
+        .not.toBeInTheDocument();
+      await unmount();
 
       await page.viewport(...MOBILE);
-      renderApp();
+      await renderApp();
       await findDrawnScene();
-      expect(screen.queryByRole("button", { name: "Turn left" })).toBeNull();
+      await expect
+        .element(page.getByRole("button", { name: "Turn left" }))
+        .not.toBeInTheDocument();
 
       await press("View");
-      const view = await screen.findByRole("dialog", { name: "View" });
+      const view = await find(page.getByRole("dialog", { name: "View" }));
       for (const name of VIEW_BUTTONS) {
-        const button = within(view).getByRole("button", { name });
+        const button = view
+          .getByRole("button", { name })
+          .element() as HTMLElement;
         // Without the scale that it opens with
         expect(button.offsetWidth).toBeGreaterThanOrEqual(44);
         expect(button.offsetHeight).toBeGreaterThanOrEqual(44);
@@ -222,13 +233,13 @@ describe("Command center scene controls", () => {
       // It stays open, to press more than once
       await press("Zoom in");
       await press("Zoom in");
-      await waitFor(() => expect(lastFrame().zoom).toBeGreaterThan(1.5));
+      await expect.poll(() => lastFrame().zoom).toBeGreaterThan(1.5);
     });
 
     it("turn, tilt, zoom and reset the view", async () => {
       await setReducedMotion(true);
       await page.viewport(...DESKTOP);
-      renderApp();
+      await renderApp();
       await findDrawnScene();
       const start = places();
       const nearest = () =>
@@ -237,27 +248,27 @@ describe("Command center scene controls", () => {
       // The near side goes where the button says
       const { designation, x } = nearest();
       await press("Turn right");
-      await waitFor(() => expect(markerOf(designation).x).toBeGreaterThan(x));
+      await expect.poll(() => markerOf(designation).x).toBeGreaterThan(x);
       await press("Turn left");
-      await waitFor(() => expect(markerOf(designation).x).toBeCloseTo(x));
+      await expect.poll(() => markerOf(designation).x).toBeCloseTo(x);
       await press("Turn left");
-      await waitFor(() => expect(markerOf(designation).x).toBeLessThan(x));
+      await expect.poll(() => markerOf(designation).x).toBeLessThan(x);
 
       const { designation: near, y } = nearest();
       await press("Tilt up");
-      await waitFor(() => expect(markerOf(near).y).toBeLessThan(y));
+      await expect.poll(() => markerOf(near).y).toBeLessThan(y);
       await press("Tilt down");
       await press("Tilt down");
-      await waitFor(() => expect(markerOf(near).y).toBeGreaterThan(y));
+      await expect.poll(() => markerOf(near).y).toBeGreaterThan(y);
 
       await press("Zoom in");
-      await waitFor(() => expect(lastFrame().zoom).toBeGreaterThan(1));
+      await expect.poll(() => lastFrame().zoom).toBeGreaterThan(1);
       await press("Zoom out");
       await press("Zoom out");
-      await waitFor(() => expect(lastFrame().zoom).toBeLessThan(1));
+      await expect.poll(() => lastFrame().zoom).toBeLessThan(1);
 
       await press("Reset view");
-      await waitFor(() => expect(lastFrame().zoom).toBe(1));
+      await expect.poll(() => lastFrame().zoom).toBe(1);
       places().forEach(([x, y], i) => {
         expect(x).toBeCloseTo(start[i][0]);
         expect(y).toBeCloseTo(start[i][1]);
@@ -266,17 +277,18 @@ describe("Command center scene controls", () => {
 
     it("finish their turn when the details close", async () => {
       await page.viewport(...DESKTOP);
-      renderApp();
+      await renderApp();
       await findDrawnScene();
       await press("Pause rotation");
       const start = places();
       const panel = await openAsteroid("2026 VX3");
       await wait(700);
 
-      const close = within(panel).getByRole("button", { name: "Close" });
-      fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+      const close = panel.getByRole("button", { name: "Close" });
+      // A real click takes longer, and the turn could end before the second one
+      await fire(page.getByRole("button", { name: "Reset view" }), "click");
       await wait(50);
-      fireEvent.click(close);
+      await fire(close, "click");
       await expectNoPanel();
       await wait(700);
       places().forEach(([x, y], i) => {
@@ -288,19 +300,19 @@ describe("Command center scene controls", () => {
 
     it("work by keyboard, and count every press of a fast series", async () => {
       await page.viewport(...DESKTOP);
-      renderApp();
+      await renderApp();
       await findDrawnScene();
 
-      screen.getByRole("button", { name: "Zoom in" }).focus();
+      page.getByRole("button", { name: "Zoom in" }).element().focus();
       await userEvent.keyboard("{Enter}{Enter} ");
-      await waitFor(() => expect(lastFrame().zoom).toBeCloseTo(1.3 ** 3));
+      await expect.poll(() => lastFrame().zoom).toBeCloseTo(1.3 ** 3);
     });
   });
 
   describe("with reduced motion", () => {
     it("starts paused, and can still be started", async () => {
       await setReducedMotion(true);
-      renderApp();
+      await renderApp();
       await findDrawnScene();
       await expectStopped();
 
@@ -309,7 +321,7 @@ describe("Command center scene controls", () => {
     });
 
     it("stops when it's turned on during the visit", async () => {
-      renderApp();
+      await renderApp();
       await findDrawnScene();
       await expectRotating();
       await setReducedMotion(true);
@@ -319,16 +331,16 @@ describe("Command center scene controls", () => {
     it("moves the view at once, and otherwise gradually", async () => {
       await page.viewport(...DESKTOP);
       const zooms = async () => {
-        const { unmount } = renderApp();
+        const { unmount } = await renderApp();
         await findDrawnScene();
         vi.mocked(drawFrame).mockClear();
         await press("Zoom in");
-        await waitFor(() => expect(lastFrame().zoom).toBe(1.3));
+        await expect.poll(() => lastFrame().zoom).toBe(1.3);
         const seen = vi
           .mocked(drawFrame)
           .mock.calls.map(([, { zoom }]) => zoom)
           .filter((zoom) => zoom !== 1);
-        unmount();
+        await unmount();
         return new Set(seen).size;
       };
 
@@ -340,26 +352,30 @@ describe("Command center scene controls", () => {
     it("says why in About", async () => {
       const reason =
         "Your device asks for reduced motion, so the view doesn't turn by itself.";
-      const { unmount } = renderApp();
-      await userEvent.click(await screen.findByRole("button", { name: "About" }));
-      await within(await findPanel("About")).findByText("Units");
-      expect(screen.queryByText(reason)).toBeNull();
-      unmount();
+      const { unmount } = await renderApp();
+      await userEvent.click(
+        await find(page.getByRole("button", { name: "About" }))
+      );
+      await find((await findPanel("About")).getByText("Units"));
+      await expect.element(page.getByText(reason)).not.toBeInTheDocument();
+      await unmount();
 
       await setReducedMotion(true);
-      renderApp();
-      await userEvent.click(await screen.findByRole("button", { name: "About" }));
-      expect(await screen.findByText(reason)).toBeVisible();
+      await renderApp();
+      await userEvent.click(
+        await find(page.getByRole("button", { name: "About" }))
+      );
+      await expect.element(page.getByText(reason)).toBeVisible();
     });
   });
 
   it("keeps the pause button clear of the drawer", async () => {
     await page.viewport(1100, 700);
-    renderApp();
+    await renderApp();
     await findDrawnScene();
     const panel = await openAsteroid("2026 XO9");
 
-    const pause = screen.getByRole("button", { name: "Start rotation" });
+    const pause = page.getByRole("button", { name: "Start rotation" });
     expect(box(pause).right).toBeLessThan(box(panel).left);
   });
 
@@ -369,12 +385,13 @@ describe("Command center scene controls", () => {
       // So that each press turns at once
       await setReducedMotion(true);
       await page.viewport(...viewport);
-      renderApp();
+      await renderApp();
       const scene = await findDrawnScene();
       const sceneBox = box(scene);
-      const controls = screen
-        .getAllByRole("button")
-        .filter((button) => scene.parentElement!.contains(button))
+      const controls = page
+        .getByRole("button")
+        .elements()
+        .filter((button) => scene.element().parentElement!.contains(button))
         .map(box);
       expect(controls.length).toBeGreaterThanOrEqual(3);
       if (viewport === MOBILE) await press("View");
@@ -383,7 +400,7 @@ describe("Command center scene controls", () => {
       for (let turned = 0; turned < 24; turned++) {
         const before = places();
         await press("Turn right");
-        await waitFor(() => expect(places()).not.toEqual(before));
+        await expect.poll(() => places()).not.toEqual(before);
 
         const { markers, size } = lastFrame();
         expect(markers).toHaveLength(34);

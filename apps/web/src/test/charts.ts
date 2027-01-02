@@ -1,5 +1,7 @@
-import { act, waitFor } from "@testing-library/react";
 import { expect } from "vitest";
+import type { Locator } from "vitest/browser";
+
+import { act } from "@/test/events";
 
 const nextFrame = () =>
   act(
@@ -7,9 +9,10 @@ const nextFrame = () =>
   );
 
 /** Finds a section's chart, which is drawn again once its width is known */
-export const findChart = async (section: HTMLElement) => {
-  const query = () => section.querySelector<HTMLElement>(".recharts-wrapper");
-  await waitFor(() => expect(query()).not.toBeNull());
+export const findChart = async (section: Locator) => {
+  const query = () =>
+    section.element().querySelector<HTMLElement>(".recharts-wrapper");
+  await expect.poll(query).not.toBeNull();
 
   let chart: HTMLElement | null = null;
   while (chart !== query()) {
@@ -21,11 +24,11 @@ export const findChart = async (section: HTMLElement) => {
 };
 
 /** The labels along an axis */
-export const axisTicks = (section: HTMLElement, axis: "xAxis" | "yAxis") => [
-  ...section.querySelectorAll(
-    `.recharts-${axis} .recharts-cartesian-axis-tick-value`
-  ),
+export const axisTicks = (section: Locator, axis: "xAxis" | "yAxis") => [
+  ...section
+    .element()
+    .querySelectorAll(`.recharts-${axis} .recharts-cartesian-axis-tick-value`),
 ];
 
-export const axisLabels = (section: HTMLElement, axis: "xAxis" | "yAxis") =>
+export const axisLabels = (section: Locator, axis: "xAxis" | "yAxis") =>
   axisTicks(section, axis).map((tick) => tick.textContent);

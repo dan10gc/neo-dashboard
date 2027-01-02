@@ -99,6 +99,10 @@ VITE_ENABLE_MSW=true     # Enable Mock Service Worker
 4. **Testing Strategy**:
    - **100% coverage** on business-critical transformers (`src/lib/transformers/`)
    - Web tests run in headless Chromium through Vitest browser mode, not jsdom
+   - Render with `vitest-browser-react`, and await it. Find elements with locators (`page.getByRole`), not Testing Library. Names and texts have to match in full, unless you pass a regular expression
+   - Check elements with `await expect.element(locator)` and other values with `await expect.poll(() => value)`. Both retry until they pass. A locator always exists, so use `.query()` to ask whether its element does
+   - Click and type with `userEvent` from `vitest/browser`, which sends real input. `fire` in `src/test/events.ts` sends one event to an element, for exact pointers and timing. `act`, beside it, is for changes that aren't the visitor's, such as moving the clock
+   - `src/test/locators.ts` has `find` and `findAll`, which wait for elements, and `box`, which measures one
    - Mock Service Worker (MSW) for API mocking (handlers in `src/test/mocks/`)
    - To check what the scene drew, spy on `draw-frame` with `vi.mock(path, { spy: true })` and read the last `Frame`, as in `command-center-scene.test.tsx`. The scene turns by itself, so pause it before comparing places. No screenshot comparisons
    - To test a failed chunk, fail its request with MSW: a `vi.mock` factory that throws doesn't work in browser mode
@@ -133,7 +137,7 @@ Read `apps/worker/AGENTS.md` before changing the Worker, its API, the hourly job
 - Focus on **business-critical** transformation logic (100% coverage)
 - Use saved API and JPL responses, not made-up ones
 - MSW for integration tests with API mocking
-- Component tests via Vitest + React Testing Library
+- Component tests via Vitest browser mode + `vitest-browser-react`
 
 ### Turborepo Caching
 

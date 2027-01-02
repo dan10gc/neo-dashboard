@@ -1,12 +1,12 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 
 describe("Tabs", () => {
-  it("should render tabs with triggers and content", () => {
-    render(
+  it("should render tabs with triggers and content", async () => {
+    await render(
       <Tabs defaultValue="tab1">
         <TabsList>
           <TabsTrigger value="tab1">Tab 1</TabsTrigger>
@@ -17,15 +17,13 @@ describe("Tabs", () => {
       </Tabs>
     );
 
-    expect(screen.getByText("Tab 1")).toBeInTheDocument();
-    expect(screen.getByText("Tab 2")).toBeInTheDocument();
-    expect(screen.getByText("Content for Tab 1")).toBeVisible();
+    await expect.element(page.getByText("Tab 1")).toBeInTheDocument();
+    await expect.element(page.getByText("Tab 2")).toBeInTheDocument();
+    await expect.element(page.getByText("Content for Tab 1")).toBeVisible();
   });
 
   it("should switch tabs when clicked", async () => {
-    const user = userEvent.setup();
-
-    render(
+    await render(
       <Tabs defaultValue="tab1">
         <TabsList>
           <TabsTrigger value="tab1">First Tab</TabsTrigger>
@@ -37,12 +35,12 @@ describe("Tabs", () => {
     );
 
     // Initially, first tab content is visible
-    expect(screen.getByText("First tab content")).toBeVisible();
+    await expect.element(page.getByText("First tab content")).toBeVisible();
 
     // Click on second tab
-    await user.click(screen.getByText("Second Tab"));
+    await userEvent.click(page.getByText("Second Tab"));
 
     // Second tab content should now be visible
-    expect(screen.getByText("Second tab content")).toBeVisible();
+    await expect.element(page.getByText("Second tab content")).toBeVisible();
   });
 });

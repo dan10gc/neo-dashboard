@@ -1,12 +1,12 @@
-import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { DESKTOP, MOBILE, renderApp } from "@/test/app";
 import {
   resetBrowserSettingsAfterEach,
   setReducedMotion,
 } from "@/test/browser-settings";
+import { find } from "@/test/locators";
 
 vi.mock("./command-center", () => ({
   CommandCenterRoute: () => <p>Command center content</p>,
@@ -15,9 +15,7 @@ vi.mock("./command-center", () => ({
 const TITLE = "NEO Monitor test page";
 const LONG_PATH = `/asteroids/${"a-very-long-address".repeat(30)}`;
 
-const heading = () => screen.findByRole("heading", { name: "Page not found" });
-const queryHeading = () =>
-  screen.queryByRole("heading", { name: "Page not found" });
+const heading = () => page.getByRole("heading", { name: "Page not found" });
 
 describe("Page not found", () => {
   resetBrowserSettingsAfterEach();
@@ -44,42 +42,48 @@ describe("Page not found", () => {
   it.each(["/nope", "/asteroids/2019-ok"])(
     "shows the attempted path %s, with the nav and footer",
     async (path) => {
-      renderApp(path);
+      await renderApp(path);
 
-      expect(await heading()).toBeInTheDocument();
-      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(screen.getByText(path)).toBeInTheDocument();
-      expect(
-        screen.getByRole("navigation", { name: "Main" })
-      ).toBeInTheDocument();
-      expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+      await expect.element(heading()).toBeInTheDocument();
+      await expect
+        .element(page.getByRole("heading", { level: 1 }))
+        .toHaveLength(1);
+      await expect.element(page.getByText(path)).toBeInTheDocument();
+      await expect
+        .element(page.getByRole("navigation", { name: "Main" }))
+        .toBeInTheDocument();
+      await expect.element(page.getByRole("contentinfo")).toBeInTheDocument();
     }
   );
 
   it("sets the title and robots tag, and restores them on the command center", async () => {
-    renderApp("/nope");
-    await heading();
+    await renderApp("/nope");
+    await find(heading());
     expect(document.title).toBe("Page not found | NEO Monitor");
     expect(robots.content).toBe("noindex");
 
-    fireEvent.click(screen.getByRole("link", { name: "See this week's asteroids" }));
+    await userEvent.click(
+      page.getByRole("link", { name: "See this week's asteroids" })
+    );
 
-    expect(await screen.findByText("Command center content")).toBeInTheDocument();
-    expect(queryHeading()).toBeNull();
-    expect(document.title).toBe(TITLE);
+    await expect
+      .element(page.getByText("Command center content"))
+      .toBeInTheDocument();
+    await expect.element(heading()).not.toBeInTheDocument();
+    await expect.poll(() => document.title).toBe(TITLE);
     expect(robots.content).toBe("index, follow");
   });
 
   it("links to the alert levels page", async () => {
-    renderApp("/nope");
-    await heading();
+    await renderApp("/nope");
+    await find(heading());
 
-    fireEvent.click(
-      screen.getByRole("link", { name: "How alert levels work" })
+    await userEvent.click(
+      page.getByRole("link", { name: "How alert levels work" })
     );
 
-    await screen.findByText("Understanding Close Approach Alerts");
-    expect(queryHeading()).toBeNull();
+    await find(page.getByText("Understanding Close Approach Alerts"));
+    await expect.element(heading()).not.toBeInTheDocument();
   });
 
   it.each([
@@ -89,11 +93,11 @@ describe("Page not found", () => {
       content: "Understanding Close Approach Alerts",
     },
   ])("doesn't show at $path", async ({ path, content }) => {
-    renderApp(path);
+    await renderApp(path);
 
-    expect(await screen.findByText(content)).toBeInTheDocument();
-    expect(queryHeading()).toBeNull();
-    expect(document.title).toBe(TITLE);
+    await expect.element(page.getByText(content)).toBeInTheDocument();
+    await expect.element(heading()).not.toBeInTheDocument();
+    await expect.poll(() => document.title).toBe(TITLE);
     expect(robots.content).toBe("index, follow");
   });
 
@@ -102,31 +106,31 @@ describe("Page not found", () => {
     { layout: "mobile", viewport: MOBILE },
   ])("wraps a very long address on $layout", async ({ viewport }) => {
     await page.viewport(...viewport);
-    renderApp(LONG_PATH);
-    await heading();
+    await renderApp(LONG_PATH);
+    await find(heading());
 
-    expect(screen.getByText(LONG_PATH)).toBeInTheDocument();
+    await expect.element(page.getByText(LONG_PATH)).toBeInTheDocument();
     expect(document.documentElement.scrollWidth).toBe(viewport[0]);
   });
 
   it("moves the brackets once, or not at all with reduced motion", async () => {
-    const { container, unmount } = renderApp("/nope");
-    await heading();
+    const { container, unmount } = await renderApp("/nope");
+    await find(heading());
     const brackets = () => container.querySelector(".orbit-search")!;
     const [sweep] = brackets().getAnimations();
     expect(sweep.effect?.getTiming()).toMatchObject({
       duration: 2600,
       iterations: 1,
     });
-    unmount();
+    await unmount();
 
     await setReducedMotion(true);
-    const reduced = renderApp("/nope").container.querySelector(
+    const reduced = (await renderApp("/nope")).container.querySelector(
       ".orbit-search"
     )!;
     await Promise.all(reduced.getAnimations().map((a) => a.finished));
     expect(getComputedStyle(reduced).animationDuration).toBe("1e-05s");
     expect(getComputedStyle(reduced).transform).toBe("none");
-    expect(within(document.body).getByText("Should be here")).toBeVisible();
+    await expect.element(page.getByText("Should be here")).toBeVisible();
   });
 });

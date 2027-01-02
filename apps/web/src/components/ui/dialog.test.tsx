@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import {
   Dialog,
@@ -12,8 +12,8 @@ import {
 } from "./dialog";
 
 describe("Dialog", () => {
-  it("should render dialog with trigger", () => {
-    render(
+  it("should render dialog with trigger", async () => {
+    await render(
       <Dialog>
         <DialogTrigger>Open Dialog</DialogTrigger>
         <DialogContent>
@@ -25,13 +25,11 @@ describe("Dialog", () => {
       </Dialog>
     );
 
-    expect(screen.getByText("Open Dialog")).toBeInTheDocument();
+    await expect.element(page.getByText("Open Dialog")).toBeInTheDocument();
   });
 
   it("should open dialog when trigger is clicked", async () => {
-    const user = userEvent.setup();
-
-    render(
+    await render(
       <Dialog>
         <DialogTrigger>Click to open</DialogTrigger>
         <DialogContent>
@@ -43,11 +41,13 @@ describe("Dialog", () => {
       </Dialog>
     );
 
-    const trigger = screen.getByText("Click to open");
-    await user.click(trigger);
+    const trigger = page.getByText("Click to open");
+    await userEvent.click(trigger);
 
     // Dialog content should be visible
-    expect(screen.getByText("Modal Title")).toBeInTheDocument();
-    expect(screen.getByText("This is a modal dialog.")).toBeInTheDocument();
+    await expect.element(page.getByText("Modal Title")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("This is a modal dialog."))
+      .toBeInTheDocument();
   });
 });

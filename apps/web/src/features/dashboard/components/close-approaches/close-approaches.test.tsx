@@ -1,7 +1,6 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import posthog from "posthog-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 
 import {
   type CloseApproach,
@@ -13,7 +12,9 @@ import {
   setLanguage,
   setTimeZone,
 } from "@/test/browser-settings";
+import { act, fire } from "@/test/events";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
+import { box, find } from "@/test/locators";
 import { type SectionOptions, renderSection } from "@/test/section";
 
 import { CloseApproaches } from "./close-approaches";
@@ -32,21 +33,20 @@ const weekWithoutPhas = week.map((pass) => ({
 const stopTime = (now = NOW) =>
   vi.useFakeTimers({ now, toFake: ["Date", "setInterval", "clearInterval"] });
 
-const getSection = () =>
-  screen.getByRole("region", { name: "Close approaches" });
+const getSection = () => page.getByRole("region", { name: "Close approaches" });
 
 /** Renders the table, and returns its card */
-const renderTable = (
+const renderTable = async (
   approaches: CloseApproach[] = week,
   options?: SectionOptions
 ) => {
-  renderSection(<CloseApproaches approaches={approaches} />, options);
+  await renderSection(<CloseApproaches approaches={approaches} />, options);
   return getSection();
 };
 
 /** Renders the table with a screen of other content above and below it */
-const renderTableInLongPage = () => {
-  renderSection(
+const renderTableInLongPage = async () => {
+  await renderSection(
     <>
       <div className="h-screen" />
       <CloseApproaches approaches={week} />
@@ -57,21 +57,20 @@ const renderTableInLongPage = () => {
 };
 
 const button = (name: string | RegExp) =>
-  within(getSection()).getByRole("button", { name });
-const queryButton = (name: string | RegExp) =>
-  within(getSection()).queryByRole("button", { name });
+  getSection().getByRole("button", { name });
 
 /** The objects shown, in the desktop table or the mobile list */
 const rows = () => {
-  const section = within(getSection());
-  return section.queryByRole("table")
-    ? section.getAllByRole("row").slice(1)
-    : section.queryAllByRole("listitem");
+  const section = getSection();
+  return section.getByRole("table").query()
+    ? section.getByRole("row").filter({ has: page.getByCss("td") })
+    : section.getByRole("listitem");
 };
 const names = () =>
-  rows().map((row) => row.textContent?.match(/^(\d+ )?\([^)]+\)/)?.[0]);
-const row = (name: string) =>
-  rows().find((element) => element.textContent?.startsWith(name))!;
+  rows()
+    .elements()
+    .map((row) => row.textContent?.match(/^(\d+ )?\([^)]+\)/)?.[0]);
+const row = (name: string) => rows().filter({ hasText: name });
 
 const NEXT_10 = [
   "(2019 MG2)", "(2014 YC)", "(2017 FZ2)", "(2020 AZ1)", "(2012 YK)",
@@ -96,33 +95,33 @@ describe.each([
     await page.viewport(414, 896);
   });
 
-  it("opens on the next upcoming passes, in date order", () => {
-    renderTable();
+  it("opens on the next upcoming passes, in date order", async () => {
+    await renderTable();
 
     expect(names()).toEqual(next);
   });
 
-  it("expands in place to the whole week, and back", () => {
-    renderTable();
+  it("expands in place to the whole week, and back", async () => {
+    await renderTable();
 
-    fireEvent.click(button("Show all 40"));
+    await userEvent.click(button("Show all 40"));
 
-    expect(rows()).toHaveLength(40);
+    await expect.element(rows()).toHaveLength(40);
     expect(names()[0]).toBe("(2015 XG352)");
     expect(names().at(-1)).toBe("(2020 AF2)");
 
-    fireEvent.click(button("Show less"));
-    expect(names()).toEqual(next);
+    await userEvent.click(button("Show less"));
+    await expect.poll(names).toEqual(next);
   });
 
-  it("keeps the rows in view after collapsing", () => {
-    const section = renderTableInLongPage();
-    fireEvent.click(button("Show all 40"));
-    button("Show less").scrollIntoView({ block: "center" });
+  it("keeps the rows in view after collapsing", async () => {
+    const section = await renderTableInLongPage();
+    await userEvent.click(button("Show all 40"));
+    button("Show less").element().scrollIntoView({ block: "center" });
 
-    fireEvent.click(button("Show less"));
+    await userEvent.click(button("Show less"));
 
-    const { top, bottom } = section.getBoundingClientRect();
+    const { top, bottom } = section.element().getBoundingClientRect();
     expect(top).toBeGreaterThanOrEqual(-1);
     expect(bottom).toBeLessThanOrEqual(viewport[1] + 1);
   });
@@ -130,98 +129,110 @@ describe.each([
   it("marks past passes as passed and counts down to the others, in UTC days", async () => {
     // Dec 23 22:23 in Los Angeles is already Dec 24 in UTC
     await setTimeZone("America/Los_Angeles");
-    renderTable();
-    fireEvent.click(button("Show all 40"));
+    await renderTable();
+    await userEvent.click(button("Show all 40"));
 
-    expect(rows().filter((r) => /passed/.test(r.textContent))).toHaveLength(5);
-    expect(row("(2009 WQ6)")).toHaveTextContent(/Mon, Dec 21.*passed/);
-    expect(row("(2019 MG2)")).toHaveTextContent(/Mon, Dec 21.*in 9 min/);
-    expect(row("(2016 BU)")).toHaveTextContent(/Thu, Dec 24.*in 2 d 14 h/);
+    await expect.element(rows().filter({ hasText: /passed/ })).toHaveLength(5);
+    await expect
+      .element(row("(2009 WQ6)"))
+      .toHaveTextContent(/Mon, Dec 21.*passed/);
+    await expect
+      .element(row("(2019 MG2)"))
+      .toHaveTextContent(/Mon, Dec 21.*in 9 min/);
+    await expect
+      .element(row("(2016 BU)"))
+      .toHaveTextContent(/Thu, Dec 24.*in 2 d 14 h/);
   });
 
-  it("moves on when a pass happens while the page is open", () => {
-    renderTable();
+  it("moves on when a pass happens while the page is open", async () => {
+    await renderTable();
 
-    act(() => {
+    await act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(row("(2019 MG2)")).toHaveTextContent("in 8 min");
+    await expect.element(row("(2019 MG2)")).toHaveTextContent("in 8 min");
 
-    act(() => {
+    await act(() => {
       vi.advanceTimersByTime(8 * 60_000);
     });
     expect(names()).toHaveLength(next.length);
     expect(names()[0]).toBe("(2014 YC)");
   });
 
-  it('shows every PHA in the week while "PHA only" is on', () => {
+  it('shows every PHA in the week while "PHA only" is on', async () => {
     // One of the three has passed
     vi.setSystemTime(new Date("2026-12-24T00:00:00Z"));
-    renderTable();
+    await renderTable();
     const before = names();
-    expect(button("PHA only")).toHaveAttribute("aria-pressed", "false");
+    await expect
+      .element(button("PHA only"))
+      .toHaveAttribute("aria-pressed", "false");
 
-    fireEvent.click(button("PHA only"));
+    await userEvent.click(button("PHA only"));
 
-    expect(button("PHA only")).toHaveAttribute("aria-pressed", "true");
+    await expect
+      .element(button("PHA only"))
+      .toHaveAttribute("aria-pressed", "true");
     expect(names()).toEqual(PHAS);
-    expect(row(PHAS[0])).toHaveTextContent("passed");
-    expect(queryButton(/Show/)).not.toBeInTheDocument();
+    await expect.element(row(PHAS[0])).toHaveTextContent("passed");
+    await expect.element(button(/Show/)).not.toBeInTheDocument();
 
-    fireEvent.click(button("PHA only"));
-    expect(names()).toEqual(before);
+    await userEvent.click(button("PHA only"));
+    await expect.poll(names).toEqual(before);
   });
 
-  it("says when the week has no PHAs", () => {
-    const section = renderTable(weekWithoutPhas);
+  it("says when the week has no PHAs", async () => {
+    const section = await renderTable(weekWithoutPhas);
 
-    fireEvent.click(button("PHA only"));
+    await userEvent.click(button("PHA only"));
 
-    expect(section).toHaveTextContent(
-      "No potentially hazardous asteroids this week"
-    );
-    expect(rows()).toEqual([]);
+    await expect
+      .element(section)
+      .toHaveTextContent("No potentially hazardous asteroids this week");
+    await expect.element(rows()).toHaveLength(0);
   });
 
-  it("says when every pass has happened, and can still show them", () => {
+  it("says when every pass has happened, and can still show them", async () => {
     vi.setSystemTime(new Date("2026-12-27T23:50:00Z"));
-    const section = renderTable();
+    const section = await renderTable();
 
-    expect(section).toHaveTextContent("No more passes this week");
-    fireEvent.click(button("Show all 40"));
-    expect(rows()).toHaveLength(40);
+    await expect.element(section).toHaveTextContent("No more passes this week");
+    await userEvent.click(button("Show all 40"));
+    await expect.element(rows()).toHaveLength(40);
   });
 
-  it("has a clear message for a week without objects", () => {
-    const section = renderTable([]);
+  it("has a clear message for a week without objects", async () => {
+    const section = await renderTable([]);
 
-    expect(section).toHaveTextContent("No objects pass near Earth this week");
-    expect(within(section).queryAllByRole("button")).toEqual([]);
+    await expect
+      .element(section)
+      .toHaveTextContent("No objects pass near Earth this week");
+    expect(section.getByRole("button").elements()).toEqual([]);
   });
 
-  it('hides "Show all" when every object is already showing', () => {
+  it('hides "Show all" when every object is already showing', async () => {
     // None of them has passed
-    renderTable(week.slice(-3));
+    await renderTable(week.slice(-3));
 
-    expect(rows()).toHaveLength(3);
-    expect(queryButton(/Show/)).not.toBeInTheDocument();
+    await expect.element(rows()).toHaveLength(3);
+    await expect.element(button(/Show/)).not.toBeInTheDocument();
   });
 
-  it("labels objects PHA or Other, never Safe or Hazardous", () => {
-    const section = renderTable();
-    fireEvent.click(button("Show all 40"));
+  it("labels objects PHA or Other, never Safe or Hazardous", async () => {
+    const section = await renderTable();
+    await userEvent.click(button("Show all 40"));
 
-    expect(row("(2019 YZ3)")).toHaveTextContent("◆ PHA");
-    expect(row("(2020 AZ1)")).toHaveTextContent("● Other");
-    expect(section).not.toHaveTextContent(/safe|hazardous/i);
+    await expect.element(row("(2019 YZ3)")).toHaveTextContent("◆ PHA");
+    await expect.element(row("(2020 AZ1)")).toHaveTextContent("● Other");
+    await expect.element(section).not.toHaveTextContent(/safe|hazardous/i);
   });
 
-  it("highlights the closest PHA's distance only", () => {
-    renderTable();
-    fireEvent.click(button("Show all 40"));
+  it("highlights the closest PHA's distance only", async () => {
+    await renderTable();
+    await userEvent.click(button("Show all 40"));
 
     const color = (name: string, distance: string) =>
-      getComputedStyle(within(row(name)).getByText(distance)).color;
+      getComputedStyle(row(name).getByText(distance).element()).color;
     const highlight = color("(2019 YZ3)", "22.8 LD");
 
     expect(highlight).toBe("rgb(245, 166, 35)");
@@ -231,133 +242,136 @@ describe.each([
     expect(color("33342 (1998 WT24)", "39.4 LD")).not.toBe(highlight);
   });
 
-  it("shows distance in LD, size and speed in km/s", () => {
-    renderTable();
-    fireEvent.click(button("Show all 40"));
+  it("shows distance in LD, size and speed in km/s", async () => {
+    await renderTable();
+    await userEvent.click(button("Show all 40"));
 
-    expect(row("33342 (1998 WT24)")).toHaveTextContent("39.4 LD");
-    expect(row("33342 (1998 WT24)")).toHaveTextContent("1.5 km");
-    expect(row("33342 (1998 WT24)")).toHaveTextContent("12.2 km/s");
-    expect(row("(2019 YZ3)")).toHaveTextContent("334 m");
+    await expect.element(row("33342 (1998 WT24)")).toHaveTextContent("39.4 LD");
+    await expect.element(row("33342 (1998 WT24)")).toHaveTextContent("1.5 km");
+    await expect
+      .element(row("33342 (1998 WT24)"))
+      .toHaveTextContent("12.2 km/s");
+    await expect.element(row("(2019 YZ3)")).toHaveTextContent("334 m");
   });
 
   describe("the PHA explanation", () => {
     const EXPLANATION = /140 m or larger/;
     const findExplanation = () =>
-      screen.findByRole("tooltip", { name: EXPLANATION });
-    const chip = () => within(row(PHAS[0])).getByRole("button", { name: "PHA" });
+      find(page.getByRole("tooltip", { name: EXPLANATION }));
+    const chip = () => row(PHAS[0]).getByRole("button", { name: "PHA" });
 
-    const renderPhas = () => {
-      renderTable();
-      fireEvent.click(button("PHA only"));
+    const renderPhas = async () => {
+      await renderTable();
+      await userEvent.click(button("PHA only"));
     };
 
     it("opens on hover", async () => {
-      renderPhas();
+      await renderPhas();
       await userEvent.hover(chip());
-      expect(await findExplanation()).toBeInTheDocument();
+      await expect.element(await findExplanation()).toBeInTheDocument();
     });
 
     it("opens on keyboard focus and closes with Escape", async () => {
-      renderPhas();
-      act(() => button("PHA only").focus());
+      await renderPhas();
+      button("PHA only").element().focus();
       await userEvent.keyboard("{Tab}");
-      expect(chip()).toHaveFocus();
-      expect(await findExplanation()).toBeInTheDocument();
+      await expect.element(chip()).toHaveFocus();
+      await expect.element(await findExplanation()).toBeInTheDocument();
 
       await userEvent.keyboard("{Escape}");
-      await waitFor(() =>
-        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
-      );
+      await expect.element(page.getByRole("tooltip")).not.toBeInTheDocument();
     });
 
     it("stays open when keyboard focus scrolls the chip into view", async () => {
-      renderTableInLongPage();
-      fireEvent.click(button("Show all 40"));
+      await renderTableInLongPage();
+      await userEvent.click(button("Show all 40"));
       window.scrollTo(0, 0);
-      act(() => button("PHA only").focus({ preventScroll: true }));
-      expect(chip().getBoundingClientRect().top).toBeGreaterThan(viewport[1]);
+      button("PHA only").element().focus({ preventScroll: true });
+      expect(box(chip()).top).toBeGreaterThan(viewport[1]);
 
       await userEvent.keyboard("{Tab}");
-      expect(chip()).toHaveFocus();
+      await expect.element(chip()).toHaveFocus();
       await findExplanation();
       // Long enough for the scroll event to arrive
       await act(() => new Promise((done) => setTimeout(done, 200)));
 
       expect(window.scrollY).toBeGreaterThan(0);
-      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      await expect.element(page.getByRole("tooltip")).toBeInTheDocument();
     });
 
     it("opens on tap and closes on a tap elsewhere", async () => {
-      renderPhas();
-      const tap = (element: Element) => {
-        fireEvent.pointerDown(element, { pointerType: "touch" });
-        fireEvent.pointerUp(element, { pointerType: "touch" });
-        fireEvent.click(element);
+      await renderPhas();
+      const tap = async (element: Locator) => {
+        await fire(element, "pointerdown", { pointerType: "touch" });
+        await fire(element, "pointerup", { pointerType: "touch" });
+        await fire(element, "click");
       };
 
-      tap(chip());
-      expect(await findExplanation()).toBeInTheDocument();
+      await tap(chip());
+      await expect.element(await findExplanation()).toBeInTheDocument();
 
       // Radix starts listening for outside taps a moment after it opens
       await act(() => new Promise((done) => setTimeout(done, 50)));
-      tap(screen.getByRole("heading", { name: "Close approaches" }));
-      await waitFor(() =>
-        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
-      );
+      await tap(page.getByRole("heading", { name: "Close approaches" }));
+      await expect.element(page.getByRole("tooltip")).not.toBeInTheDocument();
     });
   });
 
-  it("keeps the filter and the expanded rows after a refresh", () => {
-    const { rerender } = renderSection(<CloseApproaches approaches={week} />);
-    fireEvent.click(button("Show all 40"));
-    fireEvent.click(button("PHA only"));
+  it("keeps the filter and the expanded rows after a refresh", async () => {
+    const { rerender } = await renderSection(
+      <CloseApproaches approaches={week} />
+    );
+    await userEvent.click(button("Show all 40"));
+    await userEvent.click(button("PHA only"));
 
-    rerender(
+    await rerender(
       <CloseApproaches approaches={getCloseApproaches(mockNeoWeekResponse)} />
     );
     expect(names()).toEqual(PHAS);
 
-    fireEvent.click(button("PHA only"));
-    expect(rows()).toHaveLength(40);
+    await userEvent.click(button("PHA only"));
+    await expect.element(rows()).toHaveLength(40);
   });
 
-  it("shows sizes and speeds in imperial, and distance still in LD", () => {
-    const section = renderTable(week, { unitSystem: "imperial" });
-    fireEvent.click(button("Show all 40"));
+  it("shows sizes and speeds in imperial, and distance still in LD", async () => {
+    const section = await renderTable(week, { unitSystem: "imperial" });
+    await userEvent.click(button("Show all 40"));
 
-    expect(row("(2019 YZ3)")).toHaveTextContent(/1,09\d ft/);
-    expect(row("(2019 YZ3)")).toHaveTextContent("13.7 mi/s");
-    expect(row("(2019 YZ3)")).toHaveTextContent("22.8 LD");
-    expect(row("33342 (1998 WT24)")).toHaveTextContent("7.6 mi/s");
-    expect(section).not.toHaveTextContent(/\d (m|km)\b|km\/s/);
+    await expect.element(row("(2019 YZ3)")).toHaveTextContent(/1,09\d ft/);
+    await expect.element(row("(2019 YZ3)")).toHaveTextContent("13.7 mi/s");
+    await expect.element(row("(2019 YZ3)")).toHaveTextContent("22.8 LD");
+    await expect
+      .element(row("33342 (1998 WT24)"))
+      .toHaveTextContent("7.6 mi/s");
+    await expect.element(section).not.toHaveTextContent(/\d (m|km)\b|km\/s/);
   });
 
   it("writes dates in the browser's language", async () => {
     await setLanguage("de-DE");
-    renderTable();
+    await renderTable();
 
-    expect(row("(2019 MG2)")).toHaveTextContent("Mo., 21. Dez.");
+    await expect.element(row("(2019 MG2)")).toHaveTextContent("Mo., 21. Dez.");
   });
 
   it.each(["metric", "imperial"] as const)(
     "fits the page's width in %s with every object showing",
-    (unitSystem) => {
-      renderTable(week, { unitSystem });
-      fireEvent.click(button("Show all 40"));
+    async (unitSystem) => {
+      await renderTable(week, { unitSystem });
+      await userEvent.click(button("Show all 40"));
 
+      await expect.element(rows()).toHaveLength(40);
       expect(document.documentElement.scrollWidth).toBe(viewport[0]);
     }
   );
 
   it("sends no analytics", async () => {
     const capture = vi.spyOn(posthog, "capture");
-    renderTable();
+    await renderTable();
 
-    fireEvent.click(button("Show all 40"));
-    fireEvent.click(button("PHA only"));
-    await userEvent.hover(within(row(PHAS[0])).getByRole("button"));
-    await screen.findByRole("tooltip");
+    await userEvent.click(button("Show all 40"));
+    await userEvent.click(button("PHA only"));
+    await userEvent.hover(row(PHAS[0]).getByRole("button"));
+    await find(page.getByRole("tooltip"));
 
     expect(capture).not.toHaveBeenCalled();
   });
@@ -375,39 +389,46 @@ describe("Close approaches layout", () => {
 
   it("is a table on desktop, with AU, UTC and right-aligned numbers", async () => {
     await page.viewport(...DESKTOP);
-    const section = renderTable();
+    const section = await renderTable();
 
     expect(
-      within(section).getAllByRole("columnheader").map((h) => h.textContent)
+      section
+        .getByCss("thead th")
+        .elements()
+        .map((h) => h.textContent)
     ).toEqual([
       "Object", "Type", "Closest approach UTC", "Distance", "Diameter", "Speed",
     ]);
-    expect(row("(2020 AZ1)")).toHaveTextContent("0.0573 AU");
-    const cells = within(row("(2020 AZ1)")).getAllByRole("cell");
+    await expect.element(row("(2020 AZ1)")).toHaveTextContent("0.0573 AU");
+    const cells = row("(2020 AZ1)").getByRole("cell").elements();
     expect(
       cells.map((cell) => getComputedStyle(cell).textAlign === "right")
     ).toEqual([false, false, true, true, true]);
 
-    expect(section).toHaveTextContent("sorted by date · 40 objects");
-    fireEvent.click(button("PHA only"));
-    expect(section).toHaveTextContent("sorted by date · 3 of 40 objects");
+    await expect
+      .element(section)
+      .toHaveTextContent("sorted by date · 40 objects");
+    await userEvent.click(button("PHA only"));
+    await expect
+      .element(section)
+      .toHaveTextContent("sorted by date · 3 of 40 objects");
   });
 
   it("is a list on mobile, without AU", async () => {
     await page.viewport(...MOBILE);
-    const section = renderTable();
+    const section = await renderTable();
 
-    expect(within(section).queryByRole("table")).not.toBeInTheDocument();
-    expect(within(section).getAllByRole("listitem")).toHaveLength(3);
-    expect(section).not.toHaveTextContent("AU");
-    expect(section).toHaveTextContent("UTC");
+    await expect.element(section.getByRole("table")).not.toBeInTheDocument();
+    await expect.element(section.getByRole("listitem")).toHaveLength(3);
+    await expect.element(section).not.toHaveTextContent("AU");
+    await expect.element(section).toHaveTextContent("UTC");
   });
 
   it("changes when the screen is rotated or resized", async () => {
     await page.viewport(...DESKTOP);
-    renderTable();
+    await renderTable();
 
-    await act(() => page.viewport(...MOBILE));
-    await waitFor(() => expect(names()).toEqual(NEXT_10.slice(0, 3)));
+    await page.viewport(...MOBILE);
+    await expect.poll(() => names()).toEqual(NEXT_10.slice(0, 3));
   });
 });

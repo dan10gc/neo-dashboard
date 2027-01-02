@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import {
   Select,
@@ -10,8 +11,8 @@ import {
 } from "./select";
 
 describe("Select", () => {
-  it("should render select with trigger", () => {
-    render(
+  it("should render select with trigger", async () => {
+    await render(
       <Select>
         <SelectTrigger>
           <SelectValue placeholder="Select an option" />
@@ -23,11 +24,13 @@ describe("Select", () => {
       </Select>
     );
 
-    expect(screen.getByText("Select an option")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("Select an option"))
+      .toBeInTheDocument();
   });
 
-  it("should render select with placeholder", () => {
-    render(
+  it("should render select with placeholder", async () => {
+    await render(
       <Select>
         <SelectTrigger>
           <SelectValue placeholder="Choose" />
@@ -39,8 +42,8 @@ describe("Select", () => {
       </Select>
     );
 
-    const trigger = screen.getByRole("combobox");
-    expect(trigger).toBeInTheDocument();
-    expect(screen.getByText("Choose")).toBeInTheDocument();
+    const trigger = page.getByRole("combobox");
+    await expect.element(trigger).toBeInTheDocument();
+    await expect.element(page.getByText("Choose")).toBeInTheDocument();
   });
 });

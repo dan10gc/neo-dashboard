@@ -1,7 +1,8 @@
-import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 
 import { renderApp } from "@/test/app";
+import { find } from "@/test/locators";
 
 import indexHtml from "../../index.html?raw";
 import sitemap from "../../public/sitemap.xml?raw";
@@ -32,27 +33,27 @@ describe("Canonical links", () => {
       expected: ALERT_LEVELS,
     },
   ])("has one at $path", async ({ path, content, expected }) => {
-    renderApp(path);
-    await screen.findByText(content);
+    await renderApp(path);
+    await find(page.getByText(content));
 
     expect(canonicals()).toEqual([expected]);
   });
 
   it("has none on the not found page, and follows links to other pages", async () => {
-    renderApp("/nope");
-    await screen.findByRole("heading", { name: "Page not found" });
+    await renderApp("/nope");
+    await find(page.getByRole("heading", { name: "Page not found" }));
     expect(canonicals()).toEqual([]);
 
-    fireEvent.click(
-      screen.getByRole("link", { name: "How alert levels work" })
+    await userEvent.click(
+      page.getByRole("link", { name: "How alert levels work" })
     );
-    await screen.findByText("Understanding Close Approach Alerts");
+    await find(page.getByText("Understanding Close Approach Alerts"));
     expect(canonicals()).toEqual([ALERT_LEVELS]);
 
-    fireEvent.click(
-      screen.getAllByRole("link", { name: /Back to this week/ })[0]
+    await userEvent.click(
+      page.getByRole("link", { name: /Back to this week/ }).elements()[0]
     );
-    await screen.findByText("Command center content");
+    await find(page.getByText("Command center content"));
     expect(canonicals()).toEqual([HOME]);
   });
 

@@ -1,35 +1,35 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 describe("Popover", () => {
-  it("should render popover with trigger", () => {
-    render(
+  it("should render popover with trigger", async () => {
+    await render(
       <Popover>
         <PopoverTrigger>Open Popover</PopoverTrigger>
         <PopoverContent>Popover content here</PopoverContent>
       </Popover>
     );
 
-    expect(screen.getByText("Open Popover")).toBeInTheDocument();
+    await expect.element(page.getByText("Open Popover")).toBeInTheDocument();
   });
 
   it("should show popover content when trigger is clicked", async () => {
-    const user = userEvent.setup();
-
-    render(
+    await render(
       <Popover>
         <PopoverTrigger>Click me</PopoverTrigger>
         <PopoverContent>This is popover content</PopoverContent>
       </Popover>
     );
 
-    const trigger = screen.getByText("Click me");
-    await user.click(trigger);
+    const trigger = page.getByText("Click me");
+    await userEvent.click(trigger);
 
     // Popover content should be visible
-    expect(screen.getByText("This is popover content")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("This is popover content"))
+      .toBeInTheDocument();
   });
 });

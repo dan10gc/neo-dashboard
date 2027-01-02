@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
 import { MoreVertical } from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import {
   Card,
@@ -13,173 +14,183 @@ import {
 } from "./card";
 
 describe("Card", () => {
-  it("should render card with children", () => {
-    render(<Card>Card content</Card>);
+  it("should render card with children", async () => {
+    await render(<Card>Card content</Card>);
 
-    expect(screen.getByText("Card content")).toBeInTheDocument();
+    await expect.element(page.getByText("Card content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    render(<Card data-testid="card">Content</Card>);
+  it("should apply data-slot attribute", async () => {
+    await render(<Card data-testid="card">Content</Card>);
 
-    const card = screen.getByTestId("card");
-    expect(card).toHaveAttribute("data-slot", "card");
+    const card = page.getByTestId("card");
+    await expect.element(card).toHaveAttribute("data-slot", "card");
   });
 
-  it("should render with custom className", () => {
-    render(<Card className="custom-class">Content</Card>);
+  it("should render with custom className", async () => {
+    await render(<Card className="custom-class">Content</Card>);
 
-    const card = screen.getByText("Content");
-    expect(card).toHaveClass("custom-class");
+    const card = page.getByText("Content");
+    await expect.element(card).toHaveClass("custom-class");
   });
 
-  it("should render as div element", () => {
-    render(<Card data-testid="card">Content</Card>);
+  it("should render as div element", async () => {
+    await render(<Card data-testid="card">Content</Card>);
 
-    const card = screen.getByTestId("card");
-    expect(card.tagName).toBe("DIV");
+    const card = page.getByTestId("card");
+    expect(card.element().tagName).toBe("DIV");
   });
 });
 
 describe("CardHeader", () => {
-  it("should render card header with children", () => {
-    render(<CardHeader>Header content</CardHeader>);
+  it("should render card header with children", async () => {
+    await render(<CardHeader>Header content</CardHeader>);
 
-    expect(screen.getByText("Header content")).toBeInTheDocument();
+    await expect.element(page.getByText("Header content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    render(<CardHeader data-testid="header">Content</CardHeader>);
+  it("should apply data-slot attribute", async () => {
+    await render(<CardHeader data-testid="header">Content</CardHeader>);
 
-    const header = screen.getByTestId("header");
-    expect(header).toHaveAttribute("data-slot", "card-header");
+    const header = page.getByTestId("header");
+    await expect.element(header).toHaveAttribute("data-slot", "card-header");
   });
 
-  it("should render with custom className", () => {
-    render(<CardHeader className="custom-header">Content</CardHeader>);
+  it("should render with custom className", async () => {
+    await render(<CardHeader className="custom-header">Content</CardHeader>);
 
-    const header = screen.getByText("Content");
-    expect(header).toHaveClass("custom-header");
+    const header = page.getByText("Content");
+    await expect.element(header).toHaveClass("custom-header");
   });
 });
 
 describe("CardTitle", () => {
-  it("should render card title with children", () => {
-    render(<CardTitle>Title text</CardTitle>);
+  it("should render card title with children", async () => {
+    await render(<CardTitle>Title text</CardTitle>);
 
-    expect(screen.getByText("Title text")).toBeInTheDocument();
+    await expect.element(page.getByText("Title text")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    render(<CardTitle data-testid="title">Title</CardTitle>);
+  it("should apply data-slot attribute", async () => {
+    await render(<CardTitle data-testid="title">Title</CardTitle>);
 
-    const title = screen.getByTestId("title");
-    expect(title).toHaveAttribute("data-slot", "card-title");
+    const title = page.getByTestId("title");
+    await expect.element(title).toHaveAttribute("data-slot", "card-title");
   });
 
-  it("should render with custom className", () => {
-    render(<CardTitle className="text-2xl">Title</CardTitle>);
+  it("should render with custom className", async () => {
+    await render(<CardTitle className="text-2xl">Title</CardTitle>);
 
-    const title = screen.getByText("Title");
-    expect(title).toHaveClass("text-2xl");
+    const title = page.getByText("Title");
+    await expect.element(title).toHaveClass("text-2xl");
   });
 });
 
 describe("CardDescription", () => {
-  it("should render card description with children", () => {
-    render(<CardDescription>Description text</CardDescription>);
+  it("should render card description with children", async () => {
+    await render(<CardDescription>Description text</CardDescription>);
 
-    expect(screen.getByText("Description text")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("Description text"))
+      .toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    render(<CardDescription data-testid="desc">Description</CardDescription>);
+  it("should apply data-slot attribute", async () => {
+    await render(
+      <CardDescription data-testid="desc">Description</CardDescription>
+    );
 
-    const description = screen.getByTestId("desc");
-    expect(description).toHaveAttribute("data-slot", "card-description");
+    const description = page.getByTestId("desc");
+    await expect
+      .element(description)
+      .toHaveAttribute("data-slot", "card-description");
   });
 
-  it("should render with custom className", () => {
-    render(<CardDescription className="text-sm">Description</CardDescription>);
+  it("should render with custom className", async () => {
+    await render(
+      <CardDescription className="text-sm">Description</CardDescription>
+    );
 
-    const description = screen.getByText("Description");
-    expect(description).toHaveClass("text-sm");
+    const description = page.getByText("Description");
+    await expect.element(description).toHaveClass("text-sm");
   });
 });
 
 describe("CardAction", () => {
-  it("should render card action with children", () => {
-    render(
+  it("should render card action with children", async () => {
+    await render(
       <CardAction>
         <button>Action</button>
       </CardAction>
     );
 
-    expect(screen.getByRole("button", { name: "Action" })).toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Action" }))
+      .toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    render(<CardAction data-testid="action">Action</CardAction>);
+  it("should apply data-slot attribute", async () => {
+    await render(<CardAction data-testid="action">Action</CardAction>);
 
-    const action = screen.getByTestId("action");
-    expect(action).toHaveAttribute("data-slot", "card-action");
+    const action = page.getByTestId("action");
+    await expect.element(action).toHaveAttribute("data-slot", "card-action");
   });
 
-  it("should render with custom className", () => {
-    render(<CardAction className="custom-action">Action</CardAction>);
+  it("should render with custom className", async () => {
+    await render(<CardAction className="custom-action">Action</CardAction>);
 
-    const action = screen.getByText("Action");
-    expect(action).toHaveClass("custom-action");
+    const action = page.getByText("Action");
+    await expect.element(action).toHaveClass("custom-action");
   });
 });
 
 describe("CardContent", () => {
-  it("should render card content with children", () => {
-    render(<CardContent>Main content</CardContent>);
+  it("should render card content with children", async () => {
+    await render(<CardContent>Main content</CardContent>);
 
-    expect(screen.getByText("Main content")).toBeInTheDocument();
+    await expect.element(page.getByText("Main content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    render(<CardContent data-testid="content">Content</CardContent>);
+  it("should apply data-slot attribute", async () => {
+    await render(<CardContent data-testid="content">Content</CardContent>);
 
-    const content = screen.getByTestId("content");
-    expect(content).toHaveAttribute("data-slot", "card-content");
+    const content = page.getByTestId("content");
+    await expect.element(content).toHaveAttribute("data-slot", "card-content");
   });
 
-  it("should render with custom className", () => {
-    render(<CardContent className="p-8">Content</CardContent>);
+  it("should render with custom className", async () => {
+    await render(<CardContent className="p-8">Content</CardContent>);
 
-    const content = screen.getByText("Content");
-    expect(content).toHaveClass("p-8");
+    const content = page.getByText("Content");
+    await expect.element(content).toHaveClass("p-8");
   });
 });
 
 describe("CardFooter", () => {
-  it("should render card footer with children", () => {
-    render(<CardFooter>Footer content</CardFooter>);
+  it("should render card footer with children", async () => {
+    await render(<CardFooter>Footer content</CardFooter>);
 
-    expect(screen.getByText("Footer content")).toBeInTheDocument();
+    await expect.element(page.getByText("Footer content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    render(<CardFooter data-testid="footer">Footer</CardFooter>);
+  it("should apply data-slot attribute", async () => {
+    await render(<CardFooter data-testid="footer">Footer</CardFooter>);
 
-    const footer = screen.getByTestId("footer");
-    expect(footer).toHaveAttribute("data-slot", "card-footer");
+    const footer = page.getByTestId("footer");
+    await expect.element(footer).toHaveAttribute("data-slot", "card-footer");
   });
 
-  it("should render with custom className", () => {
-    render(<CardFooter className="justify-end">Footer</CardFooter>);
+  it("should render with custom className", async () => {
+    await render(<CardFooter className="justify-end">Footer</CardFooter>);
 
-    const footer = screen.getByText("Footer");
-    expect(footer).toHaveClass("justify-end");
+    const footer = page.getByText("Footer");
+    await expect.element(footer).toHaveClass("justify-end");
   });
 });
 
 describe("Card composition", () => {
-  it("should render complete card with all components", () => {
-    render(
+  it("should render complete card with all components", async () => {
+    await render(
       <Card>
         <CardHeader>
           <CardTitle>Asteroid Details</CardTitle>
@@ -194,14 +205,22 @@ describe("Card composition", () => {
       </Card>
     );
 
-    expect(screen.getByText("Asteroid Details")).toBeInTheDocument();
-    expect(screen.getByText("View detailed information")).toBeInTheDocument();
-    expect(screen.getByText("Main content goes here")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "View More" })).toBeInTheDocument();
+    await expect
+      .element(page.getByText("Asteroid Details"))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByText("View detailed information"))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByText("Main content goes here"))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "View More" }))
+      .toBeInTheDocument();
   });
 
-  it("should render card with header and action", () => {
-    render(
+  it("should render card with header and action", async () => {
+    await render(
       <Card>
         <CardHeader>
           <CardTitle>System Status</CardTitle>
@@ -215,15 +234,17 @@ describe("Card composition", () => {
       </Card>
     );
 
-    expect(screen.getByText("System Status")).toBeInTheDocument();
-    expect(screen.getByText("Real-time monitoring")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "More options" })
-    ).toBeInTheDocument();
+    await expect.element(page.getByText("System Status")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("Real-time monitoring"))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "More options" }))
+      .toBeInTheDocument();
   });
 
-  it("should render card with only content", () => {
-    render(
+  it("should render card with only content", async () => {
+    await render(
       <Card>
         <CardContent>
           <div>Content only card</div>
@@ -231,11 +252,13 @@ describe("Card composition", () => {
       </Card>
     );
 
-    expect(screen.getByText("Content only card")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("Content only card"))
+      .toBeInTheDocument();
   });
 
-  it("should render card with header and content only", () => {
-    render(
+  it("should render card with header and content only", async () => {
+    await render(
       <Card>
         <CardHeader>
           <CardTitle>Quick Stats</CardTitle>
@@ -246,12 +269,14 @@ describe("Card composition", () => {
       </Card>
     );
 
-    expect(screen.getByText("Quick Stats")).toBeInTheDocument();
-    expect(screen.getByText("47 objects tracked")).toBeInTheDocument();
+    await expect.element(page.getByText("Quick Stats")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("47 objects tracked"))
+      .toBeInTheDocument();
   });
 
-  it("should render multiple cards", () => {
-    render(
+  it("should render multiple cards", async () => {
+    await render(
       <div>
         <Card>
           <CardHeader>
@@ -266,12 +291,12 @@ describe("Card composition", () => {
       </div>
     );
 
-    expect(screen.getByText("Card 1")).toBeInTheDocument();
-    expect(screen.getByText("Card 2")).toBeInTheDocument();
+    await expect.element(page.getByText("Card 1")).toBeInTheDocument();
+    await expect.element(page.getByText("Card 2")).toBeInTheDocument();
   });
 
-  it("should render card with complex content structure", () => {
-    render(
+  it("should render card with complex content structure", async () => {
+    await render(
       <Card>
         <CardHeader>
           <CardTitle>99942 Apophis</CardTitle>
@@ -295,42 +320,43 @@ describe("Card composition", () => {
       </Card>
     );
 
-    expect(screen.getByText("99942 Apophis")).toBeInTheDocument();
-    expect(screen.getByText("Legendary")).toBeInTheDocument();
-    expect(screen.getByText("Size:")).toBeInTheDocument();
-    expect(screen.getByText("310-340 meters")).toBeInTheDocument();
-    expect(screen.getByText("Close Approach:")).toBeInTheDocument();
-    expect(screen.getByText("April 13, 2029")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "View Trajectory" })
-    ).toBeInTheDocument();
+    await expect.element(page.getByText("99942 Apophis")).toBeInTheDocument();
+    await expect.element(page.getByText("Legendary")).toBeInTheDocument();
+    await expect.element(page.getByText("Size:")).toBeInTheDocument();
+    await expect.element(page.getByText("310-340 meters")).toBeInTheDocument();
+    await expect.element(page.getByText("Close Approach:")).toBeInTheDocument();
+    await expect.element(page.getByText("April 13, 2029")).toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "View Trajectory" }))
+      .toBeInTheDocument();
   });
 
-  it.skip("should apply custom border styling", () => {
-    render(
+  it.skip("should apply custom border styling", async () => {
+    await render(
       <Card className="border-amber-500/50 bg-amber-500/5">
         <CardContent>Close Approach</CardContent>
       </Card>
     );
 
-    const card = screen.getByText("Close Approach").parentElement?.parentElement;
+    const card = page.getByText("Close Approach").element()
+      .parentElement?.parentElement;
     expect(card).toHaveClass("border-amber-500/50");
     expect(card).toHaveClass("bg-amber-500/5");
   });
 
-  it("should preserve additional HTML attributes", () => {
-    render(
+  it("should preserve additional HTML attributes", async () => {
+    await render(
       <Card data-testid="custom-card" id="asteroid-card">
         <CardContent>Content</CardContent>
       </Card>
     );
 
-    const card = screen.getByTestId("custom-card");
-    expect(card).toHaveAttribute("id", "asteroid-card");
+    const card = page.getByTestId("custom-card");
+    await expect.element(card).toHaveAttribute("id", "asteroid-card");
   });
 
-  it("should render nested content correctly", () => {
-    render(
+  it("should render nested content correctly", async () => {
+    await render(
       <Card>
         <CardContent>
           <div>
@@ -345,9 +371,9 @@ describe("Card composition", () => {
       </Card>
     );
 
-    expect(screen.getByText("Paragraph 1")).toBeInTheDocument();
-    expect(screen.getByText("Paragraph 2")).toBeInTheDocument();
-    expect(screen.getByText("Item 1")).toBeInTheDocument();
-    expect(screen.getByText("Item 2")).toBeInTheDocument();
+    await expect.element(page.getByText("Paragraph 1")).toBeInTheDocument();
+    await expect.element(page.getByText("Paragraph 2")).toBeInTheDocument();
+    await expect.element(page.getByText("Item 1")).toBeInTheDocument();
+    await expect.element(page.getByText("Item 2")).toBeInTheDocument();
   });
 });

@@ -1,5 +1,8 @@
-import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderHook } from "vitest-browser-react";
+
+import { act } from "@/test/events";
+
 
 import {
   SKY_WATCH_FLAG,
@@ -21,67 +24,69 @@ describe("useSkyWatchEnabled", () => {
     mockUseFeatureFlagEnabled.mockReset();
   });
 
-  it("checks the sky-watch flag", () => {
+  it("checks the sky-watch flag", async () => {
     mockUseFeatureFlagEnabled.mockReturnValue(true);
-    renderHook(() => useSkyWatchEnabled());
+    await renderHook(() => useSkyWatchEnabled());
     expect(mockUseFeatureFlagEnabled).toHaveBeenCalledWith(SKY_WATCH_FLAG);
   });
 
-  it("is on when the PostHog flag is on", () => {
+  it("is on when the PostHog flag is on", async () => {
     mockUseFeatureFlagEnabled.mockReturnValue(true);
-    const { result } = renderHook(() => useSkyWatchEnabled());
+    const { result } = await renderHook(() => useSkyWatchEnabled());
     expect(result.current).toBe(true);
   });
 
-  it("is off when the PostHog flag is off", () => {
+  it("is off when the PostHog flag is off", async () => {
     mockUseFeatureFlagEnabled.mockReturnValue(false);
-    const { result } = renderHook(() => useSkyWatchEnabled());
+    const { result } = await renderHook(() => useSkyWatchEnabled());
     expect(result.current).toBe(false);
   });
 
-  it("is unknown for a second while flags load, and then off", () => {
+  it("is unknown for a second while flags load, and then off", async () => {
     vi.useFakeTimers();
     mockUseFeatureFlagEnabled.mockReturnValue(undefined);
-    const { result } = renderHook(() => useSkyWatchEnabled());
+    const { result } = await renderHook(() => useSkyWatchEnabled());
 
-    act(() => {
+    await act(() => {
       vi.advanceTimersByTime(999);
     });
     expect(result.current).toBeUndefined();
 
-    act(() => {
+    await act(() => {
       vi.advanceTimersByTime(1);
     });
     expect(result.current).toBe(false);
   });
 
-  it("stays off when the flag arrives late, until the next visit", () => {
+  it("stays off when the flag arrives late, until the next visit", async () => {
     vi.useFakeTimers();
     mockUseFeatureFlagEnabled.mockReturnValue(undefined);
-    const { result, rerender, unmount } = renderHook(() => useSkyWatchEnabled());
-    act(() => {
+    const { result, rerender, unmount } = await renderHook(() =>
+      useSkyWatchEnabled()
+    );
+    await act(() => {
       vi.advanceTimersByTime(1_000);
     });
 
     mockUseFeatureFlagEnabled.mockReturnValue(true);
-    rerender();
+    await rerender();
     expect(result.current).toBe(false);
 
-    unmount();
-    const nextVisit = renderHook(() => useSkyWatchEnabled());
+    await unmount();
+    const nextVisit = await renderHook(() => useSkyWatchEnabled());
     expect(nextVisit.result.current).toBe(true);
   });
 
-  it("doesn't wait again on the next visit when the flag never arrived", () => {
+  it("doesn't wait again on the next visit when the flag never arrived", async () => {
     vi.useFakeTimers();
     mockUseFeatureFlagEnabled.mockReturnValue(undefined);
-    const { unmount } = renderHook(() => useSkyWatchEnabled());
-    act(() => {
+    const { unmount } = await renderHook(() => useSkyWatchEnabled());
+    await act(() => {
       vi.advanceTimersByTime(1_000);
     });
-    unmount();
+    await unmount();
 
-    const nextVisit = renderHook(() => useSkyWatchEnabled());
+    const nextVisit = await renderHook(() => useSkyWatchEnabled());
 
     expect(nextVisit.result.current).toBe(false);
   });
@@ -92,22 +97,22 @@ describe("useSkyWatchEnabled", () => {
       mockUseFeatureFlagEnabled.mockReturnValue(false);
     });
 
-    it("is on whatever the PostHog flag says", () => {
-      const { result } = renderHook(() => useSkyWatchEnabled());
+    it("is on whatever the PostHog flag says", async () => {
+      const { result } = await renderHook(() => useSkyWatchEnabled());
       expect(result.current).toBe(true);
     });
 
-    it("follows the flag with VITE_FEATURE_SKY_WATCH=false", () => {
+    it("follows the flag with VITE_FEATURE_SKY_WATCH=false", async () => {
       vi.stubEnv("VITE_FEATURE_SKY_WATCH", "false");
-      const { result } = renderHook(() => useSkyWatchEnabled());
+      const { result } = await renderHook(() => useSkyWatchEnabled());
       expect(result.current).toBe(false);
     });
   });
 
-  it("is forced on by VITE_FEATURE_SKY_WATCH=true", () => {
+  it("is forced on by VITE_FEATURE_SKY_WATCH=true", async () => {
     vi.stubEnv("VITE_FEATURE_SKY_WATCH", "true");
     mockUseFeatureFlagEnabled.mockReturnValue(false);
-    const { result } = renderHook(() => useSkyWatchEnabled());
+    const { result } = await renderHook(() => useSkyWatchEnabled());
     expect(result.current).toBe(true);
   });
 });

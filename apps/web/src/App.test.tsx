@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import { worker } from "@/test/mocks/browser";
 
@@ -23,17 +24,19 @@ afterEach(() => {
 });
 
 it("recovers from a failed info page chunk when navigating away", async () => {
-  render(
+  await render(
     <MemoryRouter initialEntries={["/close-approach-info"]}>
       <App />
     </MemoryRouter>
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "This section couldn't load"
-  );
+  await expect
+    .element(page.getByRole("alert"))
+    .toHaveTextContent("This section couldn't load");
 
-  fireEvent.click(screen.getByRole("link", { name: "Back to this week" }));
+  await userEvent.click(page.getByRole("link", { name: "Back to this week" }));
 
-  expect(await screen.findByText("Command center content")).toBeInTheDocument();
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  await expect
+    .element(page.getByText("Command center content"))
+    .toBeInTheDocument();
+  await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
 });

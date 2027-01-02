@@ -1,4 +1,3 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -11,13 +10,13 @@ import {
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
 import { savedWeek } from "@/test/fixtures/saved-week";
+import { box, find, findAll } from "@/test/locators";
 import { worker } from "@/test/mocks/browser";
 import {
   failingCloseApproaches,
   pendingCloseApproaches,
 } from "@/test/mocks/close-approaches";
 import {
-  box,
   expectNoPanel,
   findPanel,
   findPassesButton,
@@ -25,21 +24,21 @@ import {
   settled,
 } from "@/test/panels";
 
-const aboutButton = () => screen.getByRole("button", { name: "About" });
+const aboutButton = () => page.getByRole("button", { name: "About" });
 
 const openAbout = async () => {
   await userEvent.click(aboutButton());
   const panel = await findPanel("About");
-  await within(panel).findByRole("radiogroup", { name: "Units" });
+  await find(panel.getByRole("radiogroup", { name: "Units" }));
   await settled(panel);
   return panel;
 };
 /** The tests below open the panel after a page the visitor came from */
 const arriveFromAnotherPage = async () => {
-  const app = renderApp("/close-approach-info");
-  await screen.findByText("Understanding Close Approach Alerts");
+  const app = await renderApp("/close-approach-info");
+  await find(page.getByText("Understanding Close Approach Alerts"));
   await userEvent.click(
-    screen.getAllByRole("link", { name: "Back to this week" })[0]
+    page.getByRole("link", { name: "Back to this week" }).elements()[0]
   );
   await findPassesButton();
   return app;
@@ -61,11 +60,11 @@ describe("Command center panels", () => {
 
   describe("All passes", () => {
     it("lists every tracked pass by UTC day", async () => {
-      renderApp();
+      await renderApp();
       await userEvent.click(await findPassesButton());
 
       const panel = await findPanel("All passes");
-      const days = await within(panel).findAllByRole("heading", { level: 3 });
+      const days = await findAll(panel.getByRole("heading", { level: 3 }));
       expect(days.map((day) => day.textContent)).toEqual([
         "Sat, Dec 26",
         "Sun, Dec 27",
@@ -75,7 +74,7 @@ describe("Command center panels", () => {
         "Thu, Dec 31",
         "Fri, Jan 1",
       ]);
-      const rows = within(panel).getAllByRole("listitem");
+      const rows = panel.getByRole("listitem").elements();
       expect(rows).toHaveLength(34);
 
       const row = (name: string) =>
@@ -86,122 +85,134 @@ describe("Command center panels", () => {
       expect(row("5693 (1993 EA)")).toHaveTextContent(
         /PHA.*Dec 30, 10:19 UTC.*20\.7 LD.*0\.0531 AU/
       );
-      expect(within(panel).getAllByText("Closest this week")).toHaveLength(1);
+      await expect
+        .element(panel.getByText("Closest this week"))
+        .toHaveLength(1);
     });
 
     it("has no count or list before the week has loaded", async () => {
       const { handler, respond } = pendingCloseApproaches(savedWeek);
       worker.use(handler);
-      renderApp();
-      expect(screen.queryByRole("button", { name: /All passes/ })).toBeNull();
+      await renderApp();
+      await expect
+        .element(page.getByRole("button", { name: /All passes/ }))
+        .not.toBeInTheDocument();
 
       respond();
 
-      expect(await findPassesButton()).toBeVisible();
+      await expect.element(await findPassesButton()).toBeVisible();
     });
   });
 
   describe("About", () => {
     it("says where the data comes from, how old it is and what it covers", async () => {
-      renderApp();
+      await renderApp();
       await findPassesButton();
       const panel = await openAbout();
 
-      expect(
-        within(panel).getByRole("link", { name: "Jet Propulsion Laboratory" })
-      ).toHaveAttribute("href", "https://ssd.jpl.nasa.gov/");
-      expect(panel).toHaveTextContent("Updated 40m ago");
-      expect(panel).toHaveTextContent("within 0.2 AU of Earth");
+      await expect
+        .element(panel.getByRole("link", { name: "Jet Propulsion Laboratory" }))
+        .toHaveAttribute("href", "https://ssd.jpl.nasa.gov/");
+      await expect.element(panel).toHaveTextContent("Updated 40m ago");
+      await expect.element(panel).toHaveTextContent("within 0.2 AU of Earth");
     });
 
     it("changes the units of the whole page, and remembers them", async () => {
-      const { unmount } = renderApp();
-      const card = await screen.findByRole("region", {
-        name: "Close approach alert",
-      });
-      expect(card).toHaveTextContent("41.5 km/s");
+      const { unmount } = await renderApp();
+      const card = await find(
+        page.getByRole("region", {
+          name: "Close approach alert",
+        })
+      );
+      await expect.element(card).toHaveTextContent("41.5 km/s");
       const panel = await openAbout();
 
-      await userEvent.click(within(panel).getByText("Imperial"));
+      await userEvent.click(panel.getByText("Imperial"));
 
-      expect(card).toHaveTextContent("25.8 mi/s");
-      unmount();
-      renderApp();
-      expect(
-        await screen.findByRole("region", { name: "Close approach alert" })
-      ).toHaveTextContent("25.8 mi/s");
+      await expect.element(card).toHaveTextContent("25.8 mi/s");
+      await unmount();
+      await renderApp();
+      await expect
+        .element(page.getByRole("region", { name: "Close approach alert" }))
+        .toHaveTextContent("25.8 mi/s");
     });
 
     it("changes the units when storage is blocked", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       blockStorage();
-      renderApp();
-      const card = await screen.findByRole("region", {
-        name: "Close approach alert",
-      });
+      await renderApp();
+      const card = await find(
+        page.getByRole("region", {
+          name: "Close approach alert",
+        })
+      );
       const panel = await openAbout();
 
-      await userEvent.click(within(panel).getByText("Imperial"));
+      await userEvent.click(panel.getByText("Imperial"));
 
-      expect(card).toHaveTextContent("25.8 mi/s");
+      await expect.element(card).toHaveTextContent("25.8 mi/s");
     });
 
     it("opens without an age when the week couldn't load", async () => {
       worker.use(failingCloseApproaches());
-      renderApp();
-      await screen.findByText(/isn't available/);
+      await renderApp();
+      await find(page.getByText(/isn't available/));
       const panel = await openAbout();
 
-      expect(panel).toHaveTextContent("within 0.2 AU of Earth");
-      expect(panel).not.toHaveTextContent("Updated");
+      await expect.element(panel).toHaveTextContent("within 0.2 AU of Earth");
+      await expect.element(panel).not.toHaveTextContent("Updated");
     });
   });
 
   describe("on desktop", () => {
     it("open in a drawer on the right, between the header and the timeline", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openPasses();
 
       expect(box(panel).right).toBe(DESKTOP[0]);
       expect(box(panel).width).toBe(440);
       expect(box(panel).top).toBeCloseTo(
-        box(screen.getByRole("banner")).bottom,
+        box(page.getByRole("banner")).bottom,
         0
       );
       expect(box(panel).bottom).toBeCloseTo(
-        box(screen.getByRole("group", { name: "Timeline" })).top,
+        box(page.getByRole("group", { name: "Timeline" })).top,
         0
       );
     });
 
     it("leave the rest of the page usable", async () => {
-      renderApp();
+      await renderApp();
       await openPasses();
 
       await userEvent.click(
-        await screen.findByRole("img", { name: /asteroids passing Earth/ })
+        await find(page.getByRole("img", { name: /asteroids passing Earth/ }))
       );
       await userEvent.click(aboutButton());
 
-      expect(await findPanel("About")).toBeVisible();
-      expect(screen.getAllByRole("dialog")).toHaveLength(1);
-      expect(screen.getByRole("heading", { name: "About" })).toHaveFocus();
-      expect(aboutButton()).toHaveAttribute("aria-expanded", "true");
+      await expect.element(await findPanel("About")).toBeVisible();
+      await expect.element(page.getByRole("dialog")).toHaveLength(1);
+      await expect
+        .element(page.getByRole("heading", { name: "About" }))
+        .toHaveFocus();
+      await expect
+        .element(aboutButton())
+        .toHaveAttribute("aria-expanded", "true");
 
       await userEvent.click(aboutButton());
       await expectNoPanel();
     });
 
     it("leave the focus alone when it has moved to the page", async () => {
-      renderApp();
+      await renderApp();
       await openPasses();
-      const link = screen.getByRole("link", { name: "GitHub" });
-      act(() => link.focus());
+      const link = page.getByRole("link", { name: "GitHub" });
+      link.element().focus();
 
       await userEvent.keyboard("{Escape}");
 
       await expectNoPanel();
-      expect(link).toHaveFocus();
+      await expect.element(link).toHaveFocus();
     });
   });
 
@@ -209,7 +220,7 @@ describe("Command center panels", () => {
     beforeEach(() => page.viewport(...MOBILE));
 
     it("open in a sheet that covers the page", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openPasses();
 
       expect(box(panel).width).toBe(MOBILE[0]);
@@ -219,7 +230,7 @@ describe("Command center panels", () => {
 
     it("open in a centered sheet at most 640px wide", async () => {
       await page.viewport(1000, 800);
-      renderApp();
+      await renderApp();
       const panel = await openPasses();
 
       expect(box(panel).width).toBe(640);
@@ -227,22 +238,22 @@ describe("Command center panels", () => {
     });
 
     it("close when the sheet is pulled down by its bar", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openPasses();
 
       await userEvent.dragAndDrop(
-        within(panel).getByTestId("sheet-bar"),
-        within(panel).getByRole("group", { name: "Content" }),
+        panel.getByTestId("sheet-bar"),
+        panel.getByRole("group", { name: "Content" }),
         { sourcePosition: { x: 60, y: 20 }, targetPosition: { x: 60, y: 400 } }
       );
 
       await expectNoPanel();
-      expect(await findPassesButton()).toHaveFocus();
+      await expect.element(await findPassesButton()).toHaveFocus();
     });
 
     it("fit the header on the narrowest phones", async () => {
       await page.viewport(320, 640);
-      renderApp();
+      await renderApp();
       await findPassesButton();
 
       expect(document.documentElement.scrollWidth).toBe(320);
@@ -258,25 +269,23 @@ describe("Command center panels", () => {
     beforeEach(() => page.viewport(...viewport));
 
     it("move the focus in, and return it when closed", async () => {
-      renderApp();
+      await renderApp();
       const opener = await findPassesButton();
-      act(() => opener.focus());
+      opener.element().focus();
       await userEvent.keyboard("{Enter}");
       const panel = await findPanel("All passes");
-      await waitFor(() =>
-        expect(
-          within(panel).getByRole("heading", { name: "All passes" })
-        ).toHaveFocus()
-      );
+      await expect
+        .element(panel.getByRole("heading", { name: "All passes" }))
+        .toHaveFocus();
 
       await userEvent.keyboard("{Escape}");
       await expectNoPanel();
-      await waitFor(() => expect(opener).toHaveFocus());
+      await expect.element(opener).toHaveFocus();
 
       const about = await openAbout();
-      await userEvent.click(within(about).getByRole("button", { name: "Close" }));
+      await userEvent.click(about.getByRole("button", { name: "Close" }));
       await expectNoPanel();
-      await waitFor(() => expect(aboutButton()).toHaveFocus());
+      await expect.element(aboutButton()).toHaveFocus();
     });
 
     it("close with Back, and stay on the page", async () => {
@@ -287,7 +296,7 @@ describe("Command center panels", () => {
 
       await expectNoPanel();
       const opener = await findPassesButton();
-      await waitFor(() => expect(opener).toHaveFocus());
+      await expect.element(opener).toHaveFocus();
     });
 
     it("leave no step behind when closed another way", async () => {
@@ -295,29 +304,29 @@ describe("Command center panels", () => {
       await openPasses();
       await userEvent.keyboard("{Escape}{Escape}");
       await expectNoPanel();
-      expect(await findPassesButton()).toBeVisible();
+      await expect.element(await findPassesButton()).toBeVisible();
 
       await goBack();
 
-      await screen.findByText("Understanding Close Approach Alerts");
+      await find(page.getByText("Understanding Close Approach Alerts"));
     });
 
     it("slide away when closed", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openPasses();
 
       await userEvent.keyboard("{Escape}");
 
-      await waitFor(() => expect(panel).toHaveAttribute("data-state", "closed"));
-      expect(panel).toBeInTheDocument();
-      expect(panel.getAnimations()).not.toEqual([]);
+      await expect.element(panel).toHaveAttribute("data-state", "closed");
+      await expect.element(panel).toBeInTheDocument();
+      expect(panel.element().getAnimations()).not.toEqual([]);
       await expectNoPanel();
     });
 
     it("scroll by themselves, not with the page", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openPasses();
-      const last = within(panel).getAllByRole("listitem").at(-1)!;
+      const last = panel.getByRole("listitem").elements().at(-1)!;
       expect(box(last).top).toBeGreaterThan(viewport[1]);
 
       last.scrollIntoView();
@@ -330,17 +339,19 @@ describe("Command center panels", () => {
 
     it("open and close instantly with reduced motion", async () => {
       await setReducedMotion(true);
-      renderApp();
+      await renderApp();
       const panel = await openPasses();
 
       const seconds = (value: string) => parseFloat(value);
-      const { animationDuration, transitionDuration } = getComputedStyle(panel);
+      const { animationDuration, transitionDuration } = getComputedStyle(
+        panel.element()
+      );
       expect(seconds(animationDuration)).toBeLessThan(0.001);
       expect(seconds(transitionDuration)).toBeLessThan(0.001);
     });
 
     it("have a text contrast of at least 4.5:1", async () => {
-      renderApp();
+      await renderApp();
       await openPasses();
       expect(findLowContrastText()).toEqual([]);
 
@@ -352,13 +363,13 @@ describe("Command center panels", () => {
   });
 
   it("stay open when the layout changes at 1100px", async () => {
-    renderApp();
+    await renderApp();
     await openAbout();
 
-    await act(() => page.viewport(...MOBILE));
+    await page.viewport(...MOBILE);
 
     const sheet = await findPanel("About");
-    await waitFor(() => expect(box(sheet).width).toBe(MOBILE[0]));
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    await expect.poll(() => box(sheet).width).toBe(MOBILE[0]);
+    await expect.element(page.getByRole("dialog")).toHaveLength(1);
   });
 });

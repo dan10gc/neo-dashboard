@@ -1,5 +1,4 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -9,7 +8,9 @@ import {
   setLanguage,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
+import { act } from "@/test/events";
 import { savedWeek } from "@/test/fixtures/saved-week";
+import { box, find, findAll } from "@/test/locators";
 import { worker } from "@/test/mocks/browser";
 import {
   closeApproaches,
@@ -28,26 +29,24 @@ const SAME_DAY = Date.parse("2026-12-26T21:00:00Z");
 const NEXT_DAY = Date.parse("2026-12-27T07:00:00Z");
 const ENDED = Date.parse("2027-01-02T00:00:00Z");
 
-const header = () => screen.getByRole("banner");
+const header = () => page.getByRole("banner");
 const findCard = () =>
-  screen.findByRole("region", { name: "Close approach alert" });
-const findBar = () => screen.findByRole("button", { name: /^Alert level/ });
+  find(page.getByRole("region", { name: "Close approach alert" }));
+const findBar = () => find(page.getByRole("button", { name: /^Alert level/ }));
 const findPassesButton = () =>
-  screen.findByRole("button", { name: "All passes · 34" });
-const queryPassesButton = () =>
-  screen.queryByRole("button", { name: /All passes/ });
-const tryAgain = () => screen.getByRole("button", { name: "Try again" });
-const queryNotice = () => screen.queryByText(/^Showing/);
-const box = (element: Element) => element.getBoundingClientRect();
+  find(page.getByRole("button", { name: "All passes · 34" }));
+const passesButton = () => page.getByRole("button", { name: /All passes/ });
+const tryAgain = () => page.getByRole("button", { name: "Try again" });
+const notice = () => page.getByText(/^Showing/);
 
 const expectUnavailable = async () => {
-  expect(await screen.findByText(UNAVAILABLE)).toBeVisible();
-  expect(tryAgain()).toBeVisible();
-  expect(header()).toHaveTextContent("NEO Monitor");
-  expect(header()).not.toHaveTextContent(/\d|updated/i);
-  expect(screen.getByRole("main")).not.toHaveTextContent(/\d/);
-  expect(queryPassesButton()).toBeNull();
-  expect(queryNotice()).toBeNull();
+  await expect.element(page.getByText(UNAVAILABLE)).toBeVisible();
+  await expect.element(tryAgain()).toBeVisible();
+  await expect.element(header()).toHaveTextContent("NEO Monitor");
+  await expect.element(header()).not.toHaveTextContent(/\d|updated/i);
+  await expect.element(page.getByRole("main")).not.toHaveTextContent(/\d/);
+  await expect.element(passesButton()).not.toBeInTheDocument();
+  await expect.element(notice()).not.toBeInTheDocument();
 };
 
 /** The live region that announces an element's text, if there is one */
@@ -93,9 +92,9 @@ describe("Command center: the data's age", () => {
     vi.advanceTimersByTime(ms);
   });
   /** Moves the clock without the refreshes in between, as without a connection */
-  const jumpTo = (now: number) => {
+  const jumpTo = async (now: number) => {
     vi.setSystemTime(now);
-    passTime(SECOND);
+    await passTime(SECOND);
   };
 
   describe.each([
@@ -108,27 +107,34 @@ describe("Command center: the data's age", () => {
     it.each([
       { now: NOW, label: "Updated 40m ago" },
       { now: SAME_DAY, label: "Delayed · updated 4h ago" },
-    ])("says $label in the header, without a notice", async ({ now, label }) => {
-      renderApp("/", now);
-      await findPassesButton();
+    ])(
+      "says $label in the header, without a notice",
+      async ({ now, label }) => {
+        await renderApp("/", now);
+        await findPassesButton();
 
-      const status = within(header()).getByText(label);
-      expect(status).toBeVisible();
-      expect(box(status).right).toBeLessThanOrEqual(
-        box(await findPassesButton()).left
-      );
-      expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth);
-      expect(document.documentElement.scrollWidth).toBe(viewport[0]);
-      expect(queryNotice()).toBeNull();
-    });
+        const status = header().getByText(label);
+        await expect.element(status).toBeVisible();
+        expect(box(status).right).toBeLessThanOrEqual(
+          box(await findPassesButton()).left
+        );
+        expect(status.element().scrollWidth).toBeLessThanOrEqual(
+          status.element().clientWidth
+        );
+        expect(document.documentElement.scrollWidth).toBe(viewport[0]);
+        await expect.element(notice()).not.toBeInTheDocument();
+      }
+    );
 
     it("shows a notice under the header when an earlier week is shown", async () => {
-      renderApp("/", NEXT_DAY);
+      await renderApp("/", NEXT_DAY);
 
-      const notice = await screen.findByText(NOTICE);
-      expect(header()).toHaveTextContent("Delayed · updated 14h ago");
+      const notice = await find(page.getByText(NOTICE));
+      await expect
+        .element(header())
+        .toHaveTextContent("Delayed · updated 14h ago");
       expect(box(notice).top).toBeGreaterThanOrEqual(box(header()).bottom);
-      expect(box(screen.getByRole("main")).top).toBeGreaterThanOrEqual(
+      expect(box(page.getByRole("main")).top).toBeGreaterThanOrEqual(
         box(notice).bottom
       );
       expect(document.documentElement.scrollHeight).toBe(viewport[1]);
@@ -139,68 +145,74 @@ describe("Command center: the data's age", () => {
 
   it("wraps the age on the narrowest phones when the font is wide", async () => {
     await page.viewport(320, 640);
-    renderApp("/", NEXT_DAY);
+    await renderApp("/", NEXT_DAY);
     await findPassesButton();
-    const status = within(header()).getByText("Delayed · updated 14h ago");
+    const status = header().getByText("Delayed · updated 14h ago");
 
-    status.style.letterSpacing = "2px";
+    status.element().style.letterSpacing = "2px";
 
     expect(document.documentElement.scrollWidth).toBe(320);
     expect(box(header()).height).toBe(56);
     expect(box(status).bottom).toBeLessThanOrEqual(box(header()).bottom);
     expect(
-      box(screen.getByRole("heading", { level: 1 })).top
+      box(page.getByRole("heading", { level: 1 })).top
     ).toBeGreaterThanOrEqual(0);
   });
 
   it("announces the notice when the week arrives", async () => {
     const { handler, respond } = pendingCloseApproaches(savedWeek);
     worker.use(handler);
-    renderApp("/", NEXT_DAY);
+    await renderApp("/", NEXT_DAY);
     const announced = recordAnnouncements();
 
     respond();
 
-    await screen.findByText(NOTICE);
-    await waitFor(() => expect(announced).toContain(NOTICE));
+    await find(page.getByText(NOTICE));
+    await expect.poll(() => announced).toContain(NOTICE);
   });
 
   it("shows no notice in the short wait for a new week", async () => {
     worker.use(
       closeApproaches({ ...savedWeek, checkedAt: "2026-12-26T23:00:00.000Z" })
     );
-    renderApp("/", Date.parse("2026-12-27T00:20:00Z"));
+    await renderApp("/", Date.parse("2026-12-27T00:20:00Z"));
 
-    expect(await findCard()).toHaveTextContent("this week");
-    expect(header()).toHaveTextContent("Updated 1h ago");
-    expect(queryNotice()).toBeNull();
+    await expect.element(await findCard()).toHaveTextContent("this week");
+    await expect.element(header()).toHaveTextContent("Updated 1h ago");
+    await expect.element(notice()).not.toBeInTheDocument();
   });
 
   describe("with an earlier week", () => {
     it("gives its dates in the card, the list and About's age", async () => {
-      renderApp("/", NEXT_DAY);
+      await renderApp("/", NEXT_DAY);
       const card = await findCard();
-      expect(card).toHaveTextContent(
-        "Closest potentially hazardous pass during Dec 26 – Jan 1: 5693 (1993 EA)"
-      );
-      expect(card).not.toHaveTextContent("this week");
+      await expect
+        .element(card)
+        .toHaveTextContent(
+          "Closest potentially hazardous pass during Dec 26 – Jan 1: 5693 (1993 EA)"
+        );
+      await expect.element(card).not.toHaveTextContent("this week");
 
       await userEvent.click(await findPassesButton());
-      const list = await screen.findByRole("dialog", { name: "All passes" });
-      await within(list).findAllByRole("listitem");
-      expect(within(list).getAllByText("Closest")).toHaveLength(1);
-      expect(list).not.toHaveTextContent("this week");
+      const list = await find(page.getByRole("dialog", { name: "All passes" }));
+      await findAll(list.getByRole("listitem"));
+      await expect.element(list.getByText("Closest")).toHaveLength(1);
+      await expect.element(list).not.toHaveTextContent("this week");
 
-      await userEvent.click(within(list).getByRole("button", { name: /^2026 YP / }));
-      const details = await screen.findByRole("dialog", { name: /^Asteroid/ });
-      expect(await within(details).findByText("Closest", { selector: "span" })).toBeVisible();
-      expect(details).not.toHaveTextContent("this week");
+      await userEvent.click(list.getByRole("button", { name: /^2026 YP / }));
+      const details = await find(
+        page.getByRole("dialog", { name: /^Asteroid/ })
+      );
+      await expect
+        .element(details.getByText("Closest").and(page.getByCss("span")))
+        .toBeVisible();
+      await expect.element(details).not.toHaveTextContent("this week");
 
-      await userEvent.click(screen.getByRole("button", { name: "About" }));
-      const about = await screen.findByRole("dialog", { name: "About" });
-      expect(
-        await within(about).findByText("Delayed · updated 14h ago")
-      ).toBeVisible();
+      await userEvent.click(page.getByRole("button", { name: "About" }));
+      const about = await find(page.getByRole("dialog", { name: "About" }));
+      await expect
+        .element(about.getByText("Delayed · updated 14h ago"))
+        .toBeVisible();
     });
 
     it("gives its dates in the bar and its sheet", async () => {
@@ -211,19 +223,25 @@ describe("Command center: the data's age", () => {
           passes: savedWeek.passes.map((pass) => ({ ...pass, isPha: false })),
         })
       );
-      renderApp("/", NEXT_DAY);
+      await renderApp("/", NEXT_DAY);
       const bar = await findBar();
-      expect(bar).toHaveTextContent("1 Routine · no PHAs during Dec 26 – Jan 1");
+      await expect
+        .element(bar)
+        .toHaveTextContent("1 Routine · no PHAs during Dec 26 – Jan 1");
 
       await userEvent.click(bar);
 
-      const sheet = await screen.findByRole("dialog", {
-        name: "Alert level for Dec 26 – Jan 1",
-      });
-      expect(sheet).toHaveTextContent(
-        "No potentially hazardous asteroids pass Earth during Dec 26 – Jan 1."
+      const sheet = await find(
+        page.getByRole("dialog", {
+          name: "Alert level for Dec 26 – Jan 1",
+        })
       );
-      expect(sheet).not.toHaveTextContent("this week");
+      await expect
+        .element(sheet)
+        .toHaveTextContent(
+          "No potentially hazardous asteroids pass Earth during Dec 26 – Jan 1."
+        );
+      await expect.element(sheet).not.toHaveTextContent("this week");
     });
   });
 
@@ -231,80 +249,89 @@ describe("Command center: the data's age", () => {
     it.each([
       { layout: "desktop", viewport: DESKTOP },
       { layout: "a phone", viewport: MOBILE },
-    ])("says so when the saved week has ended, on $layout", async ({ viewport }) => {
-      await page.viewport(...viewport);
-      renderApp("/", ENDED);
-      const announced = recordAnnouncements();
+    ])(
+      "says so when the saved week has ended, on $layout",
+      async ({ viewport }) => {
+        await page.viewport(...viewport);
+        await renderApp("/", ENDED);
+        const announced = recordAnnouncements();
 
-      await expectUnavailable();
-      await waitFor(() => expect(announced).toEqual([UNAVAILABLE]));
-      expect(findLowContrastText()).toEqual([]);
-    });
+        await expectUnavailable();
+        await expect.poll(() => announced).toEqual([UNAVAILABLE]);
+        expect(findLowContrastText()).toEqual([]);
+      }
+    );
 
     it("loads with Try again, which keeps the focus until then", async () => {
       worker.use(failingCloseApproaches());
-      renderApp();
+      await renderApp();
       await expectUnavailable();
 
       const { handler, respond } = pendingCloseApproaches(savedWeek);
       worker.use(handler);
       await userEvent.click(tryAgain());
 
-      expect(await screen.findByText(/^Loading/)).toBeVisible();
-      expect(tryAgain()).toHaveFocus();
-      expect(screen.queryByTestId("alert-placeholder")).toBeNull();
+      await expect.element(page.getByText(/^Loading/)).toBeVisible();
+      await expect.element(tryAgain()).toHaveFocus();
+      await expect
+        .element(page.getByTestId("alert-placeholder"))
+        .not.toBeInTheDocument();
 
       respond();
 
-      expect(await findCard()).toBeVisible();
-      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      await expect.element(await findCard()).toBeVisible();
+      await expect
+        .element(page.getByRole("button", { name: "Try again" }))
+        .not.toBeInTheDocument();
     });
 
     it("says so again when Try again fails", async () => {
       worker.use(failingCloseApproaches());
-      renderApp();
+      await renderApp();
       await expectUnavailable();
       const announced = recordAnnouncements();
 
       await userEvent.click(tryAgain());
 
-      await waitFor(() => expect(announced.at(-1)).toBe(UNAVAILABLE));
+      await expect.poll(() => announced.at(-1)).toBe(UNAVAILABLE);
       expect(announced).toHaveLength(2);
       expect(announced[0]).toMatch(/^Loading/);
     });
 
     it("closes an asteroid's details, and the list under them", async () => {
       useFakeClock();
-      const { goBack } = renderApp("/close-approach-info");
-      await screen.findByText("Understanding Close Approach Alerts");
+      const { goBack } = await renderApp("/close-approach-info");
+      await find(page.getByText("Understanding Close Approach Alerts"));
       await userEvent.click(
-        screen.getAllByRole("link", { name: "Back to this week" })[0]
+        page.getByRole("link", { name: "Back to this week" }).elements()[0]
       );
       await userEvent.click(await findPassesButton());
-      await userEvent.click(await screen.findByRole("button", { name: /^2026 YP / }));
-      await screen.findByRole("dialog", { name: "Asteroid 2026 YP" });
+      await userEvent.click(
+        await find(page.getByRole("button", { name: /^2026 YP / }))
+      );
+      await find(page.getByRole("dialog", { name: "Asteroid 2026 YP" }));
       worker.use(failingCloseApproaches());
 
-      jumpTo(ENDED);
+      await jumpTo(ENDED);
 
       await expectUnavailable();
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
       await goBack();
-      await screen.findByText("Understanding Close Approach Alerts");
+      await find(page.getByText("Understanding Close Approach Alerts"));
     });
 
     it("closes the list for good, and leaves About usable", async () => {
       useFakeClock();
-      renderApp();
+      await renderApp();
       await userEvent.click(await findPassesButton());
-      await screen.findByRole("dialog", { name: "All passes" });
+      await find(page.getByRole("dialog", { name: "All passes" }));
       worker.use(failingCloseApproaches());
 
-      jumpTo(ENDED);
+      await jumpTo(ENDED);
 
       await expectUnavailable();
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      await waitFor(() => expect(tryAgain()).toHaveFocus());
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+      await expect.element(tryAgain()).toHaveFocus();
 
       worker.use(
         closeApproaches({
@@ -316,10 +343,12 @@ describe("Command center: the data's age", () => {
       );
       await userEvent.click(tryAgain());
       await findPassesButton();
-      expect(screen.queryByRole("dialog")).toBeNull();
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole("button", { name: "About" }));
-      expect(await screen.findByRole("dialog", { name: "About" })).toBeVisible();
+      await userEvent.click(page.getByRole("button", { name: "About" }));
+      await expect
+        .element(page.getByRole("dialog", { name: "About" }))
+        .toBeVisible();
     });
   });
 
@@ -339,37 +368,37 @@ describe("Command center: the data's age", () => {
     /** Until the next refresh, and until it has been answered */
     const refresh = async () => {
       const before = requests;
-      passTime(30 * MINUTE);
+      await passTime(30 * MINUTE);
       await expect.poll(() => requests).toBe(before + 1);
       await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
     };
 
     it("never announces the age", async () => {
-      renderApp();
+      await renderApp();
       await findCard();
       const announced = recordAnnouncements();
 
-      passTime(5 * MINUTE);
+      await passTime(5 * MINUTE);
 
-      const status = within(header()).getByText("Updated 45m ago");
-      expect(liveRegion(status)).toBeNull();
+      const status = header().getByText("Updated 45m ago");
+      expect(liveRegion(status.element())).toBeNull();
       expect(announced).toEqual([]);
     });
 
     it("announces the notice once, however long the outage", async () => {
-      renderApp("/", Date.parse("2026-12-26T23:50:00Z"));
+      await renderApp("/", Date.parse("2026-12-26T23:50:00Z"));
       await findCard();
-      expect(queryNotice()).toBeNull();
+      await expect.element(notice()).not.toBeInTheDocument();
       const announced = recordAnnouncements();
 
-      passTime(10 * MINUTE);
-      expect(await screen.findByText(NOTICE)).toBeVisible();
+      await passTime(10 * MINUTE);
+      await expect.element(page.getByText(NOTICE)).toBeVisible();
       await refresh();
       worker.use(failingCloseApproaches());
       await refresh();
       await refresh();
 
-      expect(queryNotice()).toBeVisible();
+      await expect.element(notice()).toBeVisible();
       expect(announced).toEqual([NOTICE]);
     });
 
@@ -382,7 +411,7 @@ describe("Command center: the data's age", () => {
       },
     ])("announces once that $failure", async ({ handler, now }) => {
       worker.use(handler);
-      renderApp("/", now);
+      await renderApp("/", now);
       await expectUnavailable();
       const announced = recordAnnouncements();
 
@@ -394,30 +423,36 @@ describe("Command center: the data's age", () => {
     });
 
     it("keeps the data and ages it when refreshes fail", async () => {
-      renderApp();
+      await renderApp();
       await findCard();
       worker.use(failingCloseApproaches());
 
       await refresh();
 
-      expect(await findCard()).toBeVisible();
-      expect(header()).toHaveTextContent("Updated 1h ago");
-      expect(screen.queryByText(UNAVAILABLE)).toBeNull();
-      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      await expect.element(await findCard()).toBeVisible();
+      await expect.element(header()).toHaveTextContent("Updated 1h ago");
+      await expect.element(page.getByText(UNAVAILABLE)).not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole("button", { name: "Try again" }))
+        .not.toBeInTheDocument();
     });
 
     it("keeps the data and ages it when the browser goes offline", async () => {
-      renderApp();
+      await renderApp();
       await findCard();
-      act(() => onlineManager.setOnline(false));
+      await act(() => onlineManager.setOnline(false));
 
-      passTime(4 * 60 * MINUTE);
+      await passTime(4 * 60 * MINUTE);
 
       expect(requests).toBe(1);
-      expect(await findCard()).toBeVisible();
-      expect(header()).toHaveTextContent("Delayed · updated 4h ago");
-      expect(screen.queryByText(UNAVAILABLE)).toBeNull();
-      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      await expect.element(await findCard()).toBeVisible();
+      await expect
+        .element(header())
+        .toHaveTextContent("Delayed · updated 4h ago");
+      await expect.element(page.getByText(UNAVAILABLE)).not.toBeInTheDocument();
+      await expect
+        .element(page.getByRole("button", { name: "Try again" }))
+        .not.toBeInTheDocument();
     });
 
     it.each([
@@ -426,24 +461,28 @@ describe("Command center: the data's age", () => {
     ])(
       "keeps $state, unannounced, for a visitor who returns during an outage",
       async ({ now, text }) => {
-        renderApp("/", now);
-        await screen.findByText(text);
+        await renderApp("/", now);
+        await find(page.getByText(text));
         const announced = recordAnnouncements();
         const visibility = vi
           .spyOn(document, "visibilityState", "get")
           .mockReturnValue("hidden");
-        passTime(3 * 60 * MINUTE);
+        await passTime(3 * 60 * MINUTE);
         const { handler, respond } = pendingCloseApproaches(savedWeek);
         worker.use(handler);
 
         visibility.mockReturnValue("visible");
-        fireEvent(document, new Event("visibilitychange", { bubbles: true }));
+        await act(() =>
+          document.dispatchEvent(
+            new Event("visibilitychange", { bubbles: true })
+          )
+        );
         await expect.poll(() => requests).toBe(2);
-        expect(screen.getByText(text)).toBeVisible();
+        await expect.element(page.getByText(text)).toBeVisible();
         respond();
         await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
-        expect(screen.getByText(text)).toBeVisible();
+        await expect.element(page.getByText(text)).toBeVisible();
         expect(announced).toEqual([]);
       }
     );

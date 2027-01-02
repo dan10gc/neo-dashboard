@@ -1,13 +1,13 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import { Calendar } from "./calendar";
 
 describe("Calendar", () => {
-  it("should render calendar with current month", () => {
+  it("should render calendar with current month", async () => {
     const currentDate = new Date();
-    render(<Calendar mode="single" month={currentDate} />);
+    await render(<Calendar mode="single" month={currentDate} />);
 
     // const currentMonth = currentDate.toLocaleString("default", {
     //   month: "long",
@@ -15,19 +15,18 @@ describe("Calendar", () => {
     // });
 
     // Calendar should be rendered (checking for navigation or month/year display)
-    expect(screen.getByRole("grid")).toBeInTheDocument();
+    await expect.element(page.getByRole("grid")).toBeInTheDocument();
   });
 
   it("should allow selecting a date", async () => {
-    const user = userEvent.setup();
     const handleSelect = vi.fn();
 
-    render(
+    await render(
       <Calendar mode="single" selected={undefined} onSelect={handleSelect} />
     );
 
     // Find and click on a date button (e.g., day 15)
-    const dayButtons = screen.getAllByRole("gridcell");
+    const dayButtons = page.getByRole("gridcell").elements();
     const selectableDay = dayButtons.find(
       (cell) => cell.getAttribute("aria-disabled") !== "true"
     );
@@ -35,7 +34,7 @@ describe("Calendar", () => {
     if (selectableDay) {
       const button = selectableDay.querySelector("button");
       if (button) {
-        await user.click(button);
+        await userEvent.click(button);
         expect(handleSelect).toHaveBeenCalled();
       }
     }

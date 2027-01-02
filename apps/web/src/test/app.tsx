@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render } from "@testing-library/react";
 import {
   type Location,
   MemoryRouter,
@@ -8,8 +7,11 @@ import {
   useNavigate,
 } from "react-router";
 import { onTestFinished, vi } from "vitest";
+import { render } from "vitest-browser-react";
 
 import App from "@/App";
+import { act } from "@/test/events";
+
 
 type Viewport = readonly [width: number, height: number];
 
@@ -26,7 +28,7 @@ export const NOW = Date.parse("2026-12-26T17:40:00Z");
  * Renders the whole app at a path, with a query client that doesn't retry. The
  * clock is set to `now`, as the page depends on how old the saved week is.
  */
-export const renderApp = (path = "/", now = NOW) => {
+export const renderApp = async (path = "/", now = NOW) => {
   vi.setSystemTime(now);
   onTestFinished(() => void vi.useRealTimers());
 
@@ -41,7 +43,7 @@ export const renderApp = (path = "/", now = NOW) => {
     return null;
   };
 
-  const result = render(
+  const result = await render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <History />
