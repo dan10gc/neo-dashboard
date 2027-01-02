@@ -63,7 +63,7 @@
     "@vitejs/plugin-react": "^5.0.4",
     "@vitest/browser": "^4.1.12",
     "@vitest/browser-playwright": "^4.1.12",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "eslint-plugin-storybook": "^11.1.2",
     "msw": "^2.15.0",
