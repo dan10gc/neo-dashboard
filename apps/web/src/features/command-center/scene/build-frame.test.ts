@@ -268,6 +268,7 @@ describe("buildFrame", () => {
       { layout: "a phone", size: PHONE, controls: { left: 0, right: 0, bottom: 64 } },
       // 1100px wide and not tall, and a small phone
       { layout: "a small window", size: { width: 704, height: 400 }, controls: { left: 76, right: 0, bottom: 48 } },
+      { layout: "a phone held sideways", size: { width: 844, height: 187 }, controls: { left: 0, right: 0, bottom: 48 } },
       { layout: "a small phone", size: { width: 320, height: 420 }, controls: { left: 0, right: 0, bottom: 80 } },
     ])(
       "fits every asteroid through a whole turn, on any time of the first day, on $layout",

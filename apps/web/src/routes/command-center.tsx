@@ -26,7 +26,10 @@ import { useTimeline } from "@/features/command-center/timeline/use-timeline";
 import { WIDE_QUERY, useMediaQuery } from "@/hooks/useMediaQuery";
 import { assessCloseApproaches, describeScene } from "@/lib/transformers";
 
-/** The page at `/`. It fills the window and doesn't scroll: see docs/adr/0006. */
+/**
+ * The page at `/`. It fills the window and doesn't scroll, except in very short ones
+ * (`tiny`), where the scene keeps its height: see docs/adr/0006.
+ */
 export function CommandCenterRoute() {
   const {
     week,
@@ -93,7 +96,7 @@ export function CommandCenterRoute() {
   });
 
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground">
+    <div className="relative flex h-dvh flex-col tiny:h-auto tiny:min-h-dvh bg-background text-foreground">
       <CommandCenterHeader
         trackedCount={week?.passes.length}
         dataAge={dataAge}
@@ -103,8 +106,9 @@ export function CommandCenterRoute() {
         aboutButtonRef={aboutButtonRef}
       />
       <DataNotice dates={earlierDates} />
-      {/* Clipped, so the drawer can slide in without widening the page */}
-      <main className="relative isolate flex min-h-0 flex-1 flex-col overflow-clip wide:flex-row">
+      {/* Clipped, so the drawer can slide in without widening the page. Sideways the
+          alert leaves it for the footer's line, so `main` can't be its parent there */}
+      <main className="relative isolate flex min-h-0 flex-1 flex-col overflow-clip sideways:static wide:flex-row tiny:flex-auto tiny:wide:flex-[1_0_14.5rem]">
         {isWide && !isUnavailable && (
           // Scrolls by itself in windows too short for the card
           <div className="w-99 shrink-0 overflow-y-auto p-6">
@@ -115,7 +119,7 @@ export function CommandCenterRoute() {
             )}
           </div>
         )}
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col tiny:min-h-50">
           {/* Stays when there is a week, so its next message is announced */}
           <SceneMessage
             isLoading={isLoading}

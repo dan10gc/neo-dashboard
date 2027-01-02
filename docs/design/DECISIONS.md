@@ -248,6 +248,7 @@ Where this section and anything above disagree, this section wins. The full layo
 - The page fills one screen and doesn't scroll. The desktop layout starts at 1100px, the `wide` breakpoint.
 - Desktop: slim header, full alert card on the left, 32px footer line. The right side is empty until something opens.
 - Under 1100px: slim header, a one-line alert that opens the full card in a sheet, 44px footer line.
+- On a phone held sideways, the alert and the footer share one 44px line, and sheets open at full height. In very short windows the page scrolls. The sizes are in ADR-0006.
 - The masthead, telemetry panel, table and charts are off the page. The table and charts keep their code, and sections 7 and 10 still apply to them.
 - The alert levels and "Page not found" pages keep the nav bar and the larger footer. The nav says "This week" and "Alert levels".
 
@@ -265,7 +266,7 @@ Where this section and anything above disagree, this section wins. The full layo
 - Uncertain paths and their markers are fainter. Passes over 40 LD are smaller and dimmer, and have a path only when selected. This never applies to PHAs or the closest.
 - A selected asteroid is turned to the near side, a little beside Earth so its distance can be seen. The scene doesn't zoom by itself, except to and from true scale. It centers itself beside any open drawer, and above an asteroid's sheet.
 - **True scale** shows one asteroid with Earth, the Moon and the Moon's ring. Everything fits beside an open panel at first, and zooming in brings the asteroid to the middle. The path straightens on the way in and bends on the way back. Earth and the Moon start small, and grow with the zoom once they would be under twice their real size. Earth has a label, and the Moon's ring has one once it's clear of Earth. An uncertain path also has its note in the scene.
-- "See true scale" is the first button in the details, and becomes "Back to compressed view". On phones the sheet shrinks to a bar in the alert bar's place, with "Details" and "Compressed view". From there the details open at half height, and "Minimize" or a pull down shrinks them again.
+- "See true scale" is the first button in the details, and becomes "Back to compressed view". On phones the sheet shrinks to a bar in the alert bar's place, with "Details" and "Compressed view". From there the details open at half height (full height on a phone held sideways), and "Minimize" or a pull down shrinks them again.
 - The Sun marker is at the edge of the scene. It shows a direction, not a distance.
 - The rotation button has a rotation icon, outlined while the scene turns. Play and Pause icons belong to the timeline.
 - The view buttons are in a column at the scene's left edge on desktop, where no drawer covers them. On phones they open from "View", at the bottom right beside the rotation button. The scene fits in the space that the controls and the scale note leave.

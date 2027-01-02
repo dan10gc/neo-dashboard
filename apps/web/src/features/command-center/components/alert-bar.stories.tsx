@@ -1,17 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import { assessCloseApproaches } from "@/lib/transformers";
 import { savedWeek, weekWithClosestPha } from "@/test/fixtures/saved-week";
 
 import { AlertBar } from "./alert-bar";
+import { CommandCenterFooter } from "./command-center-footer";
 
 const meta = {
   title: "Features/Command Center/Alert Bar",
   component: AlertBar,
   tags: ["autodocs"],
   decorators: [
-    (Story) => (
-      <div className="max-w-[390px]">
+    (Story, { parameters }) => (
+      <div className={parameters.isWholeWidth ? undefined : "max-w-[390px]"}>
         <Story />
       </div>
     ),
@@ -49,5 +51,29 @@ export const Open: Story = {
   ...Tracked,
   play: ({ canvasElement }) => {
     canvasElement.querySelector("button")!.click();
+  },
+};
+
+/** On a phone held sideways it shares the footer's line */
+export const BesideTheFooter: Story = {
+  ...Tracked,
+  globals: { viewport: { value: "sideways" } },
+  parameters: {
+    isWholeWidth: true,
+    layout: "fullscreen",
+    docs: { story: { inline: false, height: "390px" } },
+  },
+  render: (args) => (
+    <div className="relative flex h-dvh flex-col justify-end">
+      <AlertBar {...args} />
+      <CommandCenterFooter />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const bar = canvas.getByRole("button", { name: /^Alert level/ });
+    const footer = canvas.getByRole("contentinfo");
+    await expect(bar.getBoundingClientRect().top).toBe(
+      footer.getBoundingClientRect().top
+    );
   },
 };
