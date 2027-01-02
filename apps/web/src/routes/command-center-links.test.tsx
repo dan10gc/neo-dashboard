@@ -1,4 +1,3 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -7,7 +6,9 @@ import {
   resetBrowserSettingsAfterEach,
   setLanguage,
 } from "@/test/browser-settings";
+import { act } from "@/test/events";
 import { savedWeek } from "@/test/fixtures/saved-week";
+import { find } from "@/test/locators";
 import { worker } from "@/test/mocks/browser";
 import {
   closeApproaches,
@@ -26,11 +27,11 @@ import {
 
 const OTHER_PAGE = "/close-approach-info";
 const findOtherPage = () =>
-  screen.findByText("Understanding Close Approach Alerts");
+  find(page.getByText("Understanding Close Approach Alerts"));
 
 /** Follows a link from another page, so Back has somewhere to leave to */
 const arriveFromLink = async (address: string) => {
-  const app = renderApp(OTHER_PAGE);
+  const app = await renderApp(OTHER_PAGE);
   await findOtherPage();
   await app.followLink(address);
   return app;
@@ -47,7 +48,7 @@ const mockShare = (share: Navigator["share"] | undefined) => {
 const NOT_IN_WEEK = /2026 AB12 isn't in this week's passes\. Its pass may have ended, or it may have a new name\./;
 const findMessage = async () => {
   const panel = await findPanel("Asteroid 2026 AB12");
-  await within(panel).findByText(/may have a new name/);
+  await find(panel.getByText(/may have a new name/));
   return panel;
 };
 
@@ -73,9 +74,9 @@ describe("Command center links", () => {
       { address: "/?asteroid=2026-yp", name: "2026 YP" },
       { address: "/?asteroid=5693", name: "5693 (1993 EA)" },
     ])("open the asteroid at $address", async ({ address, name }) => {
-      renderApp(address);
+      await renderApp(address);
 
-      expect(await findDetails(name)).toBeVisible();
+      await expect.element(await findDetails(name)).toBeVisible();
     });
 
     it("close to the page without the asteroid, and leave with Back", async () => {
@@ -92,7 +93,7 @@ describe("Command center links", () => {
       await expectNoPanel();
       expect(address()).toBe("/?ref=chat");
       const opener = await findPassesButton();
-      await waitFor(() => expect(opener).toHaveFocus());
+      await expect.element(opener).toHaveFocus();
       await goBack();
       await findOtherPage();
     });
@@ -107,7 +108,7 @@ describe("Command center links", () => {
     });
 
     it("are in the address of an asteroid from the list, until Back", async () => {
-      const { address, goBack } = renderApp();
+      const { address, goBack } = await renderApp();
       const panel = await openAsteroid("2026 YP");
       expect(address()).toBe("/?asteroid=2026-YP");
       await userEvent.click(button(panel, "Next asteroid"));
@@ -138,23 +139,23 @@ describe("Command center links", () => {
     it("say when the asteroid isn't in the week, and lead to the list", async () => {
       const { address, goBack } = await arriveFromLink("/?asteroid=2026-ab12");
       const panel = await findMessage();
-      expect(panel).toHaveTextContent(NOT_IN_WEEK);
-      expect(
-        within(panel).getByRole("link", { name: "2026 AB12 at JPL" })
-      ).toHaveAttribute(
-        "href",
-        "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=2026%20AB12"
-      );
-      expect(
-        within(panel).queryByRole("button", { name: /asteroid$/ })
-      ).toBeNull();
+      await expect.element(panel).toHaveTextContent(NOT_IN_WEEK);
+      await expect
+        .element(panel.getByRole("link", { name: "2026 AB12 at JPL" }))
+        .toHaveAttribute(
+          "href",
+          "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=2026%20AB12"
+        );
+      await expect
+        .element(panel.getByRole("button", { name: /asteroid$/ }))
+        .not.toBeInTheDocument();
 
       await userEvent.click(button(panel, "See this week's passes"));
 
       const list = await findPanel("All passes");
       expect(address()).toBe("/");
       await userEvent.click(
-        await within(list).findByRole("button", { name: /^2026 YP / })
+        await find(list.getByRole("button", { name: /^2026 YP / }))
       );
       await findDetails("2026 YP");
       await goBack();
@@ -169,7 +170,7 @@ describe("Command center links", () => {
     it("share with the device's menu", async () => {
       const share = mockShare(async () => {});
       const writeText = vi.spyOn(navigator.clipboard, "writeText");
-      renderApp("/?asteroid=2026-yp&ref=chat");
+      await renderApp("/?asteroid=2026-yp&ref=chat");
       const panel = await findDetails("2026 YP");
 
       await userEvent.click(button(panel, "Share"));
@@ -179,7 +180,7 @@ describe("Command center links", () => {
         url: SHARED_LINK,
       });
       expect(writeText).not.toHaveBeenCalled();
-      expect(panel).not.toHaveTextContent("Link copied");
+      await expect.element(panel).not.toHaveTextContent("Link copied");
     });
 
     it("are copied where there is no share menu, announced once", async () => {
@@ -187,20 +188,22 @@ describe("Command center links", () => {
       const writeText = vi
         .spyOn(navigator.clipboard, "writeText")
         .mockResolvedValue();
-      renderApp("/?asteroid=2026-yp&ref=chat");
+      await renderApp("/?asteroid=2026-yp&ref=chat");
       const panel = await findDetails("2026 YP");
-      expect(within(panel).getByRole("status")).toBeEmptyDOMElement();
+      await expect.element(panel.getByRole("status")).toBeEmptyDOMElement();
 
       await userEvent.click(button(panel, "Share"));
 
-      expect(await within(panel).findByText("Link copied")).toBeVisible();
-      expect(within(panel).getByRole("status")).toHaveTextContent("Link copied");
-      expect(screen.getAllByText("Link copied")).toHaveLength(1);
+      await expect.element(panel.getByText("Link copied")).toBeVisible();
+      await expect
+        .element(panel.getByRole("status"))
+        .toHaveTextContent("Link copied");
+      await expect.element(page.getByText("Link copied")).toHaveLength(1);
       expect(writeText).toHaveBeenCalledExactlyOnceWith(SHARED_LINK);
 
       await userEvent.click(button(panel, "Next asteroid"));
       await findDetails("2026 YD");
-      expect(panel).not.toHaveTextContent("Link copied");
+      await expect.element(panel).not.toHaveTextContent("Link copied");
     });
 
     it.each([
@@ -212,26 +215,26 @@ describe("Command center links", () => {
       "2026-YP is about to hit Earth",
       "9".repeat(2000),
     ])("ignore text that isn't a designation: %s", async (text) => {
-      renderApp(`/?${new URLSearchParams({ asteroid: text })}`);
+      await renderApp(`/?${new URLSearchParams({ asteroid: text })}`);
       await findPassesButton();
 
-      expect(screen.queryByRole("dialog")).toBeNull();
-      expect(document.body).not.toHaveTextContent(text);
-      expect(await openPasses()).toBeVisible();
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+      await expect.element(document.body).not.toHaveTextContent(text);
+      await expect.element(await openPasses()).toBeVisible();
       await userEvent.keyboard("{Escape}");
       await expectNoPanel();
     });
 
     it("show the usual message without data, and open with Try again", async () => {
       worker.use(failingCloseApproaches());
-      renderApp("/?asteroid=2026-YP");
-      await screen.findByText("Asteroid data isn't available right now");
-      expect(screen.queryByRole("dialog")).toBeNull();
+      await renderApp("/?asteroid=2026-YP");
+      await find(page.getByText("Asteroid data isn't available right now"));
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 
       worker.use(closeApproaches(savedWeek));
-      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await userEvent.click(page.getByRole("button", { name: "Try again" }));
 
-      expect(await findDetails("2026 YP")).toBeVisible();
+      await expect.element(await findDetails("2026 YP")).toBeVisible();
     });
   });
 
@@ -239,45 +242,45 @@ describe("Command center links", () => {
     it("does nothing more when the visitor closes the menu", async () => {
       mockShare(() => Promise.reject(new DOMException("", "AbortError")));
       const writeText = vi.spyOn(navigator.clipboard, "writeText");
-      renderApp("/?asteroid=2026-YP");
+      await renderApp("/?asteroid=2026-YP");
       const panel = await findDetails("2026 YP");
 
       await userEvent.click(button(panel, "Share"));
 
       expect(writeText).not.toHaveBeenCalled();
-      expect(within(panel).getByRole("status")).toBeEmptyDOMElement();
+      await expect.element(panel.getByRole("status")).toBeEmptyDOMElement();
     });
 
     it("copies the link when the menu fails", async () => {
       mockShare(() => Promise.reject(new DOMException("", "NotAllowedError")));
       vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
-      renderApp("/?asteroid=2026-YP");
+      await renderApp("/?asteroid=2026-YP");
       const panel = await findDetails("2026 YP");
 
       await userEvent.click(button(panel, "Share"));
 
-      expect(await within(panel).findByText("Link copied")).toBeVisible();
+      await expect.element(panel.getByText("Link copied")).toBeVisible();
     });
 
     it("says when the link couldn't be copied", async () => {
       mockShare(undefined);
       vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error());
-      renderApp("/?asteroid=2026-YP");
+      await renderApp("/?asteroid=2026-YP");
       const panel = await findDetails("2026 YP");
 
       await userEvent.click(button(panel, "Share"));
 
-      expect(
-        await within(panel).findByText("Couldn't copy the link")
-      ).toBeVisible();
+      await expect
+        .element(panel.getByText("Couldn't copy the link"))
+        .toBeVisible();
     });
   });
 
   describe("when the data changes", () => {
     const HOUR = 60 * 60 * 1000;
-    const jumpTo = (now: number) => {
+    const jumpTo = async (now: number) => {
       vi.setSystemTime(now);
-      act(() => {
+      await act(() => {
         vi.advanceTimersByTime(1000);
       });
     };
@@ -287,12 +290,12 @@ describe("Command center links", () => {
     });
 
     it("say so when newer data no longer has the open asteroid", async () => {
-      const { goBack } = renderApp();
+      const { goBack } = await renderApp();
       await userEvent.click(await findPassesButton());
       await userEvent.click(
-        await screen.findByRole("button", { name: /^2026 YP / })
+        await find(page.getByRole("button", { name: /^2026 YP / }))
       );
-      await screen.findByRole("heading", { level: 3, name: "2026 YP" });
+      await find(page.getByRole("heading", { level: 3, name: "2026 YP" }));
       worker.use(
         closeApproaches({
           ...savedWeek,
@@ -302,15 +305,17 @@ describe("Command center links", () => {
         })
       );
 
-      act(() => {
+      await act(() => {
         vi.advanceTimersByTime(HOUR);
       });
 
       const panel = await findPanel("Asteroid 2026 YP");
       await userEvent.click(
-        await within(panel).findByRole("button", {
-          name: "See this week's passes",
-        })
+        await find(
+          panel.getByRole("button", {
+            name: "See this week's passes",
+          })
+        )
       );
       await findPanel("All passes");
       await goBack();
@@ -318,24 +323,31 @@ describe("Command center links", () => {
     });
 
     it("give an earlier week's dates", async () => {
-      renderApp("/?asteroid=2026-AB12", Date.parse("2026-12-27T07:00:00Z"));
+      await renderApp(
+        "/?asteroid=2026-AB12",
+        Date.parse("2026-12-27T07:00:00Z")
+      );
       const panel = await findMessage();
 
-      expect(panel).toHaveTextContent(
-        "2026 AB12 isn't in the passes for Dec 26 – Jan 1. Its pass may be on another date, or it may have a new name."
-      );
-      expect(panel).not.toHaveTextContent("this week");
-      expect(button(panel, "See the passes for Dec 26 – Jan 1")).toBeVisible();
+      await expect
+        .element(panel)
+        .toHaveTextContent(
+          "2026 AB12 isn't in the passes for Dec 26 – Jan 1. Its pass may be on another date, or it may have a new name."
+        );
+      await expect.element(panel).not.toHaveTextContent("this week");
+      await expect
+        .element(button(panel, "See the passes for Dec 26 – Jan 1"))
+        .toBeVisible();
     });
 
     it("close for good when the week ends", async () => {
-      const { address } = renderApp("/?asteroid=2026-YP");
-      await screen.findByRole("heading", { level: 3, name: "2026 YP" });
+      const { address } = await renderApp("/?asteroid=2026-YP");
+      await find(page.getByRole("heading", { level: 3, name: "2026 YP" }));
       worker.use(failingCloseApproaches());
 
-      jumpTo(Date.parse("2027-01-02T00:00:00Z"));
+      await jumpTo(Date.parse("2027-01-02T00:00:00Z"));
 
-      await screen.findByText("Asteroid data isn't available right now");
+      await find(page.getByText("Asteroid data isn't available right now"));
       await expectNoPanel();
       expect(address()).toBe("/");
     });
@@ -351,13 +363,13 @@ describe("Command center links", () => {
         await findDetails("2026 YP");
 
         await userEvent.click(
-          screen.getByRole("button", { name: new RegExp(`^${title}`) })
+          page.getByRole("button", { name: new RegExp(`^${title}`) })
         );
         await findPanel(title);
         expect(address()).toBe("/");
         await goBack();
 
-        expect(await findDetails("2026 YP")).toBeVisible();
+        await expect.element(await findDetails("2026 YP")).toBeVisible();
         await goBack();
         await findOtherPage();
       }
@@ -366,36 +378,41 @@ describe("Command center links", () => {
     it("stay hidden while About closes, which returns the focus", async () => {
       const { address } = await arriveFromLink("/?asteroid=2026-YP");
       await findDetails("2026 YP");
-      const about = screen.getByRole("button", { name: "About" });
+      const about = page.getByRole("button", { name: "About" });
       await userEvent.click(about);
       const panel = await findPanel("About");
+      const title = panel.getByRole("heading", { level: 2 }).element();
       const titles = new Set<string | null>();
       const observer = new MutationObserver(() =>
-        titles.add(within(panel).getByRole("heading", { level: 2 }).textContent)
+        titles.add(title.textContent)
       );
-      observer.observe(panel, { childList: true, subtree: true, attributes: true });
+      observer.observe(panel.element(), {
+        childList: true,
+        subtree: true,
+        attributes: true,
+      });
 
       await userEvent.click(button(panel, "Close"));
 
       await expectNoPanel();
       observer.disconnect();
       expect([...titles]).toEqual(["About"]);
-      await waitFor(() => expect(about).toHaveFocus());
+      await expect.element(about).toHaveFocus();
       expect(address()).toBe("/");
     });
 
     it("open after About when the data loads late", async () => {
       worker.use(failingCloseApproaches());
-      renderApp("/?asteroid=2026-YP");
-      await screen.findByText("Asteroid data isn't available right now");
-      await userEvent.click(screen.getByRole("button", { name: "About" }));
+      await renderApp("/?asteroid=2026-YP");
+      await find(page.getByText("Asteroid data isn't available right now"));
+      await userEvent.click(page.getByRole("button", { name: "About" }));
       await userEvent.click(button(await findPanel("About"), "Close"));
       await expectNoPanel();
 
       worker.use(closeApproaches(savedWeek));
-      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await userEvent.click(page.getByRole("button", { name: "Try again" }));
 
-      expect(await findDetails("2026 YP")).toBeVisible();
+      await expect.element(await findDetails("2026 YP")).toBeVisible();
     });
 
     it("don't put the list on top of itself", async () => {
@@ -404,7 +421,7 @@ describe("Command center links", () => {
         button(await findMessage(), "See this week's passes")
       );
       await findPanel("All passes");
-      await userEvent.click(screen.getByRole("button", { name: "About" }));
+      await userEvent.click(page.getByRole("button", { name: "About" }));
       await findPanel("About");
 
       await userEvent.click(await findPassesButton());
@@ -424,7 +441,7 @@ describe("Command center links", () => {
       await userEvent.keyboard("{Escape}");
 
       await expectNoPanel();
-      await waitFor(() => expect(address()).toBe("/"));
+      await expect.poll(() => address()).toBe("/");
       await goBack();
       await findOtherPage();
     });

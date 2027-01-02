@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import {
   Table,
@@ -13,8 +14,8 @@ import {
 } from "./table";
 
 describe("Table", () => {
-  it("should render table with children", () => {
-    render(
+  it("should render table with children", async () => {
+    await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -24,11 +25,11 @@ describe("Table", () => {
       </Table>
     );
 
-    expect(screen.getByText("Content")).toBeInTheDocument();
+    await expect.element(page.getByText("Content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute to table", () => {
-    render(
+  it("should apply data-slot attribute to table", async () => {
+    await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -38,12 +39,12 @@ describe("Table", () => {
       </Table>
     );
 
-    const table = screen.getByRole("table");
-    expect(table).toHaveAttribute("data-slot", "table");
+    const table = page.getByRole("table");
+    await expect.element(table).toHaveAttribute("data-slot", "table");
   });
 
-  it("should apply data-slot attribute to table container", () => {
-    const { container } = render(
+  it("should apply data-slot attribute to table container", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -57,8 +58,8 @@ describe("Table", () => {
     expect(tableContainer).toBeInTheDocument();
   });
 
-  it("should render with custom className", () => {
-    render(
+  it("should render with custom className", async () => {
+    await render(
       <Table className="custom-table">
         <TableBody>
           <TableRow>
@@ -68,14 +69,14 @@ describe("Table", () => {
       </Table>
     );
 
-    const table = screen.getByRole("table");
-    expect(table).toHaveClass("custom-table");
+    const table = page.getByRole("table");
+    await expect.element(table).toHaveClass("custom-table");
   });
 });
 
 describe("TableHeader", () => {
-  it("should render table header", () => {
-    render(
+  it("should render table header", async () => {
+    await render(
       <Table>
         <TableHeader>
           <TableRow>
@@ -85,11 +86,11 @@ describe("TableHeader", () => {
       </Table>
     );
 
-    expect(screen.getByText("Header")).toBeInTheDocument();
+    await expect.element(page.getByText("Header")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    const { container } = render(
+  it("should apply data-slot attribute", async () => {
+    const { container } = await render(
       <Table>
         <TableHeader>
           <TableRow>
@@ -103,8 +104,8 @@ describe("TableHeader", () => {
     expect(thead).toBeInTheDocument();
   });
 
-  it("should render with custom className", () => {
-    const { container } = render(
+  it("should render with custom className", async () => {
+    const { container } = await render(
       <Table>
         <TableHeader className="custom-header">
           <TableRow>
@@ -120,8 +121,8 @@ describe("TableHeader", () => {
 });
 
 describe("TableBody", () => {
-  it("should render table body", () => {
-    render(
+  it("should render table body", async () => {
+    await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -131,11 +132,11 @@ describe("TableBody", () => {
       </Table>
     );
 
-    expect(screen.getByText("Body content")).toBeInTheDocument();
+    await expect.element(page.getByText("Body content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    const { container } = render(
+  it("should apply data-slot attribute", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -149,8 +150,8 @@ describe("TableBody", () => {
     expect(tbody).toBeInTheDocument();
   });
 
-  it("should render with custom className", () => {
-    const { container } = render(
+  it("should render with custom className", async () => {
+    const { container } = await render(
       <Table>
         <TableBody className="custom-body">
           <TableRow>
@@ -166,8 +167,8 @@ describe("TableBody", () => {
 });
 
 describe("TableFooter", () => {
-  it("should render table footer", () => {
-    render(
+  it("should render table footer", async () => {
+    await render(
       <Table>
         <TableFooter>
           <TableRow>
@@ -177,11 +178,11 @@ describe("TableFooter", () => {
       </Table>
     );
 
-    expect(screen.getByText("Footer content")).toBeInTheDocument();
+    await expect.element(page.getByText("Footer content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    const { container } = render(
+  it("should apply data-slot attribute", async () => {
+    const { container } = await render(
       <Table>
         <TableFooter>
           <TableRow>
@@ -195,8 +196,8 @@ describe("TableFooter", () => {
     expect(tfoot).toBeInTheDocument();
   });
 
-  it("should render with custom className", () => {
-    const { container } = render(
+  it("should render with custom className", async () => {
+    const { container } = await render(
       <Table>
         <TableFooter className="custom-footer">
           <TableRow>
@@ -212,8 +213,8 @@ describe("TableFooter", () => {
 });
 
 describe("TableRow", () => {
-  it("should render table row", () => {
-    render(
+  it("should render table row", async () => {
+    await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -223,11 +224,11 @@ describe("TableRow", () => {
       </Table>
     );
 
-    expect(screen.getByText("Row content")).toBeInTheDocument();
+    await expect.element(page.getByText("Row content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    const { container } = render(
+  it("should apply data-slot attribute", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -241,8 +242,8 @@ describe("TableRow", () => {
     expect(row).toBeInTheDocument();
   });
 
-  it("should render with custom className", () => {
-    const { container } = render(
+  it("should render with custom className", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow className="custom-row">
@@ -256,8 +257,8 @@ describe("TableRow", () => {
     expect(row).toHaveClass("custom-row");
   });
 
-  it("should support data-state attribute for selected state", () => {
-    const { container } = render(
+  it("should support data-state attribute for selected state", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow data-state="selected">
@@ -273,8 +274,8 @@ describe("TableRow", () => {
 });
 
 describe("TableHead", () => {
-  it("should render table head cell", () => {
-    render(
+  it("should render table head cell", async () => {
+    await render(
       <Table>
         <TableHeader>
           <TableRow>
@@ -284,11 +285,11 @@ describe("TableHead", () => {
       </Table>
     );
 
-    expect(screen.getByText("Designation")).toBeInTheDocument();
+    await expect.element(page.getByText("Designation")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    const { container } = render(
+  it("should apply data-slot attribute", async () => {
+    const { container } = await render(
       <Table>
         <TableHeader>
           <TableRow>
@@ -302,8 +303,8 @@ describe("TableHead", () => {
     expect(th).toBeInTheDocument();
   });
 
-  it("should render with custom className", () => {
-    const { container } = render(
+  it("should render with custom className", async () => {
+    const { container } = await render(
       <Table>
         <TableHeader>
           <TableRow>
@@ -319,8 +320,8 @@ describe("TableHead", () => {
 });
 
 describe("TableCell", () => {
-  it("should render table cell", () => {
-    render(
+  it("should render table cell", async () => {
+    await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -330,11 +331,11 @@ describe("TableCell", () => {
       </Table>
     );
 
-    expect(screen.getByText("Cell content")).toBeInTheDocument();
+    await expect.element(page.getByText("Cell content")).toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    const { container } = render(
+  it("should apply data-slot attribute", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -348,8 +349,8 @@ describe("TableCell", () => {
     expect(td).toBeInTheDocument();
   });
 
-  it("should render with custom className", () => {
-    const { container } = render(
+  it("should render with custom className", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -363,8 +364,8 @@ describe("TableCell", () => {
     expect(td).toHaveClass("font-bold");
   });
 
-  it("should support colSpan attribute", () => {
-    const { container } = render(
+  it("should support colSpan attribute", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -380,8 +381,8 @@ describe("TableCell", () => {
 });
 
 describe("TableCaption", () => {
-  it("should render table caption", () => {
-    render(
+  it("should render table caption", async () => {
+    await render(
       <Table>
         <TableCaption>Upcoming close approaches</TableCaption>
         <TableBody>
@@ -392,11 +393,13 @@ describe("TableCaption", () => {
       </Table>
     );
 
-    expect(screen.getByText("Upcoming close approaches")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("Upcoming close approaches"))
+      .toBeInTheDocument();
   });
 
-  it("should apply data-slot attribute", () => {
-    const { container } = render(
+  it("should apply data-slot attribute", async () => {
+    const { container } = await render(
       <Table>
         <TableCaption>Caption text</TableCaption>
         <TableBody>
@@ -411,8 +414,8 @@ describe("TableCaption", () => {
     expect(caption).toBeInTheDocument();
   });
 
-  it("should render with custom className", () => {
-    const { container } = render(
+  it("should render with custom className", async () => {
+    const { container } = await render(
       <Table>
         <TableCaption className="text-lg">Caption</TableCaption>
         <TableBody>
@@ -429,8 +432,8 @@ describe("TableCaption", () => {
 });
 
 describe("Table composition", () => {
-  it("should render complete table with all components", () => {
-    render(
+  it("should render complete table with all components", async () => {
+    await render(
       <Table>
         <TableCaption>Asteroid tracking data</TableCaption>
         <TableHeader>
@@ -461,21 +464,23 @@ describe("Table composition", () => {
       </Table>
     );
 
-    expect(screen.getByText("Asteroid tracking data")).toBeInTheDocument();
-    expect(screen.getByText("Designation")).toBeInTheDocument();
-    expect(screen.getByText("Date")).toBeInTheDocument();
-    expect(screen.getByText("Distance")).toBeInTheDocument();
-    expect(screen.getByText("99942 Apophis")).toBeInTheDocument();
-    expect(screen.getByText("2029-04-13")).toBeInTheDocument();
-    expect(screen.getByText("31,600 km")).toBeInTheDocument();
-    expect(screen.getByText("101955 Bennu")).toBeInTheDocument();
-    expect(screen.getByText("2135-09-25")).toBeInTheDocument();
-    expect(screen.getByText("7.5 LD")).toBeInTheDocument();
-    expect(screen.getByText("Total")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("Asteroid tracking data"))
+      .toBeInTheDocument();
+    await expect.element(page.getByText("Designation")).toBeInTheDocument();
+    await expect.element(page.getByText("Date")).toBeInTheDocument();
+    await expect.element(page.getByText("Distance")).toBeInTheDocument();
+    await expect.element(page.getByText("99942 Apophis")).toBeInTheDocument();
+    await expect.element(page.getByText("2029-04-13")).toBeInTheDocument();
+    await expect.element(page.getByText("31,600 km")).toBeInTheDocument();
+    await expect.element(page.getByText("101955 Bennu")).toBeInTheDocument();
+    await expect.element(page.getByText("2135-09-25")).toBeInTheDocument();
+    await expect.element(page.getByText("7.5 LD")).toBeInTheDocument();
+    await expect.element(page.getByText("Total")).toBeInTheDocument();
   });
 
-  it("should render table with multiple rows", () => {
-    render(
+  it("should render table with multiple rows", async () => {
+    await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -491,13 +496,13 @@ describe("Table composition", () => {
       </Table>
     );
 
-    expect(screen.getByText("Row 1")).toBeInTheDocument();
-    expect(screen.getByText("Row 2")).toBeInTheDocument();
-    expect(screen.getByText("Row 3")).toBeInTheDocument();
+    await expect.element(page.getByText("Row 1")).toBeInTheDocument();
+    await expect.element(page.getByText("Row 2")).toBeInTheDocument();
+    await expect.element(page.getByText("Row 3")).toBeInTheDocument();
   });
 
-  it("should render table with multiple columns", () => {
-    render(
+  it("should render table with multiple columns", async () => {
+    await render(
       <Table>
         <TableHeader>
           <TableRow>
@@ -518,18 +523,18 @@ describe("Table composition", () => {
       </Table>
     );
 
-    expect(screen.getByText("Col 1")).toBeInTheDocument();
-    expect(screen.getByText("Col 2")).toBeInTheDocument();
-    expect(screen.getByText("Col 3")).toBeInTheDocument();
-    expect(screen.getByText("Col 4")).toBeInTheDocument();
-    expect(screen.getByText("A")).toBeInTheDocument();
-    expect(screen.getByText("B")).toBeInTheDocument();
-    expect(screen.getByText("C")).toBeInTheDocument();
-    expect(screen.getByText("D")).toBeInTheDocument();
+    await expect.element(page.getByText("Col 1")).toBeInTheDocument();
+    await expect.element(page.getByText("Col 2")).toBeInTheDocument();
+    await expect.element(page.getByText("Col 3")).toBeInTheDocument();
+    await expect.element(page.getByText("Col 4")).toBeInTheDocument();
+    await expect.element(page.getByText("A")).toBeInTheDocument();
+    await expect.element(page.getByText("B")).toBeInTheDocument();
+    await expect.element(page.getByText("C")).toBeInTheDocument();
+    await expect.element(page.getByText("D")).toBeInTheDocument();
   });
 
-  it("should render empty state message", () => {
-    render(
+  it("should render empty state message", async () => {
+    await render(
       <Table>
         <TableHeader>
           <TableRow>
@@ -547,12 +552,16 @@ describe("Table composition", () => {
       </Table>
     );
 
-    expect(screen.getByText("No asteroids found")).toBeInTheDocument();
-    expect(screen.getByText("No asteroids found")).toHaveClass("text-center");
+    await expect
+      .element(page.getByText("No asteroids found"))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByText("No asteroids found"))
+      .toHaveClass("text-center");
   });
 
-  it("should support row selection state", () => {
-    const { container } = render(
+  it("should support row selection state", async () => {
+    const { container } = await render(
       <Table>
         <TableBody>
           <TableRow>
@@ -570,8 +579,8 @@ describe("Table composition", () => {
     expect(selectedRow).toHaveTextContent("Selected row");
   });
 
-  it("should render table with checkboxes", () => {
-    render(
+  it("should render table with checkboxes", async () => {
+    await render(
       <Table>
         <TableHeader>
           <TableRow>
@@ -592,11 +601,11 @@ describe("Table composition", () => {
       </Table>
     );
 
-    const selectAll = screen.getByLabelText("Select all");
-    const selectRow = screen.getByLabelText("Select row");
+    const selectAll = page.getByLabelText("Select all");
+    const selectRow = page.getByLabelText("Select row");
 
-    expect(selectAll).toBeInTheDocument();
-    expect(selectRow).toBeInTheDocument();
-    expect(screen.getByText("Apophis")).toBeInTheDocument();
+    await expect.element(selectAll).toBeInTheDocument();
+    await expect.element(selectRow).toBeInTheDocument();
+    await expect.element(page.getByText("Apophis")).toBeInTheDocument();
   });
 });

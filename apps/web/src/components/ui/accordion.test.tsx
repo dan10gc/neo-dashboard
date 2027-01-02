@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import {
   Accordion,
@@ -10,8 +10,8 @@ import {
 } from "./accordion";
 
 describe("Accordion", () => {
-  it("should render accordion with items", () => {
-    render(
+  it("should render accordion with items", async () => {
+    await render(
       <Accordion type="single" collapsible>
         <AccordionItem value="item-1">
           <AccordionTrigger>Section 1</AccordionTrigger>
@@ -24,14 +24,12 @@ describe("Accordion", () => {
       </Accordion>
     );
 
-    expect(screen.getByText("Section 1")).toBeInTheDocument();
-    expect(screen.getByText("Section 2")).toBeInTheDocument();
+    await expect.element(page.getByText("Section 1")).toBeInTheDocument();
+    await expect.element(page.getByText("Section 2")).toBeInTheDocument();
   });
 
   it("should expand and collapse accordion items on click", async () => {
-    const user = userEvent.setup();
-
-    render(
+    await render(
       <Accordion type="single" collapsible>
         <AccordionItem value="item-1">
           <AccordionTrigger>Click to expand</AccordionTrigger>
@@ -40,12 +38,12 @@ describe("Accordion", () => {
       </Accordion>
     );
 
-    const trigger = screen.getByText("Click to expand");
+    const trigger = page.getByText("Click to expand");
 
     // Click to expand
-    await user.click(trigger);
+    await userEvent.click(trigger);
 
     // Content should now be visible after expanding
-    expect(await screen.findByText("Hidden content")).toBeVisible();
+    await expect.element(page.getByText("Hidden content")).toBeVisible();
   });
 });

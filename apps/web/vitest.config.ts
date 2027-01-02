@@ -13,6 +13,8 @@ const chromium = () => ({
   provider: playwright(),
   instances: [{ browser: "chromium" as const }],
   screenshotFailures: false,
+  // Names and texts have to match in full
+  locators: { exact: true },
 });
 
 export default defineConfig({
@@ -44,6 +46,9 @@ export default defineConfig({
           globals: true,
           browser: chromium(),
           setupFiles: "./src/test/setup.ts",
+          // Loading and drawing a section for the first time can take longer than
+          // the default second on a slow machine, such as CI
+          expect: { poll: { timeout: 10_000 } },
           include: ['src/**/*.{test,spec}.{js,ts,jsx,tsx}'],
           exclude: [...configDefaults.exclude, '.storybook', 'storybook-static'],
         },

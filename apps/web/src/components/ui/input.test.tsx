@@ -1,27 +1,26 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import { Input } from "./input";
 
 describe("Input", () => {
-  it("should render input with placeholder", () => {
-    render(<Input placeholder="Enter text" />);
+  it("should render input with placeholder", async () => {
+    await render(<Input placeholder="Enter text" />);
 
-    const input = screen.getByPlaceholderText("Enter text");
-    expect(input).toBeInTheDocument();
+    const input = page.getByPlaceholder("Enter text");
+    await expect.element(input).toBeInTheDocument();
   });
 
   it("should handle user input", async () => {
-    const user = userEvent.setup();
     const handleChange = vi.fn();
 
-    render(<Input placeholder="Type here" onChange={handleChange} />);
+    await render(<Input placeholder="Type here" onChange={handleChange} />);
 
-    const input = screen.getByPlaceholderText("Type here");
-    await user.type(input, "Hello World");
+    const input = page.getByPlaceholder("Type here");
+    await userEvent.type(input, "Hello World");
 
-    expect(input).toHaveValue("Hello World");
+    await expect.element(input).toHaveValue("Hello World");
     expect(handleChange).toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
-import { render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
+import { render } from "vitest-browser-react";
 
 import { UnitSystemContext } from "@/hooks/useUnitSystem";
 import type { UnitSystem } from "@/lib/units";

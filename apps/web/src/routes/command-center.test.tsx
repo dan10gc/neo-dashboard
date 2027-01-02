@@ -1,9 +1,8 @@
 import type { CloseApproaches } from "@neo-monitor/api-contract";
 import { onlineManager } from "@tanstack/react-query";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import posthog from "posthog-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 
 import { DESKTOP, MOBILE, SIDEWAYS, renderApp } from "@/test/app";
 import { blockStorage } from "@/test/blocked-storage";
@@ -13,7 +12,9 @@ import {
   setTimeZone,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
+import { act } from "@/test/events";
 import { savedWeek, weekWithClosestPha } from "@/test/fixtures/saved-week";
+import { box, find } from "@/test/locators";
 import { worker } from "@/test/mocks/browser";
 import {
   closeApproaches,
@@ -36,24 +37,21 @@ const weekWithoutPhas: CloseApproaches = {
 const respondWith = (week: CloseApproaches) =>
   worker.use(closeApproaches(week));
 
-const findCard = () =>
-  screen.findByRole("region", { name: "Close approach alert" });
-const queryCard = () =>
-  screen.queryByRole("region", { name: "Close approach alert" });
-const findBar = () => screen.findByRole("button", { name: /^Alert level/ });
-const queryBar = () => screen.queryByRole("button", { name: /^Alert level/ });
-const header = () => screen.getByRole("banner");
-const footer = () => screen.getByRole("contentinfo");
-const timeline = () => screen.getByRole("group", { name: "Timeline" });
+const card = () => page.getByRole("region", { name: "Close approach alert" });
+const findCard = () => find(card());
+const bar = () => page.getByRole("button", { name: /^Alert level/ });
+const findBar = () => find(bar());
+const header = () => page.getByRole("banner");
+const footer = () => page.getByRole("contentinfo");
+const timeline = () => page.getByRole("group", { name: "Timeline" });
 /** The timeline has its own, outside `main` */
-const sceneStatus = () =>
-  within(screen.getByRole("main")).getByRole("status");
-const box = (element: Element) => element.getBoundingClientRect();
+const sceneStatus = () => page.getByRole("main").getByRole("status");
 
 /** The value shown under a stat's label */
-const stat = (card: HTMLElement, label: string) =>
-  within(card)
-    .getAllByRole("term")
+const stat = (card: Locator, label: string) =>
+  card
+    .getByRole("term")
+    .elements()
     .find((term) => term.textContent === label)?.nextElementSibling
     ?.textContent;
 
@@ -86,37 +84,43 @@ describe("Command center", () => {
     beforeEach(() => page.viewport(...DESKTOP));
 
     it("fills one screen with the header, the alert and the footer", async () => {
-      renderApp();
+      await renderApp();
       const card = await findCard();
 
       expectOneScreen(DESKTOP);
-      expect(
-        within(header()).getByRole("heading", { level: 1, name: "NEO Monitor" })
-      ).toBeVisible();
-      expect(header()).toHaveTextContent("See what's passing Earth this week");
-      expect(header()).toHaveTextContent("Data: NASA/JPL");
+      await expect
+        .element(
+          header().getByRole("heading", { level: 1, name: "NEO Monitor" })
+        )
+        .toBeVisible();
+      await expect
+        .element(header())
+        .toHaveTextContent("See what's passing Earth this week");
+      await expect.element(header()).toHaveTextContent("Data: NASA/JPL");
       expect(box(card).left).toBeLessThan(50);
       expect(box(card).right).toBeLessThan(DESKTOP[0] / 2);
       expect(box(card).top).toBeGreaterThan(box(header()).bottom);
       expect(box(card).bottom).toBeLessThan(box(footer()).top);
-      expect(queryBar()).toBeNull();
+      await expect.element(bar()).not.toBeInTheDocument();
       expect(box(footer()).height).toBe(32);
     });
 
     it("explains the week with its level, the PHA behind it and four stats", async () => {
-      renderApp();
+      await renderApp();
       const card = await findCard();
 
-      expect(
-        within(card).getByRole("heading", { name: "Tracked" })
-      ).toBeInTheDocument();
-      const meter = within(card).getByRole("meter", { name: "Alert level" });
-      expect(meter).toHaveAttribute("aria-valuenow", "2");
-      expect(meter).toHaveAttribute("aria-valuemin", "1");
-      expect(meter).toHaveAttribute("aria-valuemax", "5");
-      expect(card).toHaveTextContent(
-        "Closest potentially hazardous pass this week: 5693 (1993 EA), estimated 1.2–2.6 km, 20.7 lunar distances on Wed, Dec 30."
-      );
+      await expect
+        .element(card.getByRole("heading", { name: "Tracked" }))
+        .toBeInTheDocument();
+      const meter = card.getByRole("meter", { name: "Alert level" });
+      await expect.element(meter).toHaveAttribute("aria-valuenow", "2");
+      await expect.element(meter).toHaveAttribute("aria-valuemin", "1");
+      await expect.element(meter).toHaveAttribute("aria-valuemax", "5");
+      await expect
+        .element(card)
+        .toHaveTextContent(
+          "Closest potentially hazardous pass this week: 5693 (1993 EA), estimated 1.2–2.6 km, 20.7 lunar distances on Wed, Dec 30."
+        );
       expect(stat(card, "Tracked")).toBe("34");
       expect(stat(card, "PHAs")).toBe("2");
       expect(stat(card, "Closest object")).toBe("1.4 LD");
@@ -125,19 +129,20 @@ describe("Command center", () => {
 
     it("is level 1 in a week without PHAs, and names the closest object", async () => {
       respondWith(weekWithoutPhas);
-      renderApp();
+      await renderApp();
       const card = await findCard();
 
-      expect(
-        within(card).getByRole("heading", { name: "Routine" })
-      ).toBeInTheDocument();
-      expect(within(card).getByRole("meter")).toHaveAttribute(
-        "aria-valuenow",
-        "1"
-      );
-      expect(card).toHaveTextContent(
-        "No potentially hazardous asteroids pass Earth this week. The closest object is 2026 YP, estimated 3–7 m, 1.4 lunar distances away on Sun, Dec 27."
-      );
+      await expect
+        .element(card.getByRole("heading", { name: "Routine" }))
+        .toBeInTheDocument();
+      await expect
+        .element(card.getByRole("meter"))
+        .toHaveAttribute("aria-valuenow", "1");
+      await expect
+        .element(card)
+        .toHaveTextContent(
+          "No potentially hazardous asteroids pass Earth this week. The closest object is 2026 YP, estimated 3–7 m, 1.4 lunar distances away on Sun, Dec 27."
+        );
       expect(stat(card, "PHAs")).toBe("0");
     });
 
@@ -146,19 +151,21 @@ describe("Command center", () => {
       { size: null, text: "size unknown" },
     ])("shows a size as $text", async ({ size, text }) => {
       respondWith(weekWithClosestPha({ size }));
-      renderApp();
+      await renderApp();
 
-      expect(await findCard()).toHaveTextContent(
-        `5693 (1993 EA), ${text}, 20.7 lunar distances`
-      );
+      await expect
+        .element(await findCard())
+        .toHaveTextContent(`5693 (1993 EA), ${text}, 20.7 lunar distances`);
     });
 
     it("gives the pass's UTC day, whatever the visitor's time zone", async () => {
       await setTimeZone("Pacific/Kiritimati");
-      renderApp();
+      await renderApp();
 
       // Dec 31 in Kiritimati
-      expect(await findCard()).toHaveTextContent("on Wed, Dec 30.");
+      await expect
+        .element(await findCard())
+        .toHaveTextContent("on Wed, Dec 30.");
     });
 
     it.each([
@@ -169,15 +176,15 @@ describe("Command center", () => {
       async ({ week, level, score, phas }) => {
         const capture = vi.spyOn(posthog, "capture");
         respondWith(week);
-        renderApp();
+        await renderApp();
 
-        fireEvent.click(
-          within(await findCard()).getByRole("link", {
+        await userEvent.click(
+          (await findCard()).getByRole("link", {
             name: "How alert levels work",
           })
         );
 
-        await screen.findByText("Understanding Close Approach Alerts");
+        await find(page.getByText("Understanding Close Approach Alerts"));
         expect(capture).toHaveBeenCalledWith(
           "close_approach_learn_more_clicked",
           {
@@ -192,12 +199,12 @@ describe("Command center", () => {
 
     it("keeps the whole card within reach in a short window", async () => {
       await page.viewport(1280, 400);
-      renderApp();
+      await renderApp();
       const card = await findCard();
       expectOneScreen([1280, 400]);
 
-      const lastStat = within(card).getByText("Fastest object");
-      lastStat.scrollIntoView();
+      const lastStat = card.getByText("Fastest object");
+      lastStat.element().scrollIntoView();
 
       expect(box(lastStat).bottom).toBeLessThanOrEqual(box(footer()).top);
       expect(box(header()).top).toBe(0);
@@ -208,56 +215,66 @@ describe("Command center", () => {
     beforeEach(() => page.viewport(...MOBILE));
 
     it("fills one screen, with the alert as one line above the timeline", async () => {
-      renderApp();
+      await renderApp();
       const bar = await findBar();
 
       expectOneScreen(MOBILE);
-      expect(
-        within(header()).getByRole("heading", { level: 1, name: "NEO Monitor" })
-      ).toBeVisible();
-      expect(
-        screen.getByText("See what's passing Earth this week")
-      ).not.toBeVisible();
-      expect(screen.getByText("Data: NASA/JPL")).not.toBeVisible();
-      expect(bar).toHaveTextContent("2 Tracked · closest PHA 20.7 LD");
+      await expect
+        .element(
+          header().getByRole("heading", { level: 1, name: "NEO Monitor" })
+        )
+        .toBeVisible();
+      await expect
+        .element(page.getByText("See what's passing Earth this week"))
+        .not.toBeVisible();
+      await expect.element(page.getByText("Data: NASA/JPL")).not.toBeVisible();
+      await expect
+        .element(bar)
+        .toHaveTextContent("2 Tracked · closest PHA 20.7 LD");
       expect(box(bar).height).toBeGreaterThanOrEqual(44);
       expect(box(bar).height).toBeLessThan(60);
       expect(box(bar).bottom).toBeCloseTo(box(timeline()).top, 0);
       expect(box(timeline()).bottom).toBeCloseTo(box(footer()).top, 0);
       expect(box(footer()).height).toBe(44);
-      expect(queryCard()).toBeNull();
+      await expect.element(card()).not.toBeInTheDocument();
     });
 
     it("says so on the bar when there are no PHAs", async () => {
       respondWith(weekWithoutPhas);
-      renderApp();
+      await renderApp();
 
-      expect(await findBar()).toHaveTextContent(
-        "1 Routine · no PHAs this week"
-      );
+      await expect
+        .element(await findBar())
+        .toHaveTextContent("1 Routine · no PHAs this week");
     });
 
     it("opens the full card in a sheet, and returns the focus", async () => {
-      renderApp();
+      await renderApp();
       const bar = await findBar();
-      act(() => bar.focus());
+      bar.element().focus();
 
       await userEvent.keyboard("{Enter}");
 
-      const sheet = await screen.findByRole("dialog", {
-        name: "This week's alert level",
-      });
-      const card = within(sheet).getByRole("region", {
+      const sheet = await find(
+        page.getByRole("dialog", {
+          name: "This week's alert level",
+        })
+      );
+      const card = sheet.getByRole("region", {
         name: "Close approach alert",
       });
-      expect(card).toHaveTextContent("5693 (1993 EA), estimated 1.2–2.6 km");
+      await expect
+        .element(card)
+        .toHaveTextContent("5693 (1993 EA), estimated 1.2–2.6 km");
       expect(stat(card, "Tracked")).toBe("34");
-      expect(sheet).toContainElement(document.activeElement as HTMLElement);
+      await expect
+        .element(sheet)
+        .toContainElement(document.activeElement as HTMLElement);
 
       await userEvent.keyboard("{Escape}");
 
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(await findBar()).toHaveFocus();
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+      await expect.element(await findBar()).toHaveFocus();
     });
   });
 
@@ -271,14 +288,14 @@ describe("Command center", () => {
       const { handler, respond } = pendingCloseApproaches(savedWeek);
       worker.use(handler);
       await page.viewport(...viewport);
-      renderApp();
+      await renderApp();
 
-      expect(sceneStatus()).toHaveTextContent(LOADING);
+      await expect.element(sceneStatus()).toHaveTextContent(LOADING);
       expectOneScreen(viewport);
-      expect(queryCard()).toBeNull();
-      expect(queryBar()).toBeNull();
-      expect(screen.getByRole("main")).not.toHaveTextContent(/\d/);
-      const placeholder = box(screen.getByTestId("alert-placeholder"));
+      await expect.element(card()).not.toBeInTheDocument();
+      await expect.element(bar()).not.toBeInTheDocument();
+      await expect.element(page.getByRole("main")).not.toHaveTextContent(/\d/);
+      const placeholder = box(page.getByTestId("alert-placeholder"));
 
       respond();
       const alert = box(await find());
@@ -286,49 +303,54 @@ describe("Command center", () => {
       expect(alert.top).toBeCloseTo(placeholder.top, 0);
       expect(alert.width).toBeCloseTo(placeholder.width, 0);
       expect(alert.height).toBeCloseTo(placeholder.height, 0);
-      expect(sceneStatus()).toBeEmptyDOMElement();
+      await expect.element(sceneStatus()).toBeEmptyDOMElement();
     }
   );
 
   it("changes between the card and the bar at 1100px", async () => {
     await page.viewport(...WIDEST_BAR);
-    renderApp();
-    fireEvent.click(await findBar());
-    await screen.findByRole("dialog");
+    await renderApp();
+    await userEvent.click(await findBar());
+    await find(page.getByRole("dialog"));
 
-    await act(() => page.viewport(...NARROWEST_DESKTOP));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(await findCard()).toBeVisible();
-    expect(queryBar()).toBeNull();
-    expect(screen.getByText("Data: NASA/JPL")).toBeVisible();
+    await page.viewport(...NARROWEST_DESKTOP);
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    await expect.element(await findCard()).toBeVisible();
+    await expect.element(bar()).not.toBeInTheDocument();
+    await expect.element(page.getByText("Data: NASA/JPL")).toBeVisible();
 
-    await act(() => page.viewport(...WIDEST_BAR));
-    expect(await findBar()).toBeVisible();
-    expect(queryCard()).toBeNull();
-    expect(screen.getByText("Data: NASA/JPL")).not.toBeVisible();
+    await page.viewport(...WIDEST_BAR);
+    await expect.element(await findBar()).toBeVisible();
+    await expect.element(card()).not.toBeInTheDocument();
+    await expect.element(page.getByText("Data: NASA/JPL")).not.toBeVisible();
   });
 
   it.each([
     { layout: "desktop", viewport: DESKTOP },
     { layout: "a phone", viewport: MOBILE },
-  ])("links to the credit, GitHub and alert levels on $layout", async ({ viewport }) => {
-    await page.viewport(...viewport);
-    renderApp();
-    await waitFor(() => expect(sceneStatus()).toBeEmptyDOMElement());
+  ])(
+    "links to the credit, GitHub and alert levels on $layout",
+    async ({ viewport }) => {
+      await page.viewport(...viewport);
+      await renderApp();
+      await expect.element(sceneStatus()).toBeEmptyDOMElement();
 
-    expect(
-      within(footer()).getByRole("link", { name: "Daniel Gonzalez" })
-    ).toHaveAttribute("href", "https://danielgc.design");
-    expect(
-      within(footer()).getByRole("link", { name: "GitHub" })
-    ).toHaveAttribute("href", "https://github.com/dan10gc/neo-dashboard");
-    for (const link of within(footer()).getAllByRole("link")) {
-      expect(box(link).height).toBe(box(footer()).height);
+      await expect
+        .element(footer().getByRole("link", { name: "Daniel Gonzalez" }))
+        .toHaveAttribute("href", "https://danielgc.design");
+      await expect
+        .element(footer().getByRole("link", { name: "GitHub" }))
+        .toHaveAttribute("href", "https://github.com/dan10gc/neo-dashboard");
+      for (const link of footer().getByRole("link").elements()) {
+        expect(box(link).height).toBe(box(footer()).height);
+      }
+
+      await userEvent.click(
+        footer().getByRole("link", { name: "Alert levels" })
+      );
+      await find(page.getByText("Understanding Close Approach Alerts"));
     }
-
-    fireEvent.click(within(footer()).getByRole("link", { name: "Alert levels" }));
-    await screen.findByText("Understanding Close Approach Alerts");
-  });
+  );
 
   describe("when the first load fails", () => {
     it.each([
@@ -337,26 +359,28 @@ describe("Command center", () => {
     ])("says so, without a level, on $layout", async ({ viewport }) => {
       worker.use(failingCloseApproaches());
       await page.viewport(...viewport);
-      renderApp();
+      await renderApp();
 
-      expect(await screen.findByText(FAILED)).toBeVisible();
-      expect(sceneStatus()).toHaveTextContent(FAILED);
+      await expect.element(page.getByText(FAILED)).toBeVisible();
+      await expect.element(sceneStatus()).toHaveTextContent(FAILED);
       expectOneScreen(viewport);
-      expect(screen.queryByTestId("alert-placeholder")).toBeNull();
-      expect(queryCard()).toBeNull();
-      expect(queryBar()).toBeNull();
+      await expect
+        .element(page.getByTestId("alert-placeholder"))
+        .not.toBeInTheDocument();
+      await expect.element(card()).not.toBeInTheDocument();
+      await expect.element(bar()).not.toBeInTheDocument();
       expect(findLowContrastText()).toEqual([]);
     });
 
     it("says so when the browser is offline, and loads once it's back", async () => {
       onlineManager.setOnline(false);
-      renderApp();
-      expect(await screen.findByText(FAILED)).toBeVisible();
+      await renderApp();
+      await expect.element(page.getByText(FAILED)).toBeVisible();
 
-      act(() => onlineManager.setOnline(true));
+      await act(() => onlineManager.setOnline(true));
 
-      expect(await findBar()).toBeVisible();
-      expect(screen.queryByText(FAILED)).toBeNull();
+      await expect.element(await findBar()).toBeVisible();
+      await expect.element(page.getByText(FAILED)).not.toBeInTheDocument();
     });
   });
 
@@ -386,70 +410,74 @@ describe("Command center", () => {
     });
 
     it("go only to our own API, every 30 minutes", async () => {
-      renderApp();
+      await renderApp();
       await findBar();
-      passTime(29 * MINUTE);
+      await passTime(29 * MINUTE);
       expect(requests).toEqual(["/api/close-approaches"]);
 
-      passTime(MINUTE);
+      await passTime(MINUTE);
       await expect
         .poll(() => requests)
         .toEqual(["/api/close-approaches", "/api/close-approaches"]);
     });
 
     it("wait while the page is hidden, and catch up when it's shown", async () => {
-      renderApp();
+      await renderApp();
       await findBar();
       const visibility = vi
         .spyOn(document, "visibilityState", "get")
         .mockReturnValue("hidden");
-      passTime(90 * MINUTE);
+      await passTime(90 * MINUTE);
       expect(requests).toHaveLength(1);
 
       visibility.mockReturnValue("visible");
-      fireEvent(document, new Event("visibilitychange", { bubbles: true }));
+      await act(() =>
+        document.dispatchEvent(new Event("visibilitychange", { bubbles: true }))
+      );
 
       await expect.poll(() => requests).toHaveLength(2);
     });
 
     it("keep the week on screen when one fails", async () => {
-      renderApp();
+      await renderApp();
       await findBar();
       worker.use(failingCloseApproaches());
 
-      passTime(30 * MINUTE);
+      await passTime(30 * MINUTE);
       await expect.poll(() => requests).toHaveLength(2);
 
-      expect(await findBar()).toHaveTextContent("2 Tracked");
-      expect(screen.queryByText(FAILED)).toBeNull();
+      await expect.element(await findBar()).toHaveTextContent("2 Tracked");
+      await expect.element(page.getByText(FAILED)).not.toBeInTheDocument();
     });
   });
 
   it("shows speed and size in the saved units", async () => {
     localStorage.setItem("unitSystem", "imperial");
     await page.viewport(...DESKTOP);
-    renderApp();
+    await renderApp();
     const card = await findCard();
 
-    expect(card).toHaveTextContent("estimated 3,841 ft–1.6 mi, 20.7 lunar");
+    await expect
+      .element(card)
+      .toHaveTextContent("estimated 3,841 ft–1.6 mi, 20.7 lunar");
     expect(stat(card, "Fastest object")).toBe("25.8 mi/s");
   });
 
   it("works when storage is blocked", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     blockStorage();
-    renderApp();
+    await renderApp();
 
-    expect(await findBar()).toBeVisible();
+    await expect.element(await findBar()).toBeVisible();
   });
 
   it("has a text contrast of at least 4.5:1", async () => {
     await page.viewport(...DESKTOP);
-    renderApp();
+    await renderApp();
     await findCard();
     expect(findLowContrastText()).toEqual([]);
 
-    await act(() => page.viewport(...MOBILE));
+    await page.viewport(...MOBILE);
     await findBar();
     expect(findLowContrastText()).toEqual([]);
   });

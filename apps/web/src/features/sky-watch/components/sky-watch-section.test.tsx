@@ -1,13 +1,6 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import {
   type SkyWatchAsteroid,
@@ -16,7 +9,9 @@ import {
 import { DESKTOP, MOBILE } from "@/test/app";
 import { resetBrowserSettingsAfterEach } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
+import { act } from "@/test/events";
 import { mockNeoWeekResponse } from "@/test/fixtures/neoWeekResponse";
+import { box, find } from "@/test/locators";
 
 import { SkyWatchSection } from "./sky-watch-section";
 import { SkyWatchSkeleton } from "./sky-watch-skeleton";
@@ -67,21 +62,20 @@ const week = getSkyWatchAsteroids(mockNeoWeekResponse);
 /** Renders the card on the evening of Dec 21, 2026 in New York. */
 const renderAtNight = async () => {
   vi.useFakeTimers({ now: new Date("2026-12-22T01:00:00Z"), toFake: ["Date"] });
-  render(<SkyWatchSection asteroids={week} />);
+  await render(<SkyWatchSection asteroids={week} />);
   return findCard();
 };
 
-const findCard = () =>
-  waitFor(() => {
-    const card = screen
-      .getByRole("heading", { name: TITLE })
-      .closest<HTMLElement>("[data-slot=card]")!;
-    within(card).getByRole("button");
-    return card;
-  });
+const findCard = async () => {
+  const card = page
+    .getByCss("[data-slot=card]")
+    .filter({ has: page.getByRole("heading", { name: TITLE }) });
+  await find(card.getByRole("button"));
+  return card;
+};
 
-const locationButton = (card: HTMLElement) =>
-  within(card).getByRole("button", { name: "Use my location" });
+const locationButton = (card: Locator) =>
+  card.getByRole("button", { name: "Use my location" });
 
 describe("Sky Watch section", () => {
   resetBrowserSettingsAfterEach();
@@ -96,12 +90,10 @@ describe("Sky Watch section", () => {
     it("has one button, which asks for the location", async () => {
       const { request } = mockGeolocation();
       const card = await renderAtNight();
-      expect(within(card).getByText(INTRO)).toBeVisible();
-      expect(within(card).getAllByRole("button")).toEqual([
-        locationButton(card),
-      ]);
+      await expect.element(card.getByText(INTRO)).toBeVisible();
+      await expect.element(card.getByRole("button")).toHaveLength(1);
 
-      fireEvent.click(locationButton(card));
+      await userEvent.click(locationButton(card));
 
       expect(request).toHaveBeenCalledOnce();
     });
@@ -109,52 +101,58 @@ describe("Sky Watch section", () => {
     it("waits for an answer without asking twice", async () => {
       const { request } = mockGeolocation();
       const card = await renderAtNight();
-      const button = locationButton(card);
+      const button = card.getByRole("button");
 
-      fireEvent.click(button);
+      await userEvent.click(locationButton(card));
 
-      expect(button).toHaveAccessibleName("Getting your location…");
-      expect(button).toHaveAttribute("aria-disabled", "true");
-      fireEvent.click(button);
+      await expect
+        .element(button)
+        .toHaveAccessibleName("Getting your location…");
+      await expect.element(button).toHaveAttribute("aria-disabled", "true");
+      // Without `force`, this waits until the button is enabled
+      await userEvent.click(button, { force: true });
       expect(request).toHaveBeenCalledOnce();
     });
 
     it("shows what is visible once access is allowed", async () => {
       const { allow } = mockGeolocation();
       const card = await renderAtNight();
-      locationButton(card).focus();
-      fireEvent.click(locationButton(card));
+      locationButton(card).element().focus();
+      await userEvent.click(locationButton(card));
 
       await allow();
 
-      expect(within(card).getByText(NEW_YORK_TEXT)).toBeVisible();
-      expect(
-        within(card).getByRole("button", { name: "View Observable Objects" })
-      ).toHaveFocus();
-      expect(within(card).queryByText(INTRO)).not.toBeInTheDocument();
+      await expect.element(card.getByText(NEW_YORK_TEXT)).toBeVisible();
+      await expect
+        .element(card.getByRole("button", { name: "View Observable Objects" }))
+        .toHaveFocus();
+      await expect.element(card.getByText(INTRO)).not.toBeInTheDocument();
     });
 
     it.each([
       { reason: "is denied", answer: "deny", message: DENIED },
       { reason: "fails", answer: "timeOut", message: FAILED },
-    ] as const)("says what to do when access $reason", async ({ answer, message }) => {
-      const geolocation = mockGeolocation();
-      const card = await renderAtNight();
-      // Screen readers only announce changes to a region that already exists
-      const status = within(card).getByRole("status");
-      expect(status).toBeEmptyDOMElement();
-      fireEvent.click(locationButton(card));
+    ] as const)(
+      "says what to do when access $reason",
+      async ({ answer, message }) => {
+        const geolocation = mockGeolocation();
+        const card = await renderAtNight();
+        // Screen readers only announce changes to a region that already exists
+        const status = card.getByRole("status");
+        await expect.element(status).toBeEmptyDOMElement();
+        await userEvent.click(locationButton(card));
 
       await geolocation[answer]();
 
-      expect(status).toHaveTextContent(message);
-      expect(within(card).queryByText(INTRO)).not.toBeInTheDocument();
+        await expect.element(status).toHaveTextContent(message);
+        await expect.element(card.getByText(INTRO)).not.toBeInTheDocument();
 
-      fireEvent.click(locationButton(card));
-      expect(geolocation.request).toHaveBeenCalledTimes(2);
-      await geolocation.allow();
-      expect(within(card).getByText(NEW_YORK_TEXT)).toBeVisible();
-    });
+        await userEvent.click(locationButton(card));
+        expect(geolocation.request).toHaveBeenCalledTimes(2);
+        await geolocation.allow();
+        await expect.element(card.getByText(NEW_YORK_TEXT)).toBeVisible();
+      }
+    );
   });
 
   describe("with a location", () => {
@@ -164,19 +162,19 @@ describe("Sky Watch section", () => {
 
     const openPanel = async () => {
       const card = await renderAtNight();
-      fireEvent.click(
-        within(card).getByRole("button", { name: "View Observable Objects" })
+      await userEvent.click(
+        card.getByRole("button", { name: "View Observable Objects" })
       );
-      return screen.findByRole("dialog", { name: "Sky Watch" });
+      return find(page.getByRole("dialog", { name: "Sky Watch" }));
     };
 
     it("marks PHAs by shape and text in the panel", async () => {
       const panel = await openPanel();
 
       const heading = (name: string) =>
-        within(panel).getByRole("heading", { name: new RegExp(name) });
-      expect(heading("2019 YZ3")).toHaveTextContent("◆ PHA");
-      expect(heading("2020 AZ1")).not.toHaveTextContent("PHA");
+        panel.getByRole("heading", { name: new RegExp(name) });
+      await expect.element(heading("2019 YZ3")).toHaveTextContent("◆ PHA");
+      await expect.element(heading("2020 AZ1")).not.toHaveTextContent("PHA");
     });
 
     it("gives miss distances in LD, with AU on desktop only", async () => {
@@ -184,57 +182,55 @@ describe("Sky Watch section", () => {
       const panel = await openPanel();
 
       // (2020 AZ1), the closest object of the week
-      expect(within(panel).getByText("22.3 LD")).toBeVisible();
-      const au = within(panel).getByText("0.0573 AU");
-      expect(au).toBeVisible();
+      await expect.element(panel.getByText(/22\.3 LD/)).toBeVisible();
+      const au = panel.getByText("0.0573 AU");
+      await expect.element(au).toBeVisible();
 
-      await act(() => page.viewport(...MOBILE));
-      expect(au).not.toBeVisible();
+      await page.viewport(...MOBILE);
+      await expect.element(au).not.toBeVisible();
     });
 
     it("closes the panel when the location is cleared", async () => {
       const panel = await openPanel();
 
-      fireEvent.click(
-        within(panel).getByRole("button", { name: "Clear location" })
+      await userEvent.click(
+        panel.getByRole("button", { name: "Clear location" })
       );
 
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
       const card = await findCard();
-      expect(within(card).getByText(INTRO)).toBeVisible();
-      await waitFor(() => expect(locationButton(card)).toHaveFocus());
+      await expect.element(card.getByText(INTRO)).toBeVisible();
+      await expect.element(locationButton(card)).toHaveFocus();
     });
 
     it("keeps the panel closed when a location is set again", async () => {
       const { allow } = mockGeolocation();
       const panel = await openPanel();
-      fireEvent.click(
-        within(panel).getByRole("button", { name: "Clear location" })
+      await userEvent.click(
+        panel.getByRole("button", { name: "Clear location" })
       );
 
-      fireEvent.click(locationButton(await findCard()));
+      await userEvent.click(locationButton(await findCard()));
       await allow();
 
-      expect(screen.getByText(NEW_YORK_TEXT)).toBeVisible();
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await expect.element(page.getByText(NEW_YORK_TEXT)).toBeVisible();
+      await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("returns the focus to the card when the panel is closed", async () => {
       const panel = await openPanel();
 
-      fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+      await userEvent.click(panel.getByRole("button", { name: "Close" }));
 
-      await waitFor(() =>
-        expect(
-          screen.getByRole("button", { name: "View Observable Objects" })
-        ).toHaveFocus()
-      );
+      await expect
+        .element(page.getByRole("button", { name: "View Observable Objects" }))
+        .toHaveFocus();
     });
 
     it("keeps the coordinates out of session recordings", async () => {
       await openPanel();
 
-      const coordinates = screen.getAllByText(NEW_YORK_TEXT);
+      const coordinates = page.getByText(NEW_YORK_TEXT).elements();
 
       expect(coordinates).toHaveLength(2);
       for (const element of coordinates) {
@@ -254,19 +250,17 @@ describe("Sky Watch section", () => {
       now: new Date("2026-12-21T18:00:00Z"),
       toFake: ["Date"],
     });
-    const { rerender } = render(<SkyWatchSkeleton />);
-    const { width, height } = screen
-      .getByTestId("sky-watch-skeleton")
-      .getBoundingClientRect();
+    const { rerender } = await render(<SkyWatchSkeleton />);
+    const { width, height } = box(page.getByTestId("sky-watch-skeleton"));
 
-    rerender(<SkyWatchSection asteroids={week} />);
-    const card = (await findCard()).getBoundingClientRect();
+    await rerender(<SkyWatchSection asteroids={week} />);
+    const card = box(await findCard());
 
     expect(card.width).toBeCloseTo(width, 0);
     expect(card.height).toBeCloseTo(height, 0);
   });
 
-  it("finds visible objects once it gets dark, without other updates", () => {
+  it("finds visible objects once it gets dark, without other updates", async () => {
     localStorage.setItem(LOCATION_KEY, JSON.stringify(NEW_YORK));
     // 4pm in New York
     vi.useFakeTimers({ now: new Date("2026-01-15T21:00:00Z") });
@@ -276,16 +270,20 @@ describe("Sky Watch section", () => {
       miss_distance_au: 0.001,
       close_approach_date: "2026-01-16",
     } as SkyWatchAsteroid;
-    render(<SkyWatchSection asteroids={[asteroid]} />);
-    expect(screen.getByText(/^No observable objects/)).toBeInTheDocument();
+    await render(<SkyWatchSection asteroids={[asteroid]} />);
+    await expect
+      .element(page.getByText(/^No observable objects/))
+      .toBeInTheDocument();
 
     // 8pm
     vi.setSystemTime(new Date("2026-01-16T01:00:00Z"));
-    act(() => {
+    await act(() => {
       vi.advanceTimersByTime(60_000);
     });
 
-    expect(screen.getByText("Objects observable tonight")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("Objects observable tonight"))
+      .toBeInTheDocument();
   });
 
   describe("has a text contrast of at least 4.5:1", () => {
@@ -294,9 +292,9 @@ describe("Sky Watch section", () => {
       const card = await renderAtNight();
       expect(findLowContrastText()).toEqual([]);
 
-      fireEvent.click(locationButton(card));
+      await userEvent.click(locationButton(card));
       await deny();
-      expect(within(card).getByText(DENIED)).toBeVisible();
+      await expect.element(card.getByText(DENIED)).toBeVisible();
       expect(findLowContrastText()).toEqual([]);
     });
 
@@ -305,10 +303,10 @@ describe("Sky Watch section", () => {
       const card = await renderAtNight();
       expect(findLowContrastText()).toEqual([]);
 
-      fireEvent.click(
-        within(card).getByRole("button", { name: "View Observable Objects" })
+      await userEvent.click(
+        card.getByRole("button", { name: "View Observable Objects" })
       );
-      await screen.findByText("Observable asteroids tonight");
+      await find(page.getByText("Observable asteroids tonight"));
       expect(findLowContrastText()).toEqual([]);
     });
   });

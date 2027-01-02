@@ -1,9 +1,9 @@
-import { screen } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { afterEach, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { renderApp } from "@/test/app";
+import { find } from "@/test/locators";
 import { worker } from "@/test/mocks/browser";
 
 afterEach(() => {
@@ -22,21 +22,25 @@ it("shows the alert and the list before the scene has loaded, and a reload when 
       return HttpResponse.error();
     })
   );
-  renderApp();
+  await renderApp();
 
-  expect(
-    await screen.findByRole("button", { name: /^Alert level/ })
-  ).toBeVisible();
-  expect(screen.getByText("Loading the 3D view…")).toBeVisible();
-  await userEvent.click(
-    screen.getByRole("button", { name: "All passes · 34" })
-  );
-  await screen.findByRole("dialog", { name: "All passes" });
+  await expect
+    .element(page.getByRole("button", { name: /^Alert level/ }))
+    .toBeVisible();
+  await expect.element(page.getByText("Loading the 3D view…")).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "All passes · 34" }));
+  await find(page.getByRole("dialog", { name: "All passes" }));
   await userEvent.keyboard("{Escape}");
 
   fail();
 
-  expect(await screen.findByText("The 3D view couldn't load")).toBeVisible();
-  expect(await screen.findByRole("button", { name: "Reload" })).toBeVisible();
-  expect(screen.getByRole("button", { name: /^Alert level/ })).toBeVisible();
+  await expect
+    .element(page.getByText("The 3D view couldn't load"))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Reload" }))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: /^Alert level/ }))
+    .toBeVisible();
 });

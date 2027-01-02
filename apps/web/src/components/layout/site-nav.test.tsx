@@ -1,49 +1,52 @@
-import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { DESKTOP, MOBILE, renderApp } from "@/test/app";
 import { findLowContrastText } from "@/test/contrast";
+import { find, findAll } from "@/test/locators";
 
 const BRAND = "NEO MonitorAsteroids near Earth";
-const nav = () => screen.getByRole("navigation", { name: "Main" });
-const queryNav = () => screen.queryByRole("navigation", { name: "Main" });
+const nav = () => page.getByRole("navigation", { name: "Main" });
 const links = () =>
-  within(nav())
-    .getAllByRole("link")
+  nav()
+    .getByRole("link")
+    .elements()
     .map((link) => link.textContent);
-const currentPage = () => within(nav()).getByRole("link", { current: "page" });
+const currentPage = () =>
+  nav().getByRole("link").and(page.getByCss("[aria-current=page]"));
 const findInfoPage = () =>
-  screen.findByText("Understanding Close Approach Alerts");
+  find(page.getByText("Understanding Close Approach Alerts"));
 const findAlert = () =>
-  screen.findByRole("heading", { level: 1, name: "NEO Monitor" });
+  find(page.getByRole("heading", { level: 1, name: "NEO Monitor" }));
 
 describe("Site navigation", () => {
   afterEach(() => page.viewport(414, 896));
 
   it("links to both pages on desktop, and marks the current one", async () => {
     await page.viewport(...DESKTOP);
-    renderApp("/close-approach-info");
+    await renderApp("/close-approach-info");
     await findInfoPage();
     expect(links()).toEqual(["This week", "Alert levels"]);
-    expect(currentPage()).toHaveTextContent("Alert levels");
+    await expect.element(currentPage()).toHaveTextContent("Alert levels");
 
-    fireEvent.click(within(nav()).getByRole("link", { name: "This week" }));
+    await userEvent.click(nav().getByRole("link", { name: "This week" }));
 
     // The command center has its own header and footer
     await findAlert();
-    expect(queryNav()).toBeNull();
+    await expect.element(nav()).not.toBeInTheDocument();
   });
 
   it("links the title to the command center on mobile, without a menu", async () => {
     await page.viewport(...MOBILE);
-    renderApp("/close-approach-info");
+    await renderApp("/close-approach-info");
     await findInfoPage();
     expect(links()).toEqual([BRAND, "Alert levels"]);
-    expect(currentPage()).toHaveTextContent("Alert levels");
-    expect(screen.queryByRole("button", { name: /menu/i })).toBeNull();
+    await expect.element(currentPage()).toHaveTextContent("Alert levels");
+    await expect
+      .element(page.getByRole("button", { name: /menu/i }))
+      .not.toBeInTheDocument();
 
-    fireEvent.click(within(nav()).getByRole("link", { name: /NEO Monitor/ }));
+    await userEvent.click(nav().getByRole("link", { name: /NEO Monitor/ }));
 
     await findAlert();
   });
@@ -53,28 +56,34 @@ describe("Site navigation", () => {
     { layout: "mobile", viewport: MOBILE },
   ])("leaves one main heading per page on $layout", async ({ viewport }) => {
     await page.viewport(...viewport);
-    const { unmount } = renderApp();
-    expect(await screen.findAllByRole("heading", { level: 1 })).toHaveLength(1);
-    unmount();
+    const { unmount } = await renderApp();
+    expect(await findAll(page.getByRole("heading", { level: 1 }))).toHaveLength(
+      1
+    );
+    await unmount();
 
-    renderApp("/close-approach-info");
+    await renderApp("/close-approach-info");
     await findInfoPage();
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    await expect
+      .element(page.getByRole("heading", { level: 1 }))
+      .toHaveLength(1);
   });
 
-  it("shows on a direct visit before the page has loaded", () => {
-    renderApp("/close-approach-info");
+  it("shows on a direct visit before the page has loaded", async () => {
+    await renderApp("/close-approach-info");
 
-    expect(nav()).toBeVisible();
+    await expect.element(nav()).toBeVisible();
   });
 });
 
 describe("Alert levels page", () => {
   it("has a text contrast of at least 4.5:1, with every section open", async () => {
-    renderApp("/close-approach-info");
+    await renderApp("/close-approach-info");
     await findInfoPage();
-    for (const section of screen.getAllByRole("button", { expanded: false })) {
-      fireEvent.click(section);
+    for (const section of page
+      .getByRole("button", { expanded: false })
+      .elements()) {
+      await userEvent.click(section);
     }
 
     expect(findLowContrastText()).toEqual([]);

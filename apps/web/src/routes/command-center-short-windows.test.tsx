@@ -1,6 +1,5 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 
 import { drawFrame } from "@/features/command-center/scene/draw-frame";
 import { MOBILE, SIDEWAYS, renderApp } from "@/test/app";
@@ -9,14 +8,15 @@ import {
   setLanguage,
 } from "@/test/browser-settings";
 import { findLowContrastText } from "@/test/contrast";
+import { fire } from "@/test/events";
 import { weekWithClosestPha } from "@/test/fixtures/saved-week";
+import { box, find } from "@/test/locators";
 import { worker } from "@/test/mocks/browser";
 import {
   closeApproaches,
   failingCloseApproaches,
 } from "@/test/mocks/close-approaches";
 import {
-  box,
   button,
   findDetails,
   findPanel,
@@ -30,14 +30,14 @@ vi.mock("@/features/command-center/scene/draw-frame", { spy: true });
 const NARROWEST = [656, 390] as const;
 
 const findScene = async () => {
-  const scene = await screen.findByRole("img", { name: /passing Earth/ });
-  await waitFor(() => expect(drawFrame).toHaveBeenCalled());
+  const scene = await find(page.getByRole("img", { name: /passing Earth/ }));
+  await expect.poll(() => drawFrame).toHaveBeenCalled();
   return scene;
 };
 const findAlertBar = () =>
-  screen.findByRole("button", { name: /^Alert level/ });
-const footer = () => screen.getByRole("contentinfo");
-const footerLinks = () => within(footer()).getAllByRole("link");
+  find(page.getByRole("button", { name: /^Alert level/ }));
+const footer = () => page.getByRole("contentinfo");
+const footerLinks = () => footer().getByRole("link").elements();
 
 describe("Short windows", () => {
   resetBrowserSettingsAfterEach();
@@ -58,13 +58,13 @@ describe("Short windows", () => {
       "puts the alert and the footer on one 44px line, at %s × %s",
       async (width, height) => {
         await page.viewport(width, height);
-        renderApp();
+        await renderApp();
         const bar = await findAlertBar();
         await findScene();
 
         expect(box(bar)).toMatchObject({ left: 0, height: 44, bottom: height });
         expect(box(footer())).toMatchObject({ height: 44, bottom: height });
-        expect(bar.scrollHeight).toBeLessThanOrEqual(44);
+        expect(bar.element().scrollHeight).toBeLessThanOrEqual(44);
         for (const link of footerLinks()) {
           expect(box(link).left).toBeGreaterThanOrEqual(box(bar).right);
           expect(box(link).right).toBeLessThanOrEqual(width);
@@ -78,17 +78,17 @@ describe("Short windows", () => {
 
     it("leaves the scene about half of the window", async () => {
       await page.viewport(...SIDEWAYS);
-      renderApp();
+      await renderApp();
 
       expect(box(await findScene()).height).toBeGreaterThan(180);
     });
 
     it("starts with every asteroid in view, clear of the controls", async () => {
       await page.viewport(...SIDEWAYS);
-      renderApp();
+      await renderApp();
       const scene = await findScene();
       const { top } = box(scene);
-      const controlsTop = box(screen.getByRole("button", { name: "View" })).top;
+      const controlsTop = box(page.getByRole("button", { name: "View" })).top;
 
       const { markers } = vi.mocked(drawFrame).mock.lastCall![1];
       expect(markers).toHaveLength(34);
@@ -109,11 +109,11 @@ describe("Short windows", () => {
         )
       );
       await page.viewport(...NARROWEST);
-      renderApp();
+      await renderApp();
 
       const bar = await findAlertBar();
-      expect(bar).toHaveTextContent("Inside the Moon's orbit");
-      const text = bar.querySelector("span")!;
+      await expect.element(bar).toHaveTextContent("Inside the Moon's orbit");
+      const text = bar.element().querySelector("span")!;
       expect(box(text).height).toBeLessThanOrEqual(44);
     });
 
@@ -121,19 +121,21 @@ describe("Short windows", () => {
       "puts the bar of true scale on the footer's line too, at %s × %s",
       async (width, height) => {
         await page.viewport(width, height);
-        renderApp();
+        await renderApp();
         await findScene();
         await userEvent.click(
           button(await openAsteroid("2026 YP"), "See true scale")
         );
 
-        const bar = await screen.findByRole("group", {
-          name: "2026 YP at true scale",
-        });
+        const bar = await find(
+          page.getByRole("group", {
+            name: "2026 YP at true scale",
+          })
+        );
         expect(box(bar)).toMatchObject({ height: 44, bottom: height });
-        expect(bar.scrollWidth).toBeLessThanOrEqual(box(bar).width);
-        const name = within(bar).getByText("2026 YP");
-        expect(name.scrollWidth).toBe(name.clientWidth);
+        expect(bar.element().scrollWidth).toBeLessThanOrEqual(box(bar).width);
+        const name = bar.getByText("2026 YP");
+        expect(name.element().scrollWidth).toBe(name.element().clientWidth);
         expect(box(footerLinks()[0]).left).toBeGreaterThanOrEqual(
           box(bar).right
         );
@@ -143,13 +145,13 @@ describe("Short windows", () => {
 
   describe("sheets on a phone held sideways", () => {
     const [, height] = SIDEWAYS;
-    const expectHeight = (sheet: HTMLElement, expected: number) =>
-      waitFor(() => expect(box(sheet).height).toBeCloseTo(expected, 0));
+    const expectHeight = (sheet: Locator, expected: number) =>
+      expect.poll(() => box(sheet).height).toBeCloseTo(expected, 0);
 
     beforeEach(() => page.viewport(...SIDEWAYS));
 
     it("open at full height", async () => {
-      renderApp();
+      await renderApp();
 
       await userEvent.click(await findAlertBar());
       await expectHeight(
@@ -165,7 +167,7 @@ describe("Short windows", () => {
     });
 
     it("shrink to half, so the scene can be seen", async () => {
-      renderApp();
+      await renderApp();
       const panel = await openAsteroid("2026 YP");
 
       await userEvent.click(button(panel, "Go to closest approach"));
@@ -191,16 +193,16 @@ describe("Short windows", () => {
       "scrolls the page and keeps the scene's height on $layout",
       async ({ viewport: [width, height], sceneHeight }) => {
         await page.viewport(width, height);
-        renderApp();
+        await renderApp();
 
         expect(box(await findScene()).height).toBe(sceneHeight);
         const { scrollWidth, scrollHeight } = document.documentElement;
         expect(scrollWidth).toBe(width);
         expect(scrollHeight).toBeGreaterThan(height);
 
-        const timeline = screen.getByRole("group", { name: "Timeline" });
+        const timeline = page.getByRole("group", { name: "Timeline" });
         expect(box(timeline).top).toBeGreaterThanOrEqual(
-          box(screen.getByRole("main")).bottom - 1
+          box(page.getByRole("main")).bottom - 1
         );
         window.scrollTo(0, scrollHeight);
         expect(box(footer()).bottom).toBeCloseTo(height, 0);
@@ -209,7 +211,7 @@ describe("Short windows", () => {
 
     it("doesn't scroll from 320px tall", async () => {
       await page.viewport(844, 320);
-      renderApp();
+      await renderApp();
       await findScene();
 
       expect(document.documentElement.scrollHeight).toBe(320);
@@ -217,51 +219,50 @@ describe("Short windows", () => {
 
     it("scrolls the page with the wheel over the scene, and still zooms by pinching", async () => {
       await page.viewport(320, 256);
-      renderApp();
+      await renderApp();
       const scene = await findScene();
       const zoom = () => vi.mocked(drawFrame).mock.lastCall![1].zoom;
 
       // `true` when the browser may scroll
-      expect(fireEvent.wheel(scene, { deltaY: 200 })).toBe(true);
+      expect(await fire(scene, "wheel", { deltaY: 200 })).toBe(true);
       expect(zoom()).toBe(1);
 
-      expect(fireEvent.wheel(scene, { deltaY: -50, ctrlKey: true })).toBe(
+      expect(await fire(scene, "wheel", { deltaY: -50, ctrlKey: true })).toBe(
         false
       );
-      await waitFor(() => expect(zoom()).toBeGreaterThan(1));
+      await expect.poll(() => zoom()).toBeGreaterThan(1);
     });
 
     it("fills the window when there is no data", async () => {
       worker.use(failingCloseApproaches());
       await page.viewport(844, 319);
-      renderApp();
+      await renderApp();
 
-      await screen.findByRole("button", { name: "Try again" });
+      await find(page.getByRole("button", { name: "Try again" }));
       expect(box(footer()).bottom).toBe(319);
     });
   });
 
   it("keeps the asteroid and the time when the phone turns", async () => {
     await page.viewport(...MOBILE);
-    const { address } = renderApp();
+    const { address } = await renderApp();
     await findScene();
     const panel = await openAsteroid("2026 YP");
     await userEvent.click(button(panel, "Go to closest approach"));
-    const clock = screen.getByTestId("timeline-clock");
-    await waitFor(() => expect(clock).toHaveTextContent("Dec 27, 10:04 UTC"));
+    const clock = page.getByTestId("timeline-clock");
+    const element = panel.element();
+    await expect.element(clock).toHaveTextContent("Dec 27, 10:04 UTC");
 
     for (const [viewport, sheetHeight] of [
       [SIDEWAYS, SIDEWAYS[1] - 24],
       [MOBILE, MOBILE[1] / 2],
     ] as const) {
-      await act(() => page.viewport(...viewport));
+      await page.viewport(...viewport);
 
-      expect(await findDetails("2026 YP")).toBe(panel);
-      await waitFor(() =>
-        expect(box(panel).height).toBeCloseTo(sheetHeight, 0)
-      );
+      expect((await findDetails("2026 YP")).element()).toBe(element);
+      await expect.poll(() => box(panel).height).toBeCloseTo(sheetHeight, 0);
       expect(address()).toBe("/?asteroid=2026-YP");
-      expect(clock).toHaveTextContent("Dec 27, 10:04 UTC");
+      await expect.element(clock).toHaveTextContent("Dec 27, 10:04 UTC");
       const { markers } = vi.mocked(drawFrame).mock.lastCall![1];
       expect(markers.find((m) => m.isSelected)?.designation).toBe("2026 YP");
     }
@@ -269,12 +270,12 @@ describe("Short windows", () => {
 
   it("keeps the alert's sheet open when the phone turns", async () => {
     await page.viewport(...MOBILE);
-    renderApp();
+    await renderApp();
     await userEvent.click(await findAlertBar());
-    const sheet = await findPanel("This week's alert level");
+    const sheet = (await findPanel("This week's alert level")).element();
 
-    await act(() => page.viewport(...SIDEWAYS));
+    await page.viewport(...SIDEWAYS);
 
-    expect(await findPanel("This week's alert level")).toBe(sheet);
+    expect((await findPanel("This week's alert level")).element()).toBe(sheet);
   });
 });

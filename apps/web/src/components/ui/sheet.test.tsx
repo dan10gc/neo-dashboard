@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
 
 import {
   Sheet,
@@ -12,8 +12,8 @@ import {
 } from "./sheet";
 
 describe("Sheet", () => {
-  it("should render sheet with trigger", () => {
-    render(
+  it("should render sheet with trigger", async () => {
+    await render(
       <Sheet>
         <SheetTrigger>Open Sheet</SheetTrigger>
         <SheetContent>
@@ -25,13 +25,11 @@ describe("Sheet", () => {
       </Sheet>
     );
 
-    expect(screen.getByText("Open Sheet")).toBeInTheDocument();
+    await expect.element(page.getByText("Open Sheet")).toBeInTheDocument();
   });
 
   it("should open sheet when trigger is clicked", async () => {
-    const user = userEvent.setup();
-
-    render(
+    await render(
       <Sheet>
         <SheetTrigger>Click to open</SheetTrigger>
         <SheetContent>
@@ -43,11 +41,13 @@ describe("Sheet", () => {
       </Sheet>
     );
 
-    const trigger = screen.getByText("Click to open");
-    await user.click(trigger);
+    const trigger = page.getByText("Click to open");
+    await userEvent.click(trigger);
 
     // Sheet content should be visible
-    expect(screen.getByText("Side Panel")).toBeInTheDocument();
-    expect(screen.getByText("This is a side sheet.")).toBeInTheDocument();
+    await expect.element(page.getByText("Side Panel")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("This is a side sheet."))
+      .toBeInTheDocument();
   });
 });
